@@ -4,38 +4,53 @@ if (location.hostname === "partners.willforfree.com") {
 } else {
   const root = document.documentElement;
   root.classList.add("preparing-home");
+  // Keep the measured heading space in each language independent of the visible words.
+  const localizedLayout = {
+    fr: 7.781107, es: 10.853961, de: 11.080604, it: 8.670069, nl: 11.593566,
+    da: 11.849857, sv: 11.352194, nb: 12.038304, fi: 13.992315, is: 10.746998,
+    pt: 9.455164, et: 12.782182, cs: 13.704793, pl: 10.498757, hr: 10.819118,
+    sk: 13.704793, mt: 8.928848, "zh-Hans": 14.732143,
+  };
   // Keep informational links usable when the chat bundle or runtime is unavailable.
   const delayed = setTimeout(() => {
     root.classList.replace("preparing-home", "home-loading");
   }, 1600);
   function sizeHeadline(title) {
-    if (!title.querySelector("br")) return;
+    if (!title.querySelector(".hero-line")) return;
+    const layout = title.parentElement.querySelector(".hero-title-layout");
     const desktop = matchMedia("(min-width: 901px)");
     const footer = document.querySelector(".foot");
     let textChanged = true;
+    let longestLine = 0;
     function measure() {
-      if (!desktop.matches && !textChanged && !title.style.fontSize) return;
-      if (!title.getClientRects().length) return; // Retry when the visitor returns from chat or a guide.
-      // Start at the design size so a taller window or a shorter translation can grow back.
-      title.style.removeProperty("font-size");
-      if (textChanged && root.lang !== "en") {
-        // Measure the longer line at 100px, leaving 1% of its container for rounding.
-        title.classList.add("measure-headline");
-        const longestLineInEm = title.getBoundingClientRect().width / 100;
-        title.classList.remove("measure-headline");
-        if (longestLineInEm > 0) title.style.setProperty("--headline-fit", (99 / longestLineInEm) + "cqi");
+      if (!layout.getClientRects().length) return; // Retry when the visitor returns from chat or a guide.
+      if (textChanged) {
+        title.classList.add("measure-hero-title");
+        longestLine = Math.max(title.getBoundingClientRect().width, title.scrollWidth);
+        title.classList.remove("measure-hero-title");
+        const space = localizedLayout[root.lang];
+        layout.style.setProperty("--headline-fit", space ? space + "cqi" : "");
+        textChanged = false;
       }
-      textChanged = false;
-      if (!desktop.matches) return;
-      const overflow = footer.getBoundingClientRect().bottom + scrollY - root.clientHeight;
-      if (overflow > 0) {
-        const natural = parseFloat(getComputedStyle(title).fontSize);
-        const height = title.getBoundingClientRect().height;
-        const fit = natural * (height - Math.ceil(overflow)) / height;
-        // Take just the overflowing height out of the two lines. Allow normal scrolling
-        // if the window is too short to keep the headline readable.
-        title.style.fontSize = `min(${natural}px, max(2rem, ${fit}px))`;
+
+      // Measure the reserved space independently of the visible title. At enlarged
+      // text sizes the title can still grow the grid and reflow without overlapping.
+      title.classList.add("measure-hero-layout");
+      layout.style.removeProperty("font-size");
+      if (desktop.matches) {
+        const overflow = footer.getBoundingClientRect().bottom + scrollY - root.clientHeight;
+        if (overflow > 0) {
+          const natural = parseFloat(getComputedStyle(layout).fontSize);
+          const height = layout.getBoundingClientRect().height;
+          const fit = natural * (height - Math.ceil(overflow)) / height;
+          layout.style.fontSize = `min(${natural}px, max(2rem, ${fit}px))`;
+        }
       }
+      const {width, height} = layout.getBoundingClientRect();
+      title.classList.remove("measure-hero-layout");
+      const leading = Number(getComputedStyle(title).getPropertyValue("--hero-title-leading"));
+      const fit = Math.min(width * 99 / longestLine, height / (2 * leading));
+      title.style.setProperty("--hero-title-fit", `${fit}px`);
     }
     // ResizeObserver runs before paint. Deferring its work to another frame
     // would show the old size for a frame when the surrounding copy wraps.

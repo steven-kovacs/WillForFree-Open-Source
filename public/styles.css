@@ -392,7 +392,7 @@ svg {
   position: relative;
   margin: clamp(17px, 1.5vw, 24px) 0 0;
 }
-.welcome h1 {
+.welcome :is(h1, .hero-title-layout) {
   font-weight: 900;
   line-height: 0.88;
   letter-spacing: -0.044em;
@@ -400,8 +400,43 @@ svg {
   margin: 0;
   text-wrap: balance;
 }
-.hero-period {
-  color: var(--blue);
+.hero-titlewrap:has(.hero-line) {
+  display: grid;
+  max-inline-size: 100%;
+}
+.hero-title-layout {
+  visibility: hidden;
+  block-size: 2lh;
+  inline-size: 6.92138em;
+  max-inline-size: 100%;
+}
+.hero-titlewrap:not(:has(.hero-line)) .hero-title-layout {
+  display: none;
+}
+.hero-titlewrap:has(.hero-line) > * {
+  grid-area: 1 / 1;
+}
+#hero-title:has(.hero-line) {
+  --hero-title-leading: 1.04;
+  align-self: center;
+  contain: inline-size;
+  font-size: max(1.25rem, min(var(--hero-title-fit, 4.5rem), clamp(1.875rem, 1.2rem + 3.3vw, 4.5rem)));
+  line-height: var(--hero-title-leading);
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.hero-line {
+  display: block;
+}
+#hero-title.measure-hero-title {
+  contain: none;
+  inline-size: max-content;
+  font-size: 100px;
+  white-space: nowrap;
+}
+#hero-title.measure-hero-layout {
+  position: absolute;
+  inset: 0;
 }
 .hand-underline {
   position: relative;
@@ -1021,7 +1056,7 @@ dialog p {
   .hero-titlewrap {
     margin: 14px 0 0;
   }
-  .welcome h1 {
+  .welcome :is(h1, .hero-title-layout) {
     font-size: clamp(41px, 12.7vw, 74px);
     line-height: 0.93;
   }
@@ -1169,7 +1204,7 @@ dialog p {
   #home-closed-message {
     margin-top: 15px;
   }
-  .welcome h1 {
+  .welcome :is(h1, .hero-title-layout) {
     font-size: 68px;
   }
   .mast {
@@ -1704,7 +1739,7 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 @media (max-width: 520px) {
   .foot { flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 12px; padding: 5px 0; }
   .site-frame:has(> main > #welcome:not([hidden])) > .foot { row-gap: 3px; padding-block: 8px; }
-  .foot p { white-space: nowrap; }
+  .foot p { order: 1; white-space: nowrap; }
   .footer-nav { gap: 0 12px; justify-content: center; }
   .footer-nav a { padding: 5px 0; min-height: 27px; }
 }
@@ -1839,21 +1874,17 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
   :where(html:not([data-navigation-landing])) .mobile-navigation-links a:hover { background:#e5eee6; }
 }
 .mast .fine-link { inline-size:auto; }
-:root:not(:lang(en)) :is(.hero-titlewrap h1,.info-hero h1,.brief-title,h1,h2,.starter,.choice,.primary-btn,.outline-btn) { overflow-wrap:anywhere; }
+:root:not(:lang(en)) :is(.info-hero h1,.brief-title,h1,h2,.starter,.choice,.primary-btn,.outline-btn) { overflow-wrap:anywhere; }
 :root:not(:lang(en)) .hero-titlewrap {
   inline-size: min(64%, 58rem);
   container-type: inline-size;
   --headline-max: clamp(2.75rem, 6.7vw, 6.75rem);
 }
-:root:not(:lang(en)) .hero-titlewrap h1 {
+:root:not(:lang(en)) .hero-titlewrap :is(h1, .hero-title-layout) {
   font-size: clamp(1.375rem, var(--headline-fit, 7.5cqi), var(--headline-max));
   line-height: .98;
 }
-:root:not(:lang(en)) .hero-titlewrap .measure-headline {
-  font-size: 100px;
-  inline-size: max-content;
-  white-space: nowrap;
-}
+:root:not(:lang(en)) .hero-title-layout { inline-size: auto; }
 @media(max-width:47.5em) {
   .mast {
     --menu-outline-inset: 4px;

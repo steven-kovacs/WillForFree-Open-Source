@@ -151,8 +151,9 @@
   width: min(100%, 440px);
   margin: clamp(14px, 2.5vh, 22px) auto 0;
 }
-.home-education h2 { margin: 0; font-size: 1rem; line-height: 1.3; }
-.home-education h2 a, .guide-paths a {
+.home-education :is(h2, .home-review-link) { margin: 0; font-size: 1rem; line-height: 1.3; }
+.home-review-link { font-weight: 700; }
+.home-education a, .guide-paths a {
   display: inline-block;
   padding: 6px 0;
   color: var(--ink);
@@ -160,9 +161,9 @@
   text-decoration-color: #658a9c;
 }
 @media (hover: hover) and (pointer: fine) {
-  :where(html:not([data-navigation-landing])) :is(.home-education h2 a, .guide-paths a):hover { text-decoration-color: currentColor; }
+  :where(html:not([data-navigation-landing])) :is(.home-education a, .guide-paths a):hover { text-decoration-color: currentColor; }
 }
-.home-education h2 span { color: #3d6676; }
+.home-education .link-arrow { color: #3d6676; }
 .not-found .guide-paths { margin-top: 1.5rem; }
 @media (max-width: 680px) {
   .home-education { margin-top: clamp(14px, 4.6vw, 20px); }
@@ -251,6 +252,26 @@
 .mission-percent strong { display: block; font-size: clamp(3.4rem, 8vw, 6rem); letter-spacing: -.075em; line-height: 1.05; }
 .mission-goal p { max-width: 42ch; font-size: clamp(1rem, 1.6vw, 1.14rem); }
 .mission-goal .primary-btn { margin-top: 1rem; }
+.mission-review {
+  display: grid;
+  align-items: start;
+  gap: 1rem clamp(1.25rem, 5vw, 4rem);
+  margin-top: clamp(2rem, 5vw, 4rem);
+}
+.mission-review > div { min-width: 0; max-width: 63ch; }
+.mission-review > div:last-child > p:first-child { margin-top: 0; }
+.mission-review .quiet-link { display: inline-block; margin-top: .45rem; }
+.mission-review .mission-review-photo {
+  width: min(88%, 20rem);
+  margin: .75rem auto;
+  transform: rotate(2deg);
+}
+.mission-review-photo img { aspect-ratio: 4 / 3; }
+.mission-review-photo .tape { background: #a4cfc4cf; }
+@media (width > 680px) {
+  .mission-review:has(.mission-review-photo) { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+  .mission-review-photo { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+}
 @media (max-width: 640px) {
   .mission-hero:has(.mission-photo) { grid-template-columns: minmax(0,1fr) minmax(76px, 26%); gap: 1.1rem .75rem; }
   .mission-title { align-self: center; }

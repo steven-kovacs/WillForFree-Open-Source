@@ -32,6 +32,7 @@ const inline = new Set("SPAN A STRONG EM B I ABBR CODE TIME SMALL BR SVG IMG WBR
 const leaf = new Set(["BR","SVG","IMG","WBR"]);
 const group = "p,h1,h2,h3,h4,li,dt,dd,figcaption,summary,label,legend,button,a,small,strong,em,span,th,td,option,title";
 const attributes = ["aria-label","aria-description","aria-valuetext","placeholder","alt","title","content","label"];
+const translatedMeta = 'meta:is([name="description"], [property="og:title"], [property="og:description"], [property="og:image:alt"])';
 const originals = new WeakMap(), attrOriginals = new WeakMap(), structures = new WeakMap();
 function remember(node, text) {
   const prior = originals.get(node);
@@ -46,7 +47,7 @@ function text(node) {
 function attrs(node) {
   const records=attrOriginals.get(node) || {};
   for (const name of attributes) {
-    if(!node.hasAttribute(name) || (name==="content" && !node.matches('meta[name="description"]'))) continue;
+    if(!node.hasAttribute(name) || (name==="content" && !node.matches(translatedMeta))) continue;
     const current=node.getAttribute(name), prev=records[name];
     const source=prev?.last===current ? prev.source : current;
     const next=display(source);

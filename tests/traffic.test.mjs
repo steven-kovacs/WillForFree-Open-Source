@@ -8,12 +8,20 @@ const read = path => readFile(new URL(path,root), "utf8");
 test("sitemap contains every indexable HTML page once, matching its single canonical", async () => {
   const sitemap = await read("sitemap.xml");
   const indexable = [];
+  const titles = new Set(), descriptions = new Set();
   for (const file of await readdir(root,{recursive:true})) {
     if (!file.endsWith(".html")) continue;
     const html = await read(file);
     if (/<meta name="robots" content="noindex/.test(html)) continue;
     const path = "/" + file.replace(/index\.html$/, "");
     assert.deepEqual([...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map(m=>m[1]), [siteOrigin + path]);
+    const head = html.split("</head>", 1)[0];
+    const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
+    const description = head.match(/<meta\s+name="description"\s+content="([^"]+)"/)?.[1];
+    assert.ok(title && !titles.has(title), path + " needs a distinct search title");
+    assert.ok(description && !descriptions.has(description), path + " needs a distinct description");
+    titles.add(title);
+    descriptions.add(description);
     indexable.push(path);
   }
   assert.deepEqual([...pages.keys()].sort(), indexable.sort());
