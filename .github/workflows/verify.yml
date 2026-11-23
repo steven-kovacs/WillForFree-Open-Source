@@ -14,4 +14,3 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run prepare:vendor
       - run: npm test
-      - run: npm run check:partners

@@ -31,7 +31,11 @@ export function savedLanguage() {
     return Object.hasOwn(languages,value) ? value : "";
   } catch { return ""; }
 }
-export async function setLanguage(preference, {remember = true, signal} = {}) {
+/**
+ * @param {string} preference
+ * @param {{remember?: boolean, announce?: boolean, signal?: AbortSignal, ready?: Promise<unknown>}} [options]
+ */
+export async function setLanguage(preference, {remember = true, announce = true, signal, ready} = {}) {
   if (signal?.aborted) return;
   if(generating)throw Error("Wait for the download to finish.");
   const explicit = Object.hasOwn(languages,preference) ? preference : "";
@@ -43,6 +47,7 @@ export async function setLanguage(preference, {remember = true, signal} = {}) {
       .catch(error => { catalogCache.delete(requested); throw error; }));
   }
   const next = requested === "en" ? {} : await catalogCache.get(requested);
+  if (ready) await ready;
   if (revision !== version || signal?.aborted) return;
   if (generating)throw Error("Wait for the download to finish.");
   locale = requested; catalog = next; choice = explicit;
@@ -50,7 +55,7 @@ export async function setLanguage(preference, {remember = true, signal} = {}) {
     if (explicit) localStorage.setItem(preferenceKey,explicit);
     else localStorage.removeItem(preferenceKey);
   } catch { /* A private tab can still change language. */ }
-  if (typeof document !== "undefined") {
+  if (announce && typeof document !== "undefined") {
     document.documentElement.lang = requested;
     document.dispatchEvent(new CustomEvent("wff:language",{detail:requested}));
   }

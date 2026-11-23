@@ -4,7 +4,6 @@ import { publicKitHost } from "./release-target.js";
 
 const runtime = fetch("/runtime.json", { cache:"no-store", credentials:"same-origin" })
   .then(response => response.ok ? response.json() : {}).catch(() => ({}));
-export async function partnerOffersEnabled() { return (await runtime).partnerOffers === true; }
 export async function topicHelpEnabled() { return (await runtime).topicHelp === true; }
 const loopback = hostname => ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
 

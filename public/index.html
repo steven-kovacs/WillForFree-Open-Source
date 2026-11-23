@@ -49,7 +49,6 @@
     <script src="/home-entry.js"></script>
     <script type="module" src="/app.js?v=mission-1"></script>
     <script type="module" src="/language-menu.js"></script>
-    <script type="module" src="/contact.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to the chat</a>
@@ -66,7 +65,7 @@
             <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M4 12 12 4M5 4h7v7" /></svg
           ></a>
-          <a class="contact-icon" data-menu-label="Contact" href="mailto:info@willforfree.com" data-contact="support" aria-label="Contact WillForFree" aria-haspopup="dialog" title="Contact WillForFree"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3.5 6 7.3 5.7a2 2 0 0 0 2.4 0L20.5 6"/></svg></a>
+          <a class="contact-icon" data-menu-label="Contact" href="mailto:info@willforfree.com" aria-label="Contact WillForFree" title="Contact WillForFree"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3.5 6 7.3 5.7a2 2 0 0 0 2.4 0L20.5 6"/></svg></a>
         </nav>
       </header>
       <p id="info-status" role="status" hidden></p>
@@ -116,6 +115,7 @@
             </svg>
           </div>
           <div class="hero-chat">
+            <!-- shared interview start -->
             <form class="first-box" id="start-form">
               <div class="opening-heading">
                 <label for="opening">How can I help you get started?</label>
@@ -152,12 +152,14 @@
               </button>
             </div>
             <p id="clear-status" role="status" hidden></p>
+            <!-- /shared interview start -->
             <aside class="home-education" aria-labelledby="learn-about-wills">
               <h2 id="learn-about-wills"><a href="/why-do-i-need-a-will/">Why do I need a will? <span class="link-arrow" aria-hidden="true"></span></a></h2>
               <a class="home-review-link" href="/our-mission/#lawyer-reviewed">Lawyer reviewed <span class="link-arrow" aria-hidden="true"></span></a>
             </aside>
           </div>
         </section>
+        <!-- shared interview chat -->
         <section
           id="conversation"
           class="conversation"
@@ -256,6 +258,7 @@
             <button id="restart" type="button" class="text-btn">Start over</button>
           </div>
         </section>
+        <!-- /shared interview chat -->
         <noscript
           ><p class="noscript">
             This chat needs JavaScript. Read the
@@ -268,6 +271,7 @@
         <nav class="footer-nav" aria-label="Footer"><a href="/partners/">Sponsors</a><a href="/free-and-private/">Free &amp; private</a><a href="/fine-print/">Legal &amp; privacy</a></nav>
       </footer>
     </div>
+    <!-- shared interview dialogs -->
     <dialog id="home-guide" class="home-guide" aria-labelledby="home-guide-title">
       <h2 id="home-guide-title" tabindex="-1" autofocus>How it works</h2>
       <div id="home-guide-copy"></div>
@@ -368,5 +372,6 @@
         </button>
       </div>
     </dialog>
+    <!-- /shared interview dialogs -->
   </body>
 </html>

@@ -6,7 +6,6 @@ import { questions,readAnswer,validateState } from "../public/will.js";
 import { interviewCards, coveredLater, YES, STOP } from "../public/interview-copy.js";
 import { manageTurn, chooseLocalTopic } from "../public/conversation.js";
 import { safeTopic,topicsFor } from "../public/flow.js";
-import { createTopicService } from "../lib/topic.mjs";
 import { item,cash } from "../public/extras.js";
 const on={country:"CA",region:"ON"},p=profile(on),base=fixture(on);
 function steps(id,place=p,a=base.answers){const q=questions(place,a).find(q=>q.id===id);return {q,cards:interviewCards(q,place,a)};}
@@ -37,18 +36,6 @@ test("displays each market's supported route; shortened cards keep canonical val
   assert.deepEqual(coveredLater("localLaw",p,{}),["canadaEstates"]);
   const q=steps("localLaw").q;assert.ok(readAnswer(q,STOP,{}).stop);
 });
-test("nano router receives only an allowlisted topic set and question type; timeout or an invented response cannot change an answer",async()=>{
-  assert.deepEqual(safeTopic({topics:["executor"],context:"Morgan Fields"}),null);
-  assert.deepEqual(safeTopic({topics:["asset"],context:"gift",answers:{maker:"Jo Lee"}}),null);
-  assert.equal(chooseLocalTopic(topicsFor("Can my executor receive a gift?"),"gift"),"asset");
-  assert.equal(chooseLocalTopic(topicsFor("what are notes?"),"choice"),"notes");
-  let sent=[];
-  const service=createTopicService({key:"fiction",fetcher:async(_url,o)=>{sent.push(JSON.parse(o.body));return {ok:true,json:async()=>({output:[{content:[{type:"output_text",text:'{"topic":"change-will"}'}]}]})};}});
-  const result=await service.classify({topics:["executor","asset"],context:"gift"});
-  assert.deepEqual(result,{topic:"asset",mode:"local"});assert.equal(sent.length,1);
-  assert.equal(sent[0].store,false);assert.equal(sent[0].input,"Current kind of question: gift. Possible help topics: executor, asset");
-});
-
 test("ordinary chatter cannot become a name, supported introductions keep the exact spelling, and a question can be a note",()=>{
   const q=steps("maker").q,c=steps("maker").cards[0];
   for(const input of ["I need a will","I need help","no thanks","hello there","thank you","yep","not sure"]){

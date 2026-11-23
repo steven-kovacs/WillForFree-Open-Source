@@ -786,6 +786,9 @@ async function buildKit(incoming, offer) {
       "WillForFree-" +
       (p.region ? p.country + "-" + p.region : p.country) +
       (currentLanguage() === "en" ? (notesOnly ? "-notes.zip" : "-kit.zip") : "-" + currentLanguage() + ".zip"),
+    documents: files.map(([name]) => ({ name: kitFileName(name) })),
+    instructions: [...steps, ...next].map(line => display(line)),
+    kind: notesOnly ? "notes" : formIsBlank ? "blank" : p.route === "handwriting" ? "handwriting" : "unsigned",
   };
 }
 export function save(blob, filename) {

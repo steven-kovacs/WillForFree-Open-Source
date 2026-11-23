@@ -1,7 +1,4 @@
-// Redirect the dedicated portal host before the public page is painted.
-if (location.hostname === "partners.willforfree.com") {
-  location.replace("/partner-portal/");
-} else {
+{
   const root = document.documentElement;
   root.classList.add("preparing-home");
   // Keep the measured heading space in each language independent of the visible words.

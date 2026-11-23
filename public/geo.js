@@ -151,16 +151,20 @@ export function locationUI(onSelect, suggest = true) {
   cancel.addEventListener("click", () => dialog.close());
   chip.addEventListener("click", () => show());
   paint();
-  if (suggest) resolveHomeLocation().then(place => {
-    hint = place;
-    paint();
-    if (!dialog.open) return;
-    if (dialogEdited) updateHelp();
-    else fillDialog();
-  });
+  function suggestHomeLocation() {
+    return resolveHomeLocation().then(place => {
+      hint = place;
+      paint();
+      if (!dialog.open) return;
+      if (dialogEdited) updateHelp();
+      else fillDialog();
+    });
+  }
+  if (suggest) void suggestHomeLocation();
   return {
     show,
     use,
+    suggestHomeLocation,
     resetConfirmation() {
       confirmed = false;
       afterSelect = null;

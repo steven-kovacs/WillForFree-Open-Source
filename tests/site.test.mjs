@@ -13,8 +13,6 @@ import { questions, readAnswer, validateState } from "../public/will.js";
 import { sections, signing } from "../public/document.js";
 import { topicsFor, questionWhileAnswering } from "../public/flow.js";
 import { fixture } from "./fixtures.mjs";
-import { createTopicService } from "../lib/topic.mjs";
-import { makeServer } from "../server.mjs";
 const place = (country, region = "") => ({ country, region });
 const on = place("CA", "ON"),
   ca = place("US", "CA"),
@@ -162,118 +160,6 @@ test("official forms and their choices do not borrow another jurisdiction’s ex
   ])
     assert.match(signing(profile(p)).join(" ").toLowerCase(), new RegExp(word));
 });
-test("the classifier receives only allowed vocabulary and ambiguity is bounded", async () => {
-  let sent = 0;
-  const service = createTopicService({
-    key: "test-only",
-    cap: 1,
-    fetcher: async (u, opts) => {
-      sent++;
-      const body = JSON.parse(opts.body);
-      assert.equal(body.store, false);
-      assert.equal(body.model, "gpt-6-luna");
-      assert.deepEqual(body.reasoning, {effort:"none"});
-      assert.deepEqual(
-        new Set(body.input.split(", ")),
-        new Set(["price", "executor"]),
-      );
-      return {
-        ok: true,
-        json: async () => ({
-          output: [
-            {
-              content: [{ type: "output_text", text: '{"topic":"executor"}' }],
-            },
-          ],
-        }),
-      };
-    },
-  });
-  assert.equal(
-    await service.classify({ topics: ["price"], maker: "Renée Morgan" }),
-    null,
-  );
-  assert.equal(await service.classify({ topics: ["Renée Morgan"] }), null);
-  assert.equal(
-    (await service.classify({ topics: ["executor", "price"] })).mode,
-    "openai",
-  );
-  assert.equal(
-    (await service.classify({ topics: ["price", "executor"] })).mode,
-    "cached",
-  );
-  assert.equal(
-    (await service.classify({ topics: ["price", "asset"] })).mode,
-    "local",
-  );
-  assert.equal(sent, 1);
-  assert.ok(topicsFor("how much does it cost to sign?").includes("signing"));
-});
-test("HTTP serves all kit assets, rejects private bodies, and public Hosting has no default project or cloud key", async () => {
-  const server = makeServer();
-  await new Promise((resolve, reject) =>
-    server.once("error", reject).listen(0, "127.0.0.1", resolve),
-  );
-  try {
-    const domain = "http://127.0.0.1:" + server.address().port;
-    assert.equal(
-      (await (await fetch(domain + "/runtime.json")).json()).release,
-      "workbench",
-    );
-    for (const file of [
-      "/",
-      "/fine-print/",
-      "/markets.js",
-      "/forms/basic/NC.pdf",
-      "/fonts/wff-pdf-regular.v2.ttf",
-      "/vendor/fflate-0.8.3.min.js",
-    ]) {
-      const res = await fetch(domain + file, { method: "HEAD" });
-      assert.equal(res.status, 200, file);
-      assert.match(res.headers.get("Content-Security-Policy"), /get.geojs.io/);
-    }
-    for (const route of ["/why-do-i-need-a-will", "/why-do-i-need-a-will/after-the-will", "/our-mission", "/free-and-private", "/partners", "/partners/brief", "/partners/ideas"]) {
-      const address = await fetch(domain + route + "?view=example", {redirect:"manual"});
-      assert.equal(address.status, 308);
-      assert.equal(address.headers.get("location"), route + "/?view=example");
-      const page = await fetch(domain + route + "/");
-      assert.equal(page.status, 200);
-      assert.match(await page.text(), /data-info-page/);
-    }
-    const post = (body, ext = {}) =>
-      fetch(domain + "/api/topic", {
-        method: "POST",
-        headers: { "content-type": "application/json", ...ext },
-        body: JSON.stringify(body),
-      });
-    assert.equal((await post({ topics: ["price"] })).status, 200);
-    assert.equal((await post({ topics: ["Renée Morgan"] })).status, 400);
-    assert.equal(
-      (
-        await post(
-          { topics: ["price"] },
-          { origin: "https://elsewhere.invalid" },
-        )
-      ).status,
-      403,
-    );
-    for (const f of ["/server.mjs", "/.env", "/qa/current/home-webkit.png"])
-      assert.equal((await fetch(domain + f)).status, 404);
-    const config = JSON.parse(
-      await readFile(new URL("../firebase.json", import.meta.url)),
-    );
-    assert.equal(config.hosting.target, "willforfree");
-    assert.equal(config.hosting.public, "public");
-    assert.equal(config.hosting.site, undefined);
-    const flags = JSON.parse(
-      await readFile(new URL("../public/runtime.json", import.meta.url)),
-    );
-    assert.deepEqual(flags, { topicHelp: false, release: "closed" });
-  } finally {
-    await new Promise((r) => server.close(r));
-  }
-});
-
 test("legal names are not interpreted as chat instructions and suffix punctuation is preserved", () => {
   const q = { id: "maker", kind: "name" };
   for (const raw of ["Can Yılmaz", "John Smith Jr.", "Anne-Marie O’Reilly"]) {

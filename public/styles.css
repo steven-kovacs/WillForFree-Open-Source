@@ -1582,8 +1582,15 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 .sponsor-actions > button, .sponsor-actions > a { gap: 6px; min-height: 44px; justify-self: start; }
 .sponsor-actions > button { grid-area: download; }
 .sponsor-actions > a { grid-area: sponsor; }
+.sponsor-actions:has(#client-save-sponsored:not([hidden])) {
+  grid-template: "download save" auto "sponsor sponsor" auto / minmax(0, max-content) minmax(0, max-content);
+}
+.sponsor-actions > #client-save-sponsored { grid-area: save; }
 @media (max-width: 420px) {
   .sponsor-actions { grid-template: "download" auto "sponsor" auto / minmax(0, 1fr); }
+  .sponsor-actions:has(#client-save-sponsored:not([hidden])) {
+    grid-template: "download" auto "save" auto "sponsor" auto / minmax(0, 1fr);
+  }
 }
 .download-terms {
   margin-block: 12px 16px;
@@ -1809,9 +1816,13 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 .contact-check { position:absolute; inset:0 auto auto 0; width:1px; height:1px; border:0; opacity:0; pointer-events:none; }
 .contact-send > span { position:relative; }
 .contact-fields[aria-busy="true"] .contact-send > span { color:transparent; }
+.wff-spinner, .contact-fields[aria-busy="true"] .contact-send > span::after {
+  content:""; display:inline-block; width:.8em; height:.8em; box-sizing:border-box;
+  border:2px solid color-mix(in srgb, currentColor 50%, transparent); border-top-color:currentColor;
+  border-radius:50%; animation:contact-spin .8s linear infinite;
+}
 .contact-fields[aria-busy="true"] .contact-send > span::after {
-  content:""; position:absolute; inset:50% auto auto 50%; width:.8em; height:.8em; margin:-.4em;
-  border:2px solid #fff8; border-top-color:white; border-radius:50%; animation:contact-spin .8s linear infinite;
+  position:absolute; inset:50% auto auto 50%; margin:-.4em; color:white; box-sizing:content-box;
 }
 @keyframes contact-spin { to { transform:rotate(1turn); } }
 .contact-send, .contact-finish { justify-self:start; min-height:44px; gap:8px; margin-top:8px; }
