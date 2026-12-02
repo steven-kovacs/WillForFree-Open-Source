@@ -47,8 +47,9 @@
     <link rel="stylesheet" href="/information.css?v=mission-1" />
     <link rel="modulepreload" href="/app.js?v=mission-1" />
     <script src="/home-entry.js"></script>
-    <script type="module" src="/app.js?v=mission-1"></script>
+    <!-- Localize the slow-load panel before the interview bundle runs. -->
     <script type="module" src="/language-menu.js"></script>
+    <script type="module" src="/app.js?v=mission-1"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to the chat</a>
@@ -70,9 +71,10 @@
       </header>
       <p id="info-status" role="status" hidden></p>
       <main id="main">
-        <div class="slow-home" role="status">
-          <p>Loading the will chat…</p>
+        <div class="slow-home" data-verbatim>
+          <p role="status">Loading the will chat…</p>
           <a class="inline-link" href="/why-do-i-need-a-will/">Read the guide while you wait</a>
+          <button type="button" class="outline-btn" hidden>Try again</button>
         </div>
         <section id="welcome" class="welcome" aria-labelledby="hero-title">
           <button
@@ -95,7 +97,7 @@
             </h1>
             <span class="hero-title-layout" aria-hidden="true"></span>
           </div>
-          <p id="home-closed-message" hidden>WillForFree is not open for public downloads yet.</p>
+          <p id="home-closed-message" hidden>Will kits aren’t available for public download yet.</p>
           <p class="promises price-promise"><strong>Free download. No card, email or donation.</strong></p>
           <div class="edges" aria-hidden="true">
             
@@ -119,8 +121,8 @@
             <form class="first-box" id="start-form">
               <div class="opening-heading">
                 <label for="opening">How can I help you get started?</label>
-                <button type="button" class="ai-toggle" id="home-ai-toggle" role="switch" aria-checked="true" aria-haspopup="dialog" aria-controls="chat-ai-dialog">
-                  <span>AI Enabled</span><span class="ai-track" aria-hidden="true"></span>
+                <button type="button" class="ai-toggle" id="home-ai-toggle" role="switch" aria-label="AI" aria-checked="true" aria-haspopup="dialog" aria-controls="chat-ai-dialog">
+                  <span data-ai-state aria-hidden="true">AI Enabled</span><span class="ai-track" aria-hidden="true"></span>
                 </button>
               </div>
               <div class="first-row">
@@ -151,7 +153,6 @@
                 How does it work? <span class="link-arrow" aria-hidden="true"></span>
               </button>
             </div>
-            <p id="clear-status" role="status" hidden></p>
             <!-- /shared interview start -->
             <aside class="home-education" aria-labelledby="learn-about-wills">
               <h2 id="learn-about-wills"><a href="/why-do-i-need-a-will/">Why do I need a will? <span class="link-arrow" aria-hidden="true"></span></a></h2>
@@ -171,8 +172,8 @@
               <button type="button" id="back-home" class="text-btn">← Home</button>
               <span class="thread-loc"><span class="ink-dot"></span><span id="thread-place"></span></span>
             </div>
-            <button type="button" class="ai-toggle" id="chat-ai-toggle" role="switch" aria-checked="true" aria-haspopup="dialog" aria-controls="chat-ai-dialog">
-              <span>AI Enabled</span><span class="ai-track" aria-hidden="true"></span>
+            <button type="button" class="ai-toggle" id="chat-ai-toggle" role="switch" aria-label="AI" aria-checked="true" aria-haspopup="dialog" aria-controls="chat-ai-dialog">
+              <span data-ai-state aria-hidden="true">AI Enabled</span><span class="ai-track" aria-hidden="true"></span>
             </button>
             <button type="button" id="chat-fullscreen" aria-controls="conversation">
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
@@ -259,12 +260,27 @@
           </div>
         </section>
         <!-- /shared interview chat -->
-        <noscript
-          ><p class="noscript">
-            This chat needs JavaScript. Read the
-            <a href="/fine-print/">fine print</a> for local resources.
-          </p></noscript
-        >
+        <noscript><div class="noscript">
+    <details lang="en" open><summary>English</summary><p>This chat needs JavaScript. Read the <a href="/fine-print/">fine print</a> for local resources.</p></details>
+    <details lang="fr"><summary>Français</summary><p>Cette conversation nécessite JavaScript. Consultez les <a href="/fine-print/">mentions légales</a> pour trouver des ressources locales.</p></details>
+    <details lang="es"><summary>Español</summary><p>Este chat necesita JavaScript. Consulte los <a href="/fine-print/">avisos legales</a> para encontrar recursos locales.</p></details>
+    <details lang="de"><summary>Deutsch</summary><p>Für diesen Chat ist JavaScript erforderlich. Örtliche Quellen finden Sie unter <a href="/fine-print/">Rechtliche Hinweise</a>.</p></details>
+    <details lang="it"><summary>Italiano</summary><p>Per usare questa chat è necessario JavaScript. Consulta le <a href="/fine-print/">note legali</a> per le risorse locali.</p></details>
+    <details lang="nl"><summary>Nederlands</summary><p>Voor deze chat is JavaScript nodig. In de <a href="/fine-print/">juridische informatie</a> vindt u lokale bronnen.</p></details>
+    <details lang="da"><summary>Dansk</summary><p>Denne chat kræver JavaScript. Du finder lokale kilder i <a href="/fine-print/">de juridiske oplysninger</a>.</p></details>
+    <details lang="sv"><summary>Svenska</summary><p>Den här chatten kräver JavaScript. Lokala källor finns i <a href="/fine-print/">den juridiska informationen</a>.</p></details>
+    <details lang="nb"><summary>Norsk bokmål</summary><p>Denne chatten krever JavaScript. Du finner lokale kilder i <a href="/fine-print/">de juridiske opplysningene</a>.</p></details>
+    <details lang="fi"><summary>Suomi</summary><p>Tämä keskustelu tarvitsee JavaScriptin. Löydät paikalliset lähteet <a href="/fine-print/">oikeudellisista tiedoista</a>.</p></details>
+    <details lang="is"><summary>Íslenska</summary><p>Þetta spjall þarfnast JavaScript. Staðbundnar heimildir eru í <a href="/fine-print/">lagalegum upplýsingum</a>.</p></details>
+    <details lang="et"><summary>Eesti</summary><p>Selle vestluse kasutamiseks on vaja JavaScripti. Kohalikud allikad leiad jaotisest <a href="/fine-print/">Õigusinfo</a>.</p></details>
+    <details lang="pl"><summary>Polski</summary><p>Ten czat wymaga JavaScriptu. Lokalne źródła znajdziesz w sekcji <a href="/fine-print/">Informacje prawne</a>.</p></details>
+    <details lang="cs"><summary>Čeština</summary><p>Tento chat vyžaduje JavaScript. Místní zdroje najdete v části <a href="/fine-print/">Právní informace</a>.</p></details>
+    <details lang="sk"><summary>Slovenčina</summary><p>Tento chat vyžaduje JavaScript. Miestne zdroje nájdete v časti <a href="/fine-print/">Právne informácie</a>.</p></details>
+    <details lang="hr"><summary>Hrvatski</summary><p>Za ovaj je razgovor potreban JavaScript. Lokalne izvore možete pronaći u odjeljku <a href="/fine-print/">Pravne napomene</a>.</p></details>
+    <details lang="pt"><summary>Português</summary><p>Esta conversa requer JavaScript. Consulte as <a href="/fine-print/">informações legais</a> para encontrar recursos locais.</p></details>
+    <details lang="mt"><summary>Malti</summary><p>Dan iċ-chat jeħtieġ JavaScript. Ara l-<a href="/fine-print/">informazzjoni legali</a> għal riżorsi lokali.</p></details>
+    <details lang="zh-Hans"><summary>简体中文</summary><p>本聊天功能需要 JavaScript。请在<a href="/fine-print/">法律须知</a>中查阅当地资源。</p></details>
+  </div></noscript>
       </main>
       <footer class="foot">
         <p>© 2026 WillForFree. All rights reserved.</p>
@@ -311,7 +327,7 @@
           <p>Typically, you can go from the first question to downloading your will kit without the chat ever using AI. Your browser builds the kit from your answers. AI help is on by default. Think of AI as a manager who helps keep the interview on track. If you have a question or go off course, it can point you to a help topic so you can pick up where you left off.</p>
           <div class="ai-privacy-note">
             <p><strong>We never send your personal information to an AI company.</strong></p>
-            <p>AI sees only topic names, such as executor duties or privacy, and the kind of step you’re on. Your question, names, answers and will stay in your browser.</p>
+            <p>When AI help is used, the AI provider receives only the names of help topics, such as executor duties or privacy, and the kind of step you’re on.</p>
           </div>
           <p>The chat checks our written answers first. AI can suggest which help topic to read, then you can return to your interview question. If we don’t have an answer, we say so.</p>
         </div>
@@ -366,7 +382,7 @@
       <p>This removes your messages and answers from this tab. Files you already downloaded stay on your device.</p>
       <div class="dialog-buttons">
         <button type="button" id="keep" class="outline-btn">
-          Keep this chat</button
+          Return to this chat</button
         ><button type="button" id="clear" class="primary-btn">
           Clear chat and start over
         </button>

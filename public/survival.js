@@ -40,7 +40,7 @@ export const partnerResidue = "If your partner takes the residue, they own it ou
 export const californiaSpouseChoice = "My spouse or my registered domestic partner, otherwise my descendants";
 export const texasResidueChoices = "Choice 1 gives the residue outright to your spouse if they survive you by 30 days. Your children take under this choice only if your spouse does not qualify. Choice 2 gives the residue to your children even if your spouse survives you.";
 export const courtOutrightChoice = "Do you want the survivor to own the residue outright, free to spend it or leave it to anyone, with no guaranteed later share for your descendants?";
-export const texasChildlessSpouseGift = "On the married Texas form for someone without children, your spouse owns the residue outright if they live 30 days after you. They may spend it or leave it to anyone. The people you list in section 2.3 take under your will only if your spouse fails that survival condition.";
+export const texasChildlessSpouseGift = "On the married Texas form for someone without children, your spouse owns the residue outright if they survive you by at least 30 days. They may spend it or leave it to anyone. The people you list in section 2.3 receive the residue under that section only if your spouse fails that survival condition. A separate gift to one of them follows the terms of that gift.";
 export const statutoryFiveDays = "This form gives no survival period. State law generally requires a beneficiary to outlive you by 120 hours (five days).";
 export const floridaSurvival = "Florida has no general five-day survival requirement. If there is insufficient evidence of who died first, Florida’s simultaneous-death rules apply.";
 export function courtSpouseInherits(p, a) {
@@ -53,5 +53,5 @@ export function survivalHelp(p) {
   if (p.key === "US-CA" || p.route === "statutory") return statutoryFiveDays;
   if (p.key === "US-TX") return "The Texas court form requires a beneficiary to be alive 30 days after your death.";
   return offersSurvival(p) ? "For this form the proposed survival period is 30 days. You will confirm that timing before downloading." :
-    (p.civil || p.country==="GB" || p.key === "CA-ON" ? "Local rules apply if the order of deaths is uncertain." : "Local law determines survival. Where it sets a minimum time, someone who dies shortly after you can count as dying first; the alternate gift or residue then applies.");
+    (p.civil || p.country==="GB" || p.key === "CA-ON" ? "Local rules apply if the order of deaths is uncertain." : "Local law decides who counts as surviving you. If it requires a minimum survival period, someone who dies shortly after you may be treated as dying before you. In that case, follow the will’s backup instructions for that gift or the rules for the residue, as applicable.");
 }

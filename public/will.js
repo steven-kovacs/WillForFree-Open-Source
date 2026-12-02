@@ -1,13 +1,14 @@
-import {earlierQuestions, careQuestions, organizationQuestions, skipped, deferred, orgAdvice} from "./planning.js";
-import {localWordingIssue} from "./local-wording.js";
+import {earlierQuestions, careQuestions, organizationQuestions, skipped, deferred, orgAdvice, questionToDiscuss, retainedCheckRows} from "./planning.js";
+import {describesDepiction, disclosesPressure, introducedName, keepsakeDescription, localWordingIssue, recipientClarification, representsSomeoneElse} from "./local-wording.js";
 import {looksLikeQuestion,localControl} from "./help-language.js";
-import { currentLanguage, parseWholeAmount, display, sentence, translatedList, wording } from "./locale.js";
-import { partnerResidue, refusalToBackup, residueRefusalKey, survivalHelp, texasResidueChoices } from "./survival.js";
+import { currentCopy, captureWording, currentLanguage, languages, parseWholeAmount, display, restoreWording, sentence, translatedList, wording } from "./locale.js";
+import { californiaSpouseChoice, partnerResidue, refusalToBackup, residueRefusalKey, survivalHelp, texasResidueChoices } from "./survival.js";
 import { noBusiness, ownsBusiness, soleHeirBusiness } from "./business.js";
-import { currentChecks } from "./suitability.js";
-import { maineChoicePrompt, maineEarlierChoice, mainePaperChoices } from "./procedures.js";
+import { interviewCards, coveredLater, friendlyValue, YES } from "./interview-copy.js";
+import { currentChecks, ownChoicesHelp } from "./suitability.js";
+import { isMaineCourtReferral, maineChoicePrompt, maineEarlierChoice, mainePaperChoices } from "./procedures.js";
 import { printableName } from "./characters.js";
-import { ordinaryGifts, giftCurrency, confirmCash, giftIdentity, extraQuestions, needsAdvice, giftList, itemIdentity, itemOwnershipIssue, doneGifts, finishNotes, bespoke, differentTerms, noExtra, item, cash, adviceOption, correctCash, cancelAdvice } from "./extras.js";
+import { ordinaryGifts, giftCurrency, confirmCash, giftIdentity, extraQuestions, needsAdvice, giftList, itemIdentity, itemOwnershipIssue, doneGifts, finishNotes, bespoke, differentTerms, noExtra, item, cash, adviceOption, correctCash, cancelAdvice, adviceForPatterns, giftRequestPatterns } from "./extras.js";
 import { hasSensitive } from "./flow.js";
 import { profile, validPlace, copyByHand } from "./markets.js";
 
@@ -112,7 +113,7 @@ function baseQuestions(p, answers) {
     check(
       "estateScope",
       "Estate",
-      translatedList([sentence("Do you own any assets outside {0}?",wording(p.name)),"There is an agreement with someone else about who inherits.","There’s a disagreement about who you must support.","A gift could affect someone’s benefits, or someone else needs to sign for you."]," "),
+      translatedList([sentence("Do you own any assets outside {0}?",wording(p.name)),"There is an agreement with someone else about who inherits.","There’s a disagreement about who you must support.","A gift in this will could affect someone’s benefits, or someone else needs to sign the will for you."]," "),
     ),
   ];
   if (p.country === "CA")
@@ -265,13 +266,13 @@ function baseQuestions(p, answers) {
         name(
           "familyGuardian",
           "Guardian for minor children",
-          "If you have a minor child, whom would you nominate if no parent is living? Enter their full name or leave open.",
+          sentence("Whom would you nominate to care for a child of yours who is under 18 and has no living parent when you die? Enter that person’s full name or choose “{0}”.", wording("Skip this")),
           true,
         ),
         name(
           "custodian",
           "Custodian for younger beneficiaries",
-          "Do you want to name a custodian under paragraph 7? Enter their full name, or leave this open.",
+          sentence("Do you want to name a custodian under paragraph 7? Enter their full name, or choose “{0}”.", wording("Skip this")),
           true,
         ),
       );
@@ -345,7 +346,7 @@ function baseQuestions(p, answers) {
       list.push(
         name(
           "alsoKnown",
-          "Other legal name",
+          "Other name you regularly use",
           "What other name, if any, do you regularly use? Choose Leave open if you do not use one.",
           true,
         ),
@@ -354,7 +355,7 @@ function baseQuestions(p, answers) {
         answers.marriage === "Married, spouse living" &&
         answers.descendants === "No children or grandchildren"
       ) {
-        const bilingual = currentLanguage() === "es";
+        const bilingual = (p.documentLanguage || currentLanguage()) === "es";
         list.push({
           id: "txAlternates",
           kind: "names",
@@ -505,7 +506,7 @@ function baseQuestions(p, answers) {
       ),
       name(
         "alternate",
-        "Backup executor",
+        p.key === "CA-QC" ? "Backup liquidator" : "Backup executor",
         "Who should take over if your first choice cannot serve? Enter a different adult’s name, or leave open.",
         true,
       ),
@@ -551,7 +552,8 @@ function baseQuestions(p, answers) {
       options(
         "execution",
         "How you will make the will",
-        sentence("How would you like to complete your will in {0}? This printed route uses two witnesses together. For a handwritten will, you personally write every word and sign it at the end.", wording(p.name)),
+        p.key === "CA-NU" ? "How will you make and sign your will?" :
+          sentence("How would you like to complete your will in {0}? This printed route uses two witnesses together. For a handwritten will, you personally write every word and sign it at the end.", wording(p.name)),
         ["Print and sign with two witnesses", copyByHand],
       ),
     );
@@ -560,7 +562,7 @@ function baseQuestions(p, answers) {
     list.push(
       check(
         "partnerOutright",
-        "Your partner’s gift",
+        "What you leave to your partner",
         sentence("{0} Is that the result you want?", wording(partnerResidue)),
       ),
     );
@@ -573,22 +575,43 @@ const normalize = (s) =>
 const nameIdentity = value => normalize(value).replace(/[‘’]/gu, "'").replace(/[‐‑]/gu, "-");
 const undecided =
   /^(?:no(?: one)?|none|skip|help|yes|unknown|undecided|not sure|nobody|myself|my (?:sister|brother|spouse|wife|husband)|leave open|i don[’']t know)$/i;
+const wholeAmountError = "Enter a positive whole amount up to 999,999, without a currency sign.";
+export function amountRangeHint(raw) {
+  return typeof raw === "string" && /^\d[\d., ]*$/u.test(raw.normalize("NFKC").trim()) ? wholeAmountError : "";
+}
 export function sensitive(s) {
   return typeof s === "string" && hasSensitive(s);
 }
+// Personal roles and the separate organization-gift fields use different
+// validators. Reject explicit organization designations in personal names.
+const organizationDesignations = [
+  "association|foundation|charitable trust|registered charity|charitable organi[sz]ation|nonprofit organi[sz]ation",
+  "asociaci[oó]n|associaç[aã]o|assoċjazzjoni|associazione|fondation|fondazione|fundaci[oó]n|fundaç[aã]o|fondazzjoni",
+  "vereniging|stichting|coöperatie|stiftung|(?:eingetragener )?verein|nadace|nadácia|(?:zapsaný )?spolek|(?:občanské )?sdružení|(?:občianske )?združenie",
+  "fundacja|stowarzyszenie|zaklada|udruga|fonden|stiftelse|stiftelsen|forening(?:en)?|förening(?:en)?",
+  "sihtasutus|mittetulundusühing|mtü|säätiö|yhdistys|góðgerðarsamtök|góðgerðarfélag|félag|samtök|stofnun|għaqda",
+].join("|");
+const organizationPrefix = new RegExp(
+  "^(?:(?:the|la|le)\\s+|l[’'])?(?:"+organizationDesignations+")(?:[\\s\\p{Pd}]|$)", "iu",
+);
+const organizationSuffix = new RegExp(
+  "(?:^|[\\s\\p{Pd}])(?:"+organizationDesignations+
+  "|trust company|charity|corporation|incorporated|inc|ltd|llc|limited|g?gmbh|ehf|e\\.\\s*v|s\\.r\\.l|sp\\. z o\\.\\s*o)\\.?$", "iu",
+);
+const chineseOrganizationSuffix = /(?:基金[会會]|信[托託]基金|(?:协|協)[会會]|(?:学|學)[会會]|公司|合作社|[银銀]行)$/u;
 function cleanName(value) {
   const v = value
     .normalize("NFC")
     .trim()
-    .replace(/\s+/g, " ")
-    .replace(
-      /^(?:my name is|i choose|i nominate|my sister is|my brother is)\s+/i,
-      "",
-    );
+    .replace(/\s+/g, " ");
+  const designation = v.normalize("NFKC");
   if (
     !v ||
     v.length > 64 ||
     undecided.test(v) ||
+    organizationPrefix.test(designation) ||
+    organizationSuffix.test(designation) ||
+    chineseOrganizationSuffix.test(designation) ||
     !/^[\p{L}][\p{L}\p{M} .’'\p{Pd}]*$/u.test(v) ||
     /\b(?:and|or|not sure|someone|everyone|want|would|give|leave|i have|do not|i am)\b/i.test(
       v,
@@ -599,31 +622,55 @@ function cleanName(value) {
       /\b(?:if|unless|when|whenever|until|after|before|provided|otherwise|conditional|subject to|on condition|only for|as (?:a |the )?(?:trustee|guardian|executor|custodian|agent)|in trust|on behalf of|for the benefit of|turns|at age|graduat(?:es?|ing|ion)|equally|instead|must|shall|should)\b/i.test(v)) return null;
   return v;
 }
+export const pressurePause = "A will must express your own free choice. If someone is pressuring you, stop here and speak privately with someone you trust or a local legal service.";
+
+const itemErrors = {
+  item: "This gift is for one personal item you own outright. For conditions, shared property or other arrangements, use local advice.",
+  ownership: "This sounds like an item with a loan, a lease or another owner. This gift is only for an item you own outright. You can save the exact wording as a note or choose a different gift.",
+  reword: "Your description seems to include conditions or more than one item. Describe just one keepsake. Reword the description or keep a note of the request to discuss with a local adviser.",
+  ineligible: "This gift is for a personal keepsake only. Seek local advice about land, animals, finances or conditions.",
+  identifying: "Give just the identifying words for one physical keepsake. Use local advice for property, instructions or conditions.",
+};
+const timedRecipient = "Enter just the recipient’s name. If the timing, role or condition matters, keep the exact request for local advice.";
+const charityNameError = id => /^orgName\d+$/.test(id) ? orgAdvice
+  : "Enter the verified charity name as it must appear. If it cannot be entered exactly, use the court PDF or local advice.";
+
 export function readAnswer(q, raw, answers = {}, seenItems = null, compareName = nameIdentity) {
-  if (
-    typeof raw !== "string" ||
-    !raw.trim() ||
-    raw.length > 650 ||
-    sensitive(raw)
-  )
+  const validInput = typeof raw === "string" && raw.length <= 650 && Boolean(raw.trim());
+  const privateInput = validInput && sensitive(raw);
+  if (privateInput && disclosesPressure(raw)) return { stop:true, reason:pressurePause };
+  if (!validInput || privateInput)
     return {
-      error:
+      error: (q.kind === "amount" && amountRangeHint(raw)) ||
         "Enter a brief answer without account numbers, passwords or contact details.",
     };
-  const v = raw.trim();
+  const answer = raw.trim();
+  const v = q.kind === "name" || q.kind === "noteName" ? introducedName(answer, {ownNameOnly: q.id === "maker"}) ?? answer : answer;
+  const issue=localWordingIssue(v,q.kind,{specific:true});
+  if (issue==="pressure" || (v !== answer && disclosesPressure(answer))) return { stop:true, reason:pressurePause };
+  if (!v) return {error:"Enter one person’s full name so the will clearly identifies them."};
   if(q.optional && normalize(v)==="leave open")return {value:"Leave open"};
   if(v===skipped || (v===deferred && !q.values?.includes(deferred)))return {error:"Please check the answers in the chat."};
-  const issue=localWordingIssue(v,q.kind);
-  if (issue==="pressure") return { stop:true, reason:"A will must express your own free choice. If someone is pressuring you, stop here and speak privately with someone you trust or a local legal service." };
+  if (q.kind === "name" && representsSomeoneElse(v, {makerField: q.id === "maker"})) {
+    if (q.id === "maker") return {stop:true, reason:ownChoicesHelp};
+    return {error:"Enter a full legal name only. If you want to set a condition, use local advice."};
+  }
   if(["name","names","town","noteName"].includes(q.kind) && v.split(/[,;，、；\n]+/u).some(part=>looksLikeQuestion(part,q.kind) || localControl(part)))
     return {error:"Choose the answer that fits. You can also ask a question."};
-  if (issue==="name") return {error:"Enter a full legal name only. If you want to set a condition, use local advice."};
-  if (issue==="item") return {advice:v,error:"This gift is for one personal item you own outright. For conditions, shared property or other arrangements, use local advice."};
+  if (issue==="name-condition" && (q.giftField === "extraRecipient" || /^orgName\d+$/.test(q.id) && q.kind==="charity"))
+    return {advice:v,error:timedRecipient};
+  if (issue==="name" || issue==="name-condition") {
+    if (q.kind === "charity") return {error:charityNameError(q.id)};
+    if (q.kind === "name" && issue === "name" && recipientClarification(v))
+      return {error:"Enter one person’s full name so the will clearly identifies them."};
+    return {error:"Enter a full legal name only. If you want to set a condition, use local advice."};
+  }
+  if (Object.hasOwn(itemErrors, issue)) return {advice:v,error:itemErrors[issue]};
   if (q.giftField === "extraRecipient" || /^orgName\d+$/.test(q.id) && q.kind==="charity") {
     const phrase = v.normalize("NFKC").replace(/\s+/g," ");
     const terms = /\b(?:if|unless|when|whenever|until|after|before|provided|providing|otherwise|conditional|subject to|on condition|only (?:for|at|when|on)|as (?:a |the )?(?:trustee|guardian|executor|custodian|agent)|in trust|on behalf of|for the benefit of|turns|at age|graduates?|graduating|divid(?:e|ed)|equally|instead|must|shall|should)\b/i;
     if (terms.test(phrase))
-      return { advice:v, error:"Enter just the recipient’s name. If the timing, role or condition matters, keep the exact request for local advice." };
+      return { advice:v, error:timedRecipient };
     const relative = /^(?:my|our|the|his|her|their)\b|^(?:(?:eldest|oldest|youngest|older|younger|step|grand|only|adult|first|second)[ -]*)*(?:sister|brother|daughter|son|mother|father|mom|mum|dad|spouse|partner|wife|husband|aunt|uncle|niece|nephew|cousin|friend|children|child|beneficiary|executor|trustee|guardian)(?:\b|$)/i;
     if (q.kind==="name" && relative.test(phrase))
       return { error:"Use the person’s actual name. A relationship such as “my sister” alone does not identify the recipient." };
@@ -642,29 +689,45 @@ export function readAnswer(q, raw, answers = {}, seenItems = null, compareName =
   if (q.kind === "amount") {
     const amount=parseWholeAmount(v);
     if (!amount)
-      return { error: "Enter a positive whole amount up to 999,999, without a currency sign." };
+      return { error: wholeAmountError };
     return { value: amount };
   }
   if (q.kind === "item" || q.kind === "charity") {
     const label = v.normalize("NFC").replace(/\s+/gu, " ");
-    if (q.kind === "item" && answers.businessOwnership === ownsBusiness && /\b(?:business|company|firm|partnership|enterprise|work (?:van|tools?|equipment))\b/i.test(label))
+    const depiction = q.kind === "item" && describesDepiction(label);
+    const keepsake = q.kind === "item" ? keepsakeDescription(label) : null;
+    const itemTerms = (keepsake?.description ?? label)
+      .replace(/\btal-but\b/giu, "pocket")
+      .replace(/\brock and roll\b/gi, "record").replace(
+      /\b(?:black|blue|brown|green|grey|gray|orange|pink|purple|red|silver|white|yellow) and (?:black|blue|brown|green|grey|gray|orange|pink|purple|red|silver|white|yellow)\b/gi,
+      "two-tone",
+    );
+    if (q.kind === "item" && !depiction && answers.businessOwnership === ownsBusiness && /(?<![\p{L}\p{M}\p{N}_])(?:business|company|firm|partnership|enterprise|work (?:van|tools?|equipment))(?![\p{L}\p{M}\p{N}_])/iu.test(itemTerms))
       return {advice:v,error:"You chose to leave your interest in the business with the rest of your estate. Choose a personal keepsake here. If you want a business asset to go to someone else, save that request for separate advice."};
     if (q.kind === "item" && itemOwnershipIssue(label))
-      return {advice:v,error:"This sounds like an item with a loan, a lease or another owner. This gift is only for an item you own outright. You can save the exact wording as a note or choose a different gift."};
+      return {advice:v,error:itemErrors.ownership};
+    if (q.kind === "item" && !depiction && /^(?:(?:my|our|the) )?shares$/iu.test(itemTerms))
+      return {advice:v,error:itemErrors.ineligible};
     const allowed = q.kind === "charity" ? /^[\p{L}\p{N}][\p{L}\p{M}\p{N} &’'.,()\p{Pd}]*$/u : /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'\p{Pd}]*$/u;
-    if (q.kind === "item" && /\b(?:if|unless|when|whenever|until|after|before|upon|once|provided|providing|condition(?:al)?|contingent|subject to|only (?:at|on|for)|at age|turns|graduate[sd]?|graduating|inherits?|receives?|gets?|give|instead|otherwise|divid(?:e|ed)|share(?:d|s)?|split|equally|respectively|must|shall|should|then|to my|to be|and|or|but|except|pay|leave)\b/i.test(label))
-      return { advice: v, error: "This sounds like terms or more than one thing. The keepsake gift accepts one item description only. Reword it, or save this request for local advice." };
-    if (q.kind === "item" && /\b(?:home|farm|building|company|corporation|stock|stocks|securities|crypto|bitcoin|bank|wallet|estate|retirement|pension|insurance|trust|animals?|pets?|dogs?|cats?|horse|parrot)\b/i.test(label))
-      return { advice: v, error: "This gift is for a personal keepsake only. Choose local advice for land, animals, finances or conditions." };
-    if (label.length < 3 || label.length > (q.kind === "item" ? 75 : 80) || !allowed.test(label) || !printableName(label) || undecided.test(label) ||
-        (q.kind === "item" && /\b(?:if|unless|provided|except|shall|must|give|leave|pay|estate|account|cash|money|pet|dog|cat|land|house|shares|property|joint)\b/i.test(label)))
-      return { advice: v, error: q.kind === "item" ? "Give just the identifying words for one physical keepsake. Use local advice for property, instructions or conditions." : /^orgName\d+$/.test(q.id) ? orgAdvice : "Enter the verified charity name as it must appear. If it cannot be entered exactly, use the court PDF or local advice." };
+    if (q.kind === "item" && /(?<![\p{L}\p{M}\p{N}_])(?:if|unless|when|whenever|until|after|before|upon|once|provided|providing|condition(?:al)?|contingent|subject to|only (?:at|on|for)|at age|turns|graduate[sd]?|graduating|inherits?|receives?|gets?|give|instead|otherwise|divid(?:e|ed)|share(?:d|s)?|split|equally|respectively|must|shall|should|then|to my|to be|and|or|but|except|pay|leave|on (?:the )?(?:completion|graduation|successful completion))(?![\p{L}\p{M}\p{N}_])/iu.test(itemTerms))
+      return { advice: v, error:itemErrors.reword };
+    if (q.kind === "item" && !depiction &&
+        /(?<![\p{L}\p{M}\p{N}_])(?:home|farm|farmland|acreage|building|condominiums?|company|corporation|partnerships?|sole proprietorships?|llcs?|stocks?|securities|cryptocurrenc(?:y|ies)|crypto|bitcoins?|ethereum|bank|term deposits?|annuities|annuity|wallet|estate|retirement(?! (?:commemorative|commemoration) )|pension|insurance|trust|animals?|pets?|dogs?|cats?|pupp(?:y|ies)|kittens?|horses?|mares?|stallions?|foals?|donkeys?|mules?|pon(?:y|ies)|parrots?|rabbits?|hamsters?|ferrets?|budg(?:ie|erigar)s?|parakeets?|guinea pigs?)(?![\p{L}\p{M}\p{N}_])/iu.test(itemTerms))
+      return { advice: v, error:itemErrors.ineligible };
+    const permitsComma = depiction || keepsake?.hasProvenance && !/[,、]/u.test(itemTerms);
+    const syntaxLabel = permitsComma ? label.replace(/[,，]/gu, "") : label;
+    const printableLabel = depiction ? syntaxLabel.replace(/^(我(?:本人|自己)?所有的)、/u, "$1") : syntaxLabel;
+    const maxLength = q.kind === "charity" ? 80 : keepsake?.hasProvenance && itemTerms.length <= 75 ? 100 : 75;
+    if (label.length < 3 || label.length > maxLength || !allowed.test(printableLabel) || !printableName(label) || undecided.test(label) ||
+        (q.kind === "item" && (/(?<![\p{L}\p{M}\p{N}_])(?:if|unless|provided|except|shall|must|give|leave|pay|joint)(?![\p{L}\p{M}\p{N}_])/iu.test(label) ||
+          (!depiction && /(?<![\p{L}\p{M}\p{N}_])(?:estate|account|cash|money|land|house|shares|property)(?![\p{L}\p{M}\p{N}_])/iu.test(itemTerms)))))
+      return { advice: v, error: q.kind === "item" ? itemErrors.identifying : charityNameError(q.id) };
     const orgNumber=/^orgItem(\d+)$/.exec(q.id || "");
-    if (q.kind==="item" && orgNumber && (seenItems?seenItems.has(itemIdentity(label)):giftList(answers).some(g=>g.type===item && !(g.organization && g.n===ordinaryGifts(answers).length+Number(orgNumber[1])) && itemIdentity(g.description)===itemIdentity(label))))return {error:"That keepsake is already in your list. For two different items, describe what distinguishes this one. To change the original gift, edit it on the review screen."};
+    if (q.kind==="item" && orgNumber && (seenItems?seenItems.has(itemIdentity(label)):giftList(answers).some(g=>g.type===item && !(g.organization && g.n===ordinaryGifts(answers).length+Number(orgNumber[1])) && itemIdentity(g.description)===itemIdentity(label))))return {error:"That keepsake is already in your list. For two different items, describe what distinguishes this one. To change the earlier gift, edit that entry."};
     const duplicate = q.kind === "item" && q.giftNumber && (seenItems ? seenItems.has(itemIdentity(label))
       : giftList(answers).some(g => g.type === item && g.n !== q.giftNumber && itemIdentity(g.description) === itemIdentity(label)));
     if (duplicate)
-      return { error: "That keepsake is already in your list. For two different items, describe what distinguishes this one. To change the original gift, edit it on the review screen." };
+      return { error: "That keepsake is already in your list. For two different items, describe what distinguishes this one. To change the earlier gift, edit that entry." };
     return { value: label };
   }
   if (q.kind === "name" || q.kind === "names") {
@@ -672,7 +735,11 @@ export function readAnswer(q, raw, answers = {}, seenItems = null, compareName =
       return { value: "Leave open" };
     const list =
       q.kind === "names" ? v.split(/[,;，、；\n]+/).map((s) => s.trim()) : [v];
-    const names = list.map(cleanName);
+    const names = list.map(entry => {
+      const name = q.kind === "names" ? introducedName(entry) ?? entry : entry;
+      if (name !== entry && localWordingIssue(name, "name")) return null;
+      return cleanName(name);
+    });
     if (
       names.length < (q.min || 1) ||
       names.length > (q.max || 8) ||
@@ -705,7 +772,9 @@ export function readAnswer(q, raw, answers = {}, seenItems = null, compareName =
     if ((q.id==="petBackup" && n===compareName(answers.petCarer || "")) || (q.id==="petCarer" && n===compareName(answers.petBackup || "")))return {error:"Choose a different backup for pet care."};
     if (["petCarer","petBackup"].includes(q.id) && n===compareName(answers.maker || ""))return {error:"Enter one person’s full name so the will clearly identifies them."};
     if (q.id === "alternate" && n === compareName(answers.executor || ""))
-      return { error: "Choose a different backup executor, or leave it open." };
+      return { error: q.label === "Backup liquidator"
+        ? "Enter a different adult’s full name, or skip this."
+        : "Choose a different backup executor, or leave it open." };
     if (
       q.id === "backup" &&
       [answers.recipient, answers.partner, ...(answers.children || [])]
@@ -804,14 +873,103 @@ export function readAnswer(q, raw, answers = {}, seenItems = null, compareName =
 }
 // An earlier-choice transcript is inert, human-readable data. Only a planning
 // state may carry it. Do not ever dispatch these entries into a will renderer.
+// Each saved card carries the source text and, if different, its wording in the
+// edition the visitor saw. A later revision must not become a historical answer.
+const earlierCheck = "This check was recorded as passed. Its original wording was not saved.";
+const checkValue = value => value === YES || value === "Yes, that fits";
+const safeCheckText = text => typeof text === "string" && text.length > 0 && text.length <= 8000 && !sensitive(text) &&
+  !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(text);
+const safeFormatValue = value => value === "" || safeCheckText(value);
+function validStoredWording(format,depth=0) {
+  if (depth>=16 || !Array.isArray(format) || format.length!==2) return false;
+  const [pattern,values] = format;
+  return safeCheckText(pattern) && Array.isArray(values) && values.length<=64 && values.every(value => safeFormatValue(value) ||
+    Array.isArray(value) && value.length===2 && safeFormatValue(value[0]) &&
+    (value[1]===null || Number.isFinite(value[1]) || validStoredWording(value[1],depth+1)));
+}
+const validAdviceForFormat = format =>
+  validStoredWording(format) && Object.values(adviceForPatterns).includes(format[0]);
+function validExtraRequestFormat(format) {
+  if (!validStoredWording(format)) return false;
+  const [pattern, substitutions] = format;
+  const {charity, adult, recipient, keepsake, cash} = giftRequestPatterns;
+  if (![charity, adult, recipient].includes(pattern) || substitutions.length !== 2 ||
+      !Array.isArray(substitutions[0]) || !Array.isArray(substitutions[0][1]) ||
+      typeof substitutions[1] !== "string") return false;
+  const [giftPattern, giftValues] = substitutions[0][1];
+  return (giftPattern === keepsake && giftValues.length === 1 ||
+    giftPattern === cash && giftValues.length === 2) && giftValues.every(v => typeof v === "string");
+}
+function validCheckCards(cards) {
+  return Array.isArray(cards) && cards.length > 0 && cards.length <= 151 && cards.every(card =>
+    Array.isArray(card) && card.length >= 3 && card.length <= 650 && Object.hasOwn(languages,card[0]) &&
+    card.slice(1).every(part => safeCheckText(part) || Array.isArray(part) &&
+      (part.length === 2 || part.length === 3 && validStoredWording(part[2])) &&
+      safeCheckText(part[0]) && safeCheckText(part[1])));
+}
+export function recordedCard(title,answer,lines) {
+  return [currentLanguage(), ...[title,answer,...lines].filter(Boolean).map(source => {
+    const visible = display(source);
+    const format = captureWording(source);
+    if (format) return [source,visible,format];
+    return visible === source ? source : [source,visible];
+  })];
+}
+export function withdrawAnswer(p,state,id) {
+  const checks = state.confirmedChecks || {};
+  const ids = new Set([id]);
+  const earlierCards = [];
+  let earlierRemoved = false;
+  // An automatic repeat is one confirmation. Remove both copies when
+  // it is withdrawn, including older drafts that predate recorded cards.
+  if (checkValue(state.answers[id])) {
+    for (const [source,value] of Object.entries(state.answers)) {
+      if (value !== YES) continue;
+      for (const repeat of coveredLater(source,p,state.answers)) {
+        if (state.answers[repeat] !== YES || id === source && Array.isArray(checks[repeat])) continue;
+        if (id !== source && id !== repeat) continue;
+        ids.add(source);
+        ids.add(repeat);
+        if (id === repeat) {
+          earlierRemoved = true;
+          // Each repeat covers the last card. Keep the independently answered
+          // parts as a private record after the combined approval is withdrawn.
+          if (validCheckCards(checks[source])) earlierCards.push(...checks[source].slice(0,-1));
+        }
+      }
+    }
+  }
+  for (const key of ids) {
+    delete state.answers[key];
+    if (key === "adviceFor") delete state.adviceForFormat;
+    if (key === "extraRequest") delete state.extraRequestFormat;
+    if (state.issues) delete state.issues[key];
+    if (state.confirmedChecks) delete state.confirmedChecks[key];
+  }
+  return {earlierRemoved,earlierCards};
+}
 function checkedRecord(record) {
   if (!Array.isArray(record) || record.length>25000) throw Error("Invalid private notes record.");
-  return record.map(entry=>{
-    if (!Array.isArray(entry) || entry.length!==2) throw Error("Invalid private notes entry.");
+  return record.map((entry,index)=>{
+    if (!Array.isArray(entry) || (entry.length!==2 && entry.length!==3)) throw Error("Invalid private notes entry.");
     const [label,value]=entry;
     if (typeof label!=="string" || !label.length || label.length>140 || typeof value!=="string" || !value.length || value.length>1000 ||
         /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(label+value) || sensitive(value)) throw Error("Invalid private notes text.");
-    return [label,value];
+    if (entry.length === 2) return [label,value];
+    const saved = entry[2];
+    if (saved?.format) {
+      const valid = label === "Earlier choice to revisit" ? validAdviceForFormat(saved.format) :
+        label === "For local advice" && validExtraRequestFormat(saved.format);
+      if (!valid) throw Error("Invalid private notes check.");
+      return [label,value,{format:saved.format}];
+    }
+    if (label === questionToDiscuss) {
+      if (!validCheckCards(saved)) throw Error("Invalid private notes check.");
+      return [label,value,saved];
+    }
+    const covered = Number.isInteger(saved) && saved >= 0 && saved < index && validCheckCards(record[saved]?.[2]);
+    if (!checkValue(value) || (!covered && !validCheckCards(saved))) throw Error("Invalid private notes check.");
+    return [label,value,saved];
   });
 }
 const earlierChoicesNotice = "My earlier choices are listed separately below.";
@@ -824,30 +982,66 @@ export function planningEntries(place,record=[]) {
   if(!record.length)return [];
   const p=profile(place), answers={};
   let byLabel=new Map(), changed=true;
-  return record.map(([label,value])=>{
+  return record.flatMap(([storedLabel,value,saved])=>{
+    const label=currentCopy(storedLabel);
+    if (saved?.format) return [[label,display(restoreWording(saved.format)),false]];
+    if (label === questionToDiscuss)
+      return Array.isArray(saved) ? retainedCheckRows(saved.slice(0,-1)) : [[label,value,false]];
+    if (isMaineCourtReferral(label,value)) return [[label,value,false]];
     if(changed && !byLabel.has(label)){
       byLabel=new Map(questions(p,answers).map(q=>[q.label,q]));
       changed=false;
     }
     const q=byLabel.get(label);
-    if(!q)return [label,value,false];
+    // The earlier row already contains the actual question and answer for an
+    // automatically satisfied repeat check. The raw transcript still keeps both.
+    if (!q) return Number.isInteger(saved) ? [] : saved ? retainedCheckRows(saved) : [[label,value,false,true]];
     const preset=Boolean(q.values?.includes(value));
     if(preset || q.kind){
       answers[q.id]=q.kind==="names" && !preset ? value.split(", ") : value;
       changed=true;
     }
-    return [label,value,preset];
+    if (saved !== undefined && !preset) return [[label,value,false]];
+    if (Number.isInteger(saved)) return [];
+    if (saved) {
+      // Re-register localized substitutions for this original route on a language change.
+      interviewCards(q,p,answers);
+      return retainedCheckRows(saved);
+    }
+    if (preset && checkValue(value)) return [[label,earlierCheck,true]];
+    if (preset && q.id === "caBalance" && value === "1 · Registered spouse or partner, then descendants")
+      return [[label,sentence("{0} · {1}","1",wording(californiaSpouseChoice)),true]];
+    if (preset && q.id === "caExtras" && value === "Use my balance choice for everything")
+      return [[label,"Apply my choice for the rest of my estate to my home, personal belongings and cash.",true]];
+    return [[label,preset ? friendlyValue(value,p) : value,preset]];
   });
 }
-export function preserveAsNotes(p,state,unresolvedLabel="") {
-  const record = [...(state.record || []),...questions(p,state.answers).filter(q=>Object.hasOwn(state.answers,q.id) && state.answers[q.id]!==skipped)
-    .map(q=>[q.label,formatValue(state.answers[q.id])])];
+export function preserveAsNotes(p,state,unresolvedLabel="",unresolvedCards=[]) {
+  const record = [...(state.record || [])], checkRows = new Map();
+  for (const q of questions(p,state.answers)) {
+    if (!Object.hasOwn(state.answers,q.id) || state.answers[q.id] === skipped) continue;
+    const value = formatValue(state.answers[q.id]);
+    const entry = [q.label,value];
+    const format = savedAdviceFormat(state,q.id);
+    if (format) entry.push({format});
+    const saved = q.values?.includes(value) ? state.confirmedChecks?.[q.id] : undefined;
+    if (checkValue(value) && validCheckCards(saved)) {
+      checkRows.set(q.id,record.length);
+      entry.push(saved);
+    } else if (checkValue(value) && typeof saved === "string" && checkRows.has(saved)) {
+      entry.push(checkRows.get(saved));
+    }
+    record.push(entry);
+  }
   for(const [id,[part,answer,note]] of Object.entries(state.issues || {})){
     const q=questions(p,state.answers).find(q=>q.id===id);
-    record.push(["Question to discuss",q?display(q.label)+": "+display(answer):display(answer)]);
-    if(note)record.push(["Question to discuss",note]);
+    const saved=state.confirmedChecks?.[id];
+    const entry=[questionToDiscuss,q?display(q.label)+": "+display(answer):display(answer)];
+    if(validCheckCards(saved)) entry.push(saved);
+    record.push(entry);
+    if(note)record.push([questionToDiscuss,note]);
   }
-  if (unresolvedLabel) record.push(["Question to discuss",unresolvedLabel]);
+  if (unresolvedLabel) record.push(unresolvedCards.length ? [questionToDiscuss,unresolvedLabel,unresolvedCards] : [questionToDiscuss,unresolvedLabel]);
   const answers={appointment:"Yes, all apply"};
   if (state.answers.maker) Object.assign(answers,{maker:state.answers.maker,wishes:earlierChoicesNotice,extra:"Nothing else"});
   for(const q of questions({...p,route:"planning"},state.answers)){
@@ -867,15 +1061,17 @@ function checkedReviewNotes(notes, p) {
   return notes.map(note=>{
     if(!note || typeof note.id!=="string" || !/^[a-zA-Z][a-zA-Z0-9]{0,55}$/.test(note.id) || Object.hasOwn(Object.prototype,note.id) ||
       !Number.isInteger(note.part) || note.part<0 || note.part>150 || !validText(note.question,3000) ||
-      note.caption!==undefined && !validText(note.caption,3000) || !validText(note.text,600) || sensitive(note.text))throw Error("Invalid review notes.");
+      note.caption!==undefined && !validText(note.caption,3000) || note.format!==undefined && !validStoredWording(note.format) ||
+      !validText(note.text,600) || sensitive(note.text))throw Error("Invalid review notes.");
     const id=note.id === "residueRefusal" && p.route !== "planning" ? residueRefusalKey(p) : note.id;
     const key=id+"/"+note.part;
     if(seen.has(key))throw Error("Duplicate review note.");
     seen.add(key);
-    return {id,part:note.part,question:note.question,...(note.caption?{caption:note.caption}:{}),text:note.text};
+    return {id,part:note.part,question:note.question,...(note.caption?{caption:note.caption}:{}),
+      ...(note.format?{format:note.format}:{}),text:note.text};
   });
 }
-export function validateState(state, complete = false, importing = false) {
+export function validateState(state, complete = false, importing = false, documentLanguage = currentLanguage()) {
   if (
     !state ||
     ![1, 2].includes(state.version) ||
@@ -885,7 +1081,7 @@ export function validateState(state, complete = false, importing = false) {
     Array.isArray(state.answers)
   )
     throw Error("Invalid continuation file.");
-  const selected = profile(state.place);
+  const selected = {...profile(state.place),documentLanguage};
   // Old appointment files contain wishes only. Keep their purpose on import.
   // Never turn an old collection of notes into a dispositive instrument.
   const legacyNotes = !state.purpose && selected.route === "deposit" && Object.hasOwn(state.answers,"appointment");
@@ -996,9 +1192,9 @@ export function validateState(state, complete = false, importing = false) {
   for (const q of list) {
     if (!Object.hasOwn(incoming, q.id)) {
       if (complete) throw Error("Please complete the remaining questions.");
-      // An in-place change can invalidate a cash total or the recipient type without invalidating later gifts.
-      // These two input slots may be pending in a partial save, but are always required before download.
-      if (q.planStep || q.supplementalCheck || ["extraTotal","extraRecipient"].includes(q.giftField)) continue;
+      // In-place gift edits can require fresh confirmation while other recorded gifts remain valid.
+      const recheckingItem = q.giftField === "extraFit" && incoming[q.giftStart] === item;
+      if (q.planStep || q.supplementalCheck || recheckingItem || ["extraTotal","extraRecipient","extraItem"].includes(q.giftField)) continue;
       gap=true;continue;
     }
     if(gap && !q.planStep)throw Error("Unrecognized or out-of-order saved answers.");
@@ -1035,7 +1231,7 @@ export function validateState(state, complete = false, importing = false) {
       }
     }
     if (!result.value || (q.giftField==="extraTotal" && result.value!==raw))
-      throw Error("Please check the answers in the chat.");
+      throw Object.assign(new Error("Please check the answers in the chat."), {answerId:q.id});
     answers[q.id] = result.value;
     if (q.giftField==="extraItem" || /^orgItem\d+$/.test(q.id)) seenItems.add(itemIdentity(result.value));
   }
@@ -1047,7 +1243,19 @@ export function validateState(state, complete = false, importing = false) {
   if (Object.keys(answers).length !== Object.keys(incoming).length)
     throw Error("Unrecognized or out-of-order saved answers.");
   if (earlierNameConflict) return preserveAsNotes(p,{...state,answers},earlierNameConflict);
+  // Only evidence tied to a current answer or an explicitly paused check survives.
+  // Recorded cards cannot confirm a will in place of an answer.
+  const acceptedIds = new Set(state.confirmedChecks ? questions(p,answers).filter(q =>
+    checkValue(answers[q.id]) && q.values?.includes(answers[q.id])).map(q => q.id) : []);
+  const confirmedChecks = Object.fromEntries(Object.entries(state.confirmedChecks || {}).filter(([id,saved]) =>
+    (acceptedIds.has(id) || answers[id] === skipped && Object.hasOwn(issues,id)) && validCheckCards(saved) ||
+    acceptedIds.has(id) && typeof saved === "string" && acceptedIds.has(saved) && validCheckCards(state.confirmedChecks[saved])));
+  const adviceForFormat = savedAdviceFormat({...state,answers},"adviceFor");
+  const extraRequestFormat = savedAdviceFormat({...state,answers},"extraRequest");
   return {
+    ...(Object.keys(confirmedChecks).length ? {confirmedChecks} : {}),
+    ...(adviceForFormat ? {adviceForFormat} : {}),
+    ...(extraRequestFormat ? {extraRequestFormat} : {}),
     version: state.version,
     ...(purpose ? { purpose } : {}),
     ...(record.length || state.record !== undefined ? {record} : {}),
@@ -1056,6 +1264,15 @@ export function validateState(state, complete = false, importing = false) {
     place: { country: p.country, region: p.region },
     answers,
   };
+}
+export function savedAdviceFormat(state, id) {
+  if (!state.answers[id] || state.answers[id] === skipped) return;
+  if (id === "adviceFor" && validAdviceForFormat(state.adviceForFormat)) return state.adviceForFormat;
+  if (id === "extraRequest" && validExtraRequestFormat(state.extraRequestFormat)) return state.extraRequestFormat;
+}
+export function savedAnswerText(state, id) {
+  const format = savedAdviceFormat(state, id);
+  return format ? display(restoreWording(format)) : formatValue(state.answers[id]);
 }
 export const formatValue = (value) =>
   Array.isArray(value) ? value.join(", ") : value;

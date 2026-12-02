@@ -4,6 +4,32 @@ import {markets, regions, profile} from "../public/markets.js";
 import {guideResources} from "../public/guide-sources.js";
 import {afterCareExample, afterWillReading} from "../public/after-will-sources.js";
 
+test("a closing signing-guide line fits above the footer and the next paragraph moves to page two", async t => {
+  const pdf = await import("pdf-lib");
+  const {renderCompanion} = await import("../public/companion-pdf.js");
+  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {configurable:true, value:{
+    createElement: () => ({getContext: () => ({})}),
+  }});
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "document", original);
+    else delete globalThis.document;
+  });
+  const doc = await pdf.PDFDocument.create();
+  const regular = await doc.embedFont(pdf.StandardFonts.Helvetica);
+  const bold = await doc.embedFont(pdf.StandardFonts.HelveticaBold);
+  const paragraph = Array(18).fill("Signing guide text.").join("\n");
+  await renderCompanion({pdf, doc, regular, bold}, {country:"CA", label:"Alberta"}, "Signing and next steps", ({body}) => {
+    body(paragraph);
+    body(paragraph);
+    // The next baseline is at 73 pt, above the footer rule at 43 pt.
+    body("Find the official sources in 00-Start-here.pdf.");
+    assert.equal(doc.getPageCount(), 1);
+    body("This paragraph belongs on the next page.");
+    assert.equal(doc.getPageCount(), 2);
+  });
+});
+
 test("after-will sources cover all 97 homes and never assign a different place to match a language", () => {
   let count = 0;
   for (const country of Object.keys(markets)) for (const region of Object.keys(regions[country] || {"":true})) {
@@ -32,6 +58,7 @@ test("after-will reading distinguishes an authority, a treatment directive and a
   const qc = {country:"CA",region:"QC"};
   assert.match(source(qc, "care", "fr").url, /directives-medicales-anticipees/);
   assert.match(source(qc, "money", "fr").url, /mandat-de-protection/);
+  assert.match(afterCareExample(qc), /takes effect after a court approves it/);
   assert.match(source(qc, "beneficiaries", "en").url, /lautorite.qc.ca/);
   assert.match(source({country:"CA",region:"ON"}, "care").url, /ontario.ca/);
   assert.equal(source({country:"CA",region:"NU"}, "care").label, "Find a community health centre");
@@ -40,6 +67,16 @@ test("after-will reading distinguishes an authority, a treatment directive and a
   assert.ok(!afterCareExample({country:"GB",region:"SCT"}));
   assert.match(source({country:"US",region:"CA"}, "trusts").url, /oag.ca.gov/);
   assert.match(source({country:"PT",region:""}, "care", "en").url, /sns24.gov.pt/);
+});
+
+test("after-will link labels distinguish the local institutions and the decisions they cover", () => {
+  const label = (country, region, topic) => afterWillReading({country, region}).find(row => row.topic === topic).label;
+  assert.equal(label("AU", "NSW", "beneficiaries"), "Superannuation death benefits");
+  assert.equal(label("US", "CA", "beneficiaries"), "Retirement plan and IRA beneficiaries");
+  assert.equal(label("SK", "", "beneficiaries"), "Beneficiaries of second-pillar retirement savings");
+  assert.equal(label("HR", "", "money"), "Guardianship for adults");
+  assert.equal(label("PL", "", "care"), "Patients’ right to health information");
+  assert.equal(label("SK", "", "care"), "Patient information and consent");
 });
 
 test("every supported home has a local estate source and a national business source", () => {

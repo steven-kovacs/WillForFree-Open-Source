@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {fixture} from "./fixtures.mjs";
-import {copyByHand,executionProfile,profile,markets,regions} from "../public/markets.js";
+import {copyByHand,executionProfile,planDescription,profile,markets,regions} from "../public/markets.js";
 import {questions,readAnswer,validateState,preserveAsNotes} from "../public/will.js";
 import {after,sections,signing} from "../public/document.js";
 import {interviewCards} from "../public/interview-copy.js";
 import {helpFor} from "../public/interview-help.js";
-import {canadianGiftClause, courtOutrightChoice, texasChildlessSpouseGift} from "../public/survival.js";
+import {canadianGiftClause, courtOutrightChoice, survivalHelp, texasChildlessSpouseGift} from "../public/survival.js";
 import {languages,setLanguage} from "../public/locale.js";
 import {supportsGifts,giftCurrency,wishesProfile} from "../public/extras.js";
 import {skipped} from "../public/planning.js";
@@ -18,7 +18,7 @@ test("Ontario family branches and minor trusts use the same survival rule for a 
   for(const execution of ["Print and sign with two witnesses",copyByHand]){
     const place=home("CA","ON"),state=fixture(place,{execution,household:"Children first"});
     const p=executionProfile(profile(place),state.answers),will=sections(p,state.answers).flat().join(" ");
-    assert.match(will,/conceived before my death and later born alive as surviving me/);
+    assert.match(will,/conceived before my death and born alive after my death as surviving me/);
     assert.match(will,/conceived and born alive after my death.*section 1.1/);
     assert.match(will,/share vests upon live birth and satisfaction of any applicable statutory conditions/);
     assert.match(after(p,state.answers).join(" "),/six months.*third anniversary.*court declaration/);
@@ -180,8 +180,11 @@ test("Texas custody through age 20 and a court nomination for an adult child hav
     assert.match(custody.prompt,/under 21.*custodian/);
     assert.equal(readAnswer(custody,"No or unsure").stop,true);
     if(descendants.startsWith("I have")){
-      assert.match(nomination.prompt,/incapacitated adult child/);
-      assert.match(helpFor("guardian",p,{descendants}),/incapacitated adult child.*under 21/);
+      assert.match(nomination.prompt,/adult child who meets Texas’s legal definition of incapacity/);
+      assert.match(nomination.prompt,/only if you are the surviving parent and are already that child’s guardian of the person/);
+      const guardianHelp=helpFor("guardian",p,{descendants});
+      assert.ok(guardianHelp.includes(nomination.prompt));
+      assert.match(guardianHelp,/under 21.*custodian/);
       assert.ok(interviewCards(qs.find(q=>q.id==="familyGuardian"),p,state.answers)[0].lines.includes(nomination.prompt));
       assert.equal(readAnswer(nomination,"No or unsure").stop,true);
     }else assert.equal(nomination,undefined);
@@ -297,7 +300,7 @@ test("saved yes never supplies revised eligibility or disguises conditions as be
 test("England/Wales family instruments use the intended contingent gifts, trusts and local guardian law",()=>{
  for(const region of ["ENG","WLS"]) for(const household of ["Partner, then children","Children first"]){
  const state=fixture(home("GB",region),{household,extra:"Give a fixed sum of money",extraAmount:"500",extraRecipient:"Martin Kim"});const p=profile(state.place),a=state.answers,txt=sections(p,a).flat().join(" ");
- assert.deepEqual(validateState(state,true),state);for(const token of [a.children[0],a.trustee,a.coTrustee,"section 5 of the Children Act","later born alive","Section 33"]) assert.ok(txt.includes(token),token);
+ assert.deepEqual(validateState(state,true),state);for(const token of [a.children[0],a.trustee,a.coTrustee,"section 5 of the Children Act","born alive after my death","Section 33"]) assert.ok(txt.includes(token),token);
  assert.doesNotMatch(txt,/Ontario|90 days/);assert.match(signing(p).join(" "),/Dating is essential/);
  assert.equal(readAnswer(questions(p,a).find(q=>q.id==="coTrustee"),a.trustee,a).value,undefined);
  }});
@@ -316,6 +319,8 @@ test("a positive survival choice changes gifts and alternates, not offices, prot
  for(const where of [home("CA","BC"),home("CA","PE"),home("CA","SK"),home("CA","NB"),home("AU","NSW"),home("US","MI"),home("US","LA")]) {
   const s=fixture(where),p=profile(where),q=questions(p,s.answers).find(q=>q.id==="surviveThirty");assert.match(q.prompt,/two days/);assert.equal(readAnswer(q,"No or unsure").stop,true);
   assert.match(sections(p,s.answers).flat().join(" "),/must survive me by at least 30 days/);
+  assert.match(survivalHelp(p),/will confirm that timing before downloading/);
+  assert.doesNotMatch(planDescription(p),/confirm that timing before downloading/);
   delete s.answers.surviveThirty;assert.throws(()=>validateState(s,true));assert.doesNotMatch(sections(p,s.answers).flat().join(" "),/must survive me by at least 30 days/);
  }
  for(const where of [home("US","CA"),home("US","TX"),home("CA","ON"),home("GB","ENG"),home("SK")]){
@@ -358,6 +363,27 @@ test("Oklahoma's court restriction and the relevant U.S. signing instructions su
   const louisiana = profile(home("US", "LA"));
   assert.match(louisiana.rule, /write the whole will by hand/i);
   assert.match(signing(louisiana).join(" "), /two credible witnesses to prove/);
+});
+test("California's statutory will instructions require the witnesses to see the maker sign the form", () => {
+  const california = profile(home("US", "CA"));
+  assert.equal(california.route, "official");
+  assert.match(california.rule, /read the declaration.*both adult witnesses/i);
+  assert.match(california.rule, /sign the will in front of both/);
+  assert.match(california.rule, /sign in your presence and in the presence of the other witness/);
+  assert.doesNotMatch(california.rule, /acknowledg|confirming the signature/i);
+  assert.match(signing(california).join(" "), /Sign in front of both.*you and the other witness are present/);
+});
+test("Rhode Island, Virginia and West Virginia specify what is acknowledged and who sees the witnesses sign", () => {
+  const rhodeIsland = profile(home("US", "RI")).rule;
+  const virginia = profile(home("US", "VA")).rule;
+  const westVirginia = profile(home("US", "WV")).rule;
+  assert.match(rhodeIsland, /acknowledges the signature already on it/);
+  for (const rule of [virginia, westVirginia]) {
+    assert.match(rule, /acknowledges the document as their will/);
+  }
+  assert.match(rhodeIsland, /express direction/);
+  assert.match(virginia, /The witnesses sign the will in the will-maker’s presence\./);
+  assert.match(westVirginia, /Each witness signs.*the will-maker and the other witnesses/);
 });
 test("Texas's publisher-specific family lists require a fresh choice for both child and childless editions",()=>{
   for (const descendants of ["I have children or grandchildren", "No children or grandchildren"]) {
@@ -518,11 +544,15 @@ test("Texas preserves every English alternate on a language switch and enforces 
   const list = ["Reese Harper", "Drew Hart", "Lila Hart", "Rosa Sage", "Luca Ray", "Otis Bell", "Rory Lake", "Mina Brook", "Amy Reed", "Gray King"];
   const state = fixture(place, {marriage:"Married, spouse living", descendants:"No children or grandchildren", txAlternates:list.join(", ")});
   assert.deepEqual(validateState(state, true).answers.txAlternates, list);
+  assert.equal(questions({...profile(place),documentLanguage:"es"},state.answers).find(q=>q.id==="txAlternates").max,8);
+  assert.throws(()=>validateState(state,true,false,"es"),/Choose English/);
   try {
     await setLanguage("es", {remember:false});
     const p = profile(place);
     const question = questions(p, state.answers).find(q => q.id === "txAlternates");
     assert.equal(question.max, 8);
+    assert.equal(questions({...p,documentLanguage:"en"},state.answers).find(q=>q.id==="txAlternates").max,10);
+    assert.deepEqual(validateState(state,true,false,"en").answers.txAlternates,list);
     assert.match(interviewCards(question, p)[0].title, /30 days.*8 full names/);
     assert.ok(readAnswer(question, list.slice(0,9).join(", "), state.answers).error);
     assert.deepEqual(readAnswer(question, list.slice(0,8).join(", "), state.answers).value, list.slice(0,8));
@@ -566,14 +596,14 @@ test("Maine rejects an older PDF at the same path and retries the pinned county 
   assert.deepEqual(Buffer.from(await original.arrayBuffer()),content);
   assert.equal(requests,3);
 });
-test("Texas fetches the full court-form set and retries a failed set as a whole", async t => {
-  const {hasPublisherForm, loadTexasForms} = await import("../public/publisher-forms.js");
+test("Texas reloads the full court-form set after a failed request or unreadable form", async t => {
+  const {hasPublisherForm, invalidateTexasForms, loadTexasForms} = await import("../public/publisher-forms.js");
   const paths = ["married-children","married-no-children","single-children","single-no-children"]
     .map(family=>"/forms/tx-"+family+".pdf");
   const seen = [];
   let fail = true;
   t.mock.method(globalThis, "fetch", async (path, options) => {
-    seen.push([path,options.method || "GET"]);
+    seen.push([path,options.method || "GET",options.cache]);
     const status = fail && path===paths[2] ? 503 : 200;
     return new Response(path,{status,headers:{"content-type":"application/pdf"}});
   });
@@ -582,10 +612,22 @@ test("Texas fetches the full court-form set and retries a failed set as a whole"
   fail=false;
   const [available, bundle]=await Promise.all([hasPublisherForm(tx),loadTexasForms()]);
   assert.equal(available,true);
-  assert.deepEqual(seen,[...paths,...paths].map(path=>[path,"GET"]));
+  assert.deepEqual(seen,[
+    ...paths.map(path=>[path,"GET","default"]),
+    ...paths.map(path=>[path,"GET","reload"]),
+  ]);
   for (const path of paths) {
     assert.equal(new TextDecoder().decode(bundle.get(path.slice(7,-4))),path);
     assert.equal(await loadTexasForms(),bundle);
   }
   assert.equal(seen.length,8);
+  const original = loadTexasForms();
+  invalidateTexasForms(original);
+  const reloadedRequest = loadTexasForms();
+  const reloaded = await reloadedRequest;
+  assert.notEqual(reloaded,bundle);
+  assert.deepEqual(seen.slice(8),paths.map(path=>[path,"GET","reload"]));
+  invalidateTexasForms(original);
+  assert.equal(loadTexasForms(),reloadedRequest);
+  assert.equal(seen.length,12);
 });

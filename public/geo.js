@@ -31,6 +31,13 @@ export function locationUI(onSelect, suggest = true) {
     dialogEdited = false,
     afterSelect = null;
 
+  if (suggest) {
+    chip.dataset.locationState = readHomeLocation() ? "ready" : "pending";
+    chip.addEventListener("animationend", event => {
+      if (event.animationName === "location-chip-enter") delete chip.dataset.locationState;
+    });
+  }
+
   function fieldPicker(select, prompt) {
     const button = document.createElement("button");
     button.type = "button";
@@ -73,7 +80,7 @@ export function locationUI(onSelect, suggest = true) {
   document.addEventListener("wff:language", listCountries);
 
   function updateHelp() {
-    let copy = "Choose the country where you live permanently. A network location can be approximate.";
+    let copy = "Choose the country where you live permanently. The location suggested from your internet connection is only an estimate.";
     if (afterSelect && !country.value && hint === null) {
       copy = "We couldn’t find your location automatically. Choose where you live so we can prepare the right will kit for you.";
     } else if (afterSelect && !region.value && regionQuestion[country.value]) {
@@ -103,6 +110,9 @@ export function locationUI(onSelect, suggest = true) {
         ? sentence("Change location: {0}", wording(placeLabel(p) || markets[p.country]))
         : "Choose your location",
     );
+    if (chip.dataset.locationState === "pending" && (p || hint === null)) {
+      chip.dataset.locationState = "ready";
+    }
   }
   function fillDialog() {
     const p = readHomeLocation() || hint;

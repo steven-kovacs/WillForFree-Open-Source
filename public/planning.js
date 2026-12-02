@@ -1,6 +1,6 @@
 // These choices are also available alongside unchanged publisher forms. Only the
 // explicitly supported transfers below may enter an instrument. Other details stay local.
-import {display, sentence, wording} from './locale.js';
+import {captureWording, currentLanguage, display, hasCopy, restoreWording, sentence, sourcePattern, wholeNumber, wording} from './locale.js';
 export const deferred = 'For professional review';
 export const skipped = 'Review this question'; // Internal answer marker; never substitutes for consent or a name.
 export const goOn = 'Continue anyway';
@@ -8,12 +8,14 @@ export const reviewDetail = 'Add a note to your kit (optional)';
 export const skipEffect = 'Continuing leaves this question unanswered. You’ll receive planning notes without a will to sign.';
 export const noteAction = 'Leave a note for a professional';
 export const notePrivacy = 'Your note stays in your kit. You choose whether to share it with a professional.';
+export const accountNotePrivacy = "When you save this note, it becomes part of your account draft. You choose whether to share it with a professional.";
 export const noteEffect = 'Save your note, then answer this question. Your answers determine which documents are included in your kit.';
 export const saveNote = 'Save note and return to question';
 export const warning = 'Do not sign or use this kit as a will until a qualified local estates professional has reviewed it with you.';
 export const previousAdvice = 'Keep your existing will and any signed changes safe. This interview does not change them. Signing a new will could cancel earlier instructions, including ones made abroad. Have the documents checked together before signing.';
 export const petAdvice = 'Ask the people you name if they can help. Share the care plan now so someone can act right away.';
 export const funeralAdvice = 'Share this preference now with the person likely to arrange your funeral. This sheet is not a formal direction; check locally if you want it to be binding.';
+export const civilGiftScope = 'This kit is for gifts that leave most of the estate to your heir after paying debts and making all these gifts.';
 export const orgAdvice = 'Check the exact legal name and that the organization can accept this gift for its general purposes.';
 export const forReview = 'This gift will be recorded for professional review. It will not be made by this form.';
 export const orgEffect = 'If the organization cannot receive the gift, it stays with the rest of your estate, subject to local law.';
@@ -29,8 +31,26 @@ export const blankAdvice = 'Your planning answers stay separate from the blank f
 export const orgGiftHelp = 'You can record gifts of money or items to organizations. The interview tells you whether the gift goes in this will or needs professional review.';
 export const orgName = 'What is the organization’s full legal name?';
 export const orgFit = 'Have you checked the recipient and do these terms match your wishes?';
-export const orgTerms = 'The gift is an unrestricted, fixed sum or one item you own outright. If the item is no longer yours, there is no replacement except as required by law.';
+export const orgTerms = 'The gift is an unrestricted, fixed sum or one item that belongs to you alone and is free of any loan or security interest. If the item is no longer yours, there is no replacement except as required by law.';
 export const maineCharity = 'On the blank Maine form, enter each charity’s name and amount in section 2.3 and sign its line. No gift is made if you do not sign or if the charity no longer exists or declines the gift.';
+export const questionToDiscuss = 'Question to discuss';
+export function localizeRecordedWording(source,original=source,format) {
+  const text = format ? restoreWording(format) : source;
+  const translated = display(text);
+  const key = sourcePattern(text).trim().replace(/\s+/gu,' ');
+  return currentLanguage() === 'en' || translated !== source || hasCopy(key) ? translated : original;
+}
+export function retainedCheckRows(cards) {
+  return cards.map(([language,...parts]) => {
+    const [title,answer,...lines] = parts.map(part => {
+      if (typeof part === 'string') return currentLanguage() === language ? part : display(part);
+      const [source,original,format] = part;
+      if (currentLanguage() === language && format?.[0] !== "Answer: {0}.") return original;
+      return localizeRecordedWording(source,original,format);
+    });
+    return [title,[answer,...lines].join(' · '),false,true];
+  });
+}
 const q = (id,label,prompt,values=[],rest={}) => ({id,label,prompt,values,planStep:true,...rest});
 const field = (id,label,prompt,kind,optional=false) => q(id,label,prompt,optional?['Leave open']:[],{kind,optional});
 const skip = 'Leave open';
@@ -40,7 +60,8 @@ export function setReviewNote(state,id,part,question,text) {
   const notes=(state.reviewNotes || []).filter(note=>note.id!==id || note.part!==part);
   if(text){
     const caption=display(question);
-    notes.push({id,part,question,...(caption!==question?{caption}:{}),text});
+    const format=captureWording(question);
+    notes.push({id,part,question,...(caption!==question?{caption}:{}),...(format?{format}:{}),text});
   }
   if(notes.length)state.reviewNotes=notes;
   else delete state.reviewNotes;
@@ -98,18 +119,18 @@ export function organizationQuestions(p,a,ordinary,currency,confirmCash,identity
     if(![orgCash,orgItem].includes(val))break;
     const cash=val===orgCash, supported=canGiveToOrganization(p,cash?'cash':'item',ordinary.length+n);
     const suffix=(label)=>sentence('Gift {0} · {1}',ordinary.length+n,wording(label));
-    list.push(q(key('Name'),suffix('Organization'),orgName,[],{kind:supported?'charity':'notes',lines:[supported ? orgAdvice : forReview]}));
+    list.push(q(key('Name'),suffix('Organization name'),orgName,[],{kind:supported?'charity':'notes',lines:[supported ? orgAdvice : forReview]}));
     list.push(cash?q(key('Amount'),suffix('Amount'),sentence('Use a whole amount in {0}, between 1 and 999,999.',currency),[],{kind:'amount'}):q(key('Item'),suffix('Keepsake'),'Which item would you like to give?',[],{kind:supported?'item':'notes'}));
     if(supported){
       const manual=p.route==='statutory',ca=p.key==='US-CA';
       const localEffect=p.key==='US-AK'?alaskaOrganizationGift:orgEffect;
-      const effect=manual?maineCharity:ca?'One adult or one charity can receive it. A person usually has to live five days after you. Check a charity’s registered name and sign the box beside each gift.':localEffect;
-      list.push(q(key('Terms'),suffix('Terms'),orgFit,[ca||manual?'A charity':'I’ve checked',deferred],{lines:[...(ca||manual?[]:[orgTerms]),effect,...(p.civil?['After debts and all these gifts, most of the estate must still go to your heir.','The recipient doesn’t automatically own the gift. Your heir must carry it out.']:[])]}));
+      const effect=manual?maineCharity:ca?'One adult or one charity can receive this gift. A person generally must survive you by at least five days. Check the charity’s registered name if applicable. Sign the box beside each gift you are making.':localEffect;
+      list.push(q(key('Terms'),suffix('Terms'),orgFit,[ca||manual?'A charity':'I’ve checked',deferred],{lines:[...(ca||manual?[]:[orgTerms]),effect,...(p.civil?[civilGiftScope,'The recipient doesn’t automatically own the gift. Your heir must carry it out.']:[])]}));
     }
     if(!supported || a[key('Terms')]===deferred)list.push(field(key('Request'),suffix('For local advice'),'What would you like to do differently?','notes',true));
     if(cash && a[key('Name')] && a[key('Name')]!==skipped && /^\d+$/.test(a[key('Amount')] || '')){
       const name=identity(a[key('Name')]),before=totals.get(name)||0,total=before+Number(a[key('Amount')]);
-      if(before)list.push(q(key('Total'),suffix('Combined cash gifts'),sentence('{0} already has a cash gift. Together these entries give them {1} {2}. Is that the total you intend?',a[key('Name')],currency,total),[confirmCash(currency,total),deferred]));
+      if(before)list.push(q(key('Total'),suffix('Combined cash gifts'),sentence('You have already entered a cash gift for {0}. These entries add up to {1} {2}. Is that the total you want to leave to this recipient?',a[key('Name')],currency,wholeNumber(total)),[confirmCash(currency,total),deferred]));
       totals.set(name,total);
     }
   }

@@ -8,7 +8,7 @@ const reading = {
     care: ["oesterreich.gv.at", "https://www.oesterreich.gv.at/en/themen/gesundheit/patientenrechte/3"],
   },
   "AU": {
-    beneficiaries: ["Moneysmart (ASIC)", "https://moneysmart.gov.au/how-super-works/who-gets-your-super-if-you-die", "Pension beneficiaries"],
+    beneficiaries: ["Moneysmart (ASIC)", "https://moneysmart.gov.au/how-super-works/who-gets-your-super-if-you-die", "Superannuation death benefits"],
     money: ["Moneysmart (ASIC)", "https://moneysmart.gov.au/plan-for-your-retirement/wills-and-powers-of-attorney"],
   },
   "AU-ACT": {
@@ -127,7 +127,7 @@ const reading = {
   },
   "HR": {
     funeral: ["gov.hr", "https://gov.hr/hr/darivanje-organa/782", "Organ donation"],
-    money: ["Hrvatski zavod za socijalni rad", "https://socskrb.hr/djelatnosti/skrbnistvo/", "Choosing a guardian"],
+    money: ["Hrvatski zavod za socijalni rad", "https://socskrb.hr/djelatnosti/skrbnistvo/", "Guardianship for adults"],
   },
   "IE": {
     care: ["Decision Support Service", "https://www.decisionsupportservice.ie/faq/faq-advance-healthcare-directives"],
@@ -158,7 +158,7 @@ const reading = {
   "PL": {
     records: ["pacjent.gov.pl", "https://pacjent.gov.pl/twoja-e-dokumentacja-medyczna", "Access to medical records"],
     money: ["Rzecznik Finansowy", "https://rf.gov.pl/edukacja/baza-wiedzy/najczestsze-pytania-i-odpowiedzi-faq/seniorzy-a-pieniadze/"],
-    care: ["Rzecznik Praw Pacjenta", "https://www.gov.pl/web/rpp/prawo-pacjenta-do-informacji--fundament-swiadomego-leczenia", "Sharing health information"],
+    care: ["Rzecznik Praw Pacjenta", "https://www.gov.pl/web/rpp/prawo-pacjenta-do-informacji--fundament-swiadomego-leczenia", "Patients’ right to health information"],
   },
   "PT": {
     care: ["SNS 24", "https://www.sns24.gov.pt/pt/servico/testamento-vital/"],
@@ -173,14 +173,14 @@ const reading = {
     beneficiaries: ["Central Provident Fund Board", "https://www.cpf.gov.sg/member/account-services/providing-for-your-loved-ones/making-a-cpf-nomination"],
   },
   "SK": {
-    beneficiaries: ["Sociálna poisťovňa", "https://www.socpoist.sk/kto-som/sporitel-v-ii-pilieri/dochodok-z-ii-piliera/dalsie-informacie/dochodky-z-ii-piliera-otazky", "Pension beneficiaries"],
+    beneficiaries: ["Sociálna poisťovňa", "https://www.socpoist.sk/kto-som/sporitel-v-ii-pilieri/dochodok-z-ii-piliera/dalsie-informacie/dochodky-z-ii-piliera-otazky", "Beneficiaries of second-pillar retirement savings"],
     funeral: ["Úrad pre dohľad nad zdravotnou starostlivosťou", "https://www.udzs-sk.sk/sudne-lekarstvo-a-patologicka-anatomia/odber-tkaniv-a-buniek-z-tiel-mrtvych-darcov/", "Organ donation"],
     money: ["Národná banka Slovenska", "https://nbs.sk/dohlad-nad-financnym-trhom/ofs/financne-produkty/bezne-ucty-a-platobne-sluzby/bezny-ucet-a-presun-uctu/"],
-    care: ["Slovensko.sk", "https://www.slovensko.sk/sk/zivotne-situacie/zivotna-situacia/_poskytovanie-zdravotnej-staros", "Sharing health information"],
+    care: ["Slovensko.sk", "https://www.slovensko.sk/sk/zivotne-situacie/zivotna-situacia/_poskytovanie-zdravotnej-staros", "Patient information and consent"],
   },
   "US": {
     money: ["Consumer Financial Protection Bureau", "https://www.consumerfinance.gov/ask-cfpb/what-is-a-power-of-attorney-poa-en-1149/"],
-    beneficiaries: ["Internal Revenue Service", "https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-beneficiary", "Pension beneficiaries"],
+    beneficiaries: ["Internal Revenue Service", "https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-beneficiary", "Retirement plan and IRA beneficiaries"],
     trusts: ["Consumer Financial Protection Bureau", "https://www.consumerfinance.gov/ask-cfpb/what-is-a-revocable-living-trust-en-1775/"],
     records: ["National Institute on Aging", "https://www.nia.nih.gov/health/advance-care-planning/getting-your-affairs-order-checklist-documents-prepare-future"],
     funeral: ["Federal Trade Commission", "https://consumer.ftc.gov/articles/shopping-funeral-services", "Funeral or memorial"],
@@ -376,7 +376,7 @@ export function afterWillReading(place, language = "en") {
 
 const careExamples = {
   "CA-ON": "In Ontario, a power of attorney for personal care lets you name a decision-maker. A separate power of attorney for property covers financial decisions.",
-  "CA-QC": "In Québec, advance medical directives record treatment choices for specific situations. A protection mandate is a separate document for naming someone to act for you.",
+  "CA-QC": "In Québec, advance medical directives record treatment choices for specific situations. In a separate protection mandate, you can name someone to act for you if you become incapable. The mandate takes effect after a court approves it.",
   "GB-ENG": "In England and Wales, an advance decision can record treatment you would refuse. A health and welfare lasting power of attorney names someone who can make decisions for you if you cannot.",
 };
 careExamples["GB-WLS"] = careExamples["GB-ENG"];

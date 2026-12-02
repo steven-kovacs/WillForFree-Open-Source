@@ -1,5 +1,4 @@
 import { sentence, wording } from "./locale.js";
-import {offersSurvival, survivalHelp} from "./survival.js";
 import { fixedStates, depositCountries, procedureIntro } from "./procedures.js";
 import { evidence } from "./jurisdiction-evidence.js";
 
@@ -114,19 +113,26 @@ export function planDescription(p) {
   if (p.route === "statutory") return "Your planning answers stay separate from the blank form. They do not fill in or change it.";
   if (p.route === "planning")
     return "You chose private notes. Save what matters to you and the questions you want to resolve before making a will.";
-  if (p.route === "fixed") return sentence("Choose our free, fixed simple will form for {0}. Fill in the names on the printed form yourself, then sign with two eligible witnesses. This form leaves the residue to one adult, then a backup. It does not provide for minor children, appoint a guardian or create a trust. Select a different form if you need those provisions.", wording(p.name));
+  if (p.route === "fixed") return sentence("Choose our free standard simple will form for {0}. Fill in the names on the printed form yourself, then sign with two eligible witnesses. The residue goes to one adult. A different adult inherits it only if the first cannot inherit under the form. The form has no provisions for minor children, guardianship or a trust. Choose a different form if you need those provisions.", wording(p.name));
   if (p.route === "deposit") return procedureIntro[p.country];
   if (p.key === "EE") return "Your kit includes an Estonian domestic will for two witnesses. If you are still alive six months after making it, it expires. For a lasting alternative, use a notarial will.";
   if (p.route === "official")
     return "Your kit includes your local will form and its original instructions.";
   if (p.key === "US-PA")
     return "Your kit includes a will to print and sign personally at the end, with Pennsylvania signing instructions.";
+  if (p.route === "handwriting" && p.key === "CA-NU") return p.handRule;
   if (p.route === "handwriting")
     return "Your kit includes the wording to copy entirely by hand, with local instructions. Signing a printout alone does not complete this type of will.";
-  return sentence("Your kit includes your will to print and local signing instructions.{0}", wording(offersSurvival(p) ? " " + survivalHelp(p) : ""));
+  return "Your kit includes your will to print and local signing instructions.";
 }
 
 export const copyByHand = "Write it entirely by hand";
+export const nunavutWritingInstructions = "Use this copy as a reference. Write the whole will yourself, then date and sign it.";
+export function executionLabel(p, value) {
+  return p?.key === "CA-NU" && value === copyByHand
+    ? "Write it yourself (by hand, foot, mouth or a similar method)"
+    : value;
+}
 export function executionProfile(jurisdiction, answers) {
   if (
     jurisdiction.handOption &&

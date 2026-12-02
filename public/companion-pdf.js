@@ -27,12 +27,15 @@ export async function renderCompanion({pdf, doc, regular, bold, wordmark}, place
     page.node.addAnnot(doc.context.register(annot));
   }
   function lines(value,font,size,leading,color,url){
+    const fontDescent=font.heightAtSize(size)-font.heightAtSize(size,{descender:false});
     for(const paragraph of String(value).split(/\r\n|[\r\n]/u)){
       const native=[...paragraph].some(ch=>!supported.has(ch.codePointAt(0)));
       nativeContext.font=nativeFont(size);
       const measure=native ? s=>nativeContext.measureText(s).width : s=>font.widthOfTextAtSize(s,size);
       const draw=line=>{
-        room(leading);
+        // y is the baseline. Only descenders and the link rectangle extend below it.
+        const descent=native ? nativeContext.measureText(line).actualBoundingBoxDescent ?? fontDescent : fontDescent;
+        room(Math.max(2,descent));
         if(native){
           // Let the device shape scripts missing from Reddit Sans. No glyph or answer leaves the browser.
           const target=page, baseline=y, drawnWidth=measure(line);

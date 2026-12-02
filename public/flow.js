@@ -15,36 +15,34 @@ export const help = {
   general: "I can help with this step, explain a word, or tell you what comes next. What would you like to know?",
 };
 
+const englishTopicWords = words => new RegExp(
+  String.raw`(?<![\p{L}\p{M}\p{N}_])(?:${words})(?![\p{L}\p{M}\p{N}_])`, "iu",
+);
 const patterns = {
-  notes: /\b(notes?|message|memorial|funeral|pets?)\b/i,
-  process:
-    /\b(how does|how do i start|how it works|process|start (?:my|a|the) (?:will|interview)|draft|download|what happens next|steps|begin|will maker)\b/i,
-  executor:
-    /\b(executor|beneficiar(?:y|ies)|estate trustee|paperwork|administrator|someone to handle)\b/i,
-  children:
-    /\b(kids?|children|child|guardian|guardianship|trustee|caregiver|minor|trust)\b/i,
-  signing:
-    /\b(sign|signature|witness(?:es)?|notari[sz]e|handwrit\w*|legal|valid|binding|pen)\b/i,
-  privacy:
-    /\b(private|privacy|retain|store|sharing|secure|confidential|data|password)\b/i,
-  price:
-    /\b(price|pricing|paid|pay|cost|free|card|email|donation|charge|hidden|gimmick)\b/i,
-  province:
-    /\b(province|state|country|location|residence|ontario|canada|qu[eé]bec|alberta|manitoba|yukon|territor\w*|columbia)\b/i,
-  asset:
-    /\b(assets?|house|car|ring|money|property|accounts?|insurance|inheritance|inherit|gifts?|bank)\b/i,
+  notes: englishTopicWords("notes?|message|memorial|funeral|pets?"),
+  process: englishTopicWords("how does|how do i start|how it works|process|start (?:my|a|the) (?:will|interview)|draft|download|what happens next|steps|begin|will maker"),
+  executor: englishTopicWords("executor|beneficiar(?:y|ies)|estate trustee|paperwork|administrator|someone to handle"),
+  children: englishTopicWords("kids?|children|child|guardian|guardianship|trustee|caregiver|minor|trust"),
+  signing: englishTopicWords(String.raw`sign|signature|witness(?:es)?|notari[sz]e|handwrit\w*|legal|valid|binding|pen`),
+  privacy: englishTopicWords("private|privacy|retain|store|sharing|secure|confidential|data|password"),
+  price: englishTopicWords("price|pricing|paid|pay|cost|free|card|email|donation|charge|hidden|gimmick"),
+  province: englishTopicWords(String.raw`province|state|country|location|residence|ontario|canada|qu[eé]bec|alberta|manitoba|yukon|territor\w*|columbia`),
+  asset: englishTopicWords("assets?|house|car|ring|money|property|accounts?|insurance|inheritance|inherit|gifts?|bank"),
 };
 // Only public glossary terms are compared. A visitor's phrase never leaves this tab.
 const topicWords = {
   notes:["notes","message","funeral","pet"], process:["steps","download","How does it work?"],
   executor:["executor","beneficiary","estate trustee","liquidator"], children:["children","guardian","trustee"],
   signing:["witness","signature","handwritten will"], privacy:["privacy","private"],
-  price:["free","price"], province:["location","permanent home"], asset:["gift","money","keepsake"]
+  price:["free","price"], province:["location","permanent home"], asset:["gift","Money","keepsake"]
 };
 function mentions(text,english) {
-  const word=display(english).toLocaleLowerCase(currentLanguage());
-  const phrase=text.toLocaleLowerCase(currentLanguage());
-  if(currentLanguage()==="zh-Hans")return phrase.includes(word);
+  const language=currentLanguage();
+  const word=display(english).toLocaleLowerCase(language);
+  const phrase=text.toLocaleLowerCase(language);
+  if(language==="zh-Hans")return phrase.includes(word);
+  if(language==="pl" && english==="gift" && /(?<![\p{L}\p{N}])darowizna(?![\p{L}\p{N}])/u.test(phrase))return true;
+  if(language==="da" && english==="keepsake" && /(?<![\p{L}\p{N}])arvestykke(?:t|r|rne)?(?![\p{L}\p{N}])/u.test(phrase))return true;
   const at=phrase.indexOf(word);
   if(at<0)return false;
   return !/[\p{L}\p{N}]/u.test(phrase[at-1]||"") && !/[\p{L}\p{N}]/u.test(phrase[at+word.length]||"");
@@ -52,7 +50,7 @@ function mentions(text,english) {
 
 export function topicsFor(text) {
   const subjects=questionSubjects(text);
-  const local={executor:"executor",witness:"signing",signing:"signing",guardian:"children",personal:"notes",download:"process",outside:"asset",cost:"price"};
+  const local={executor:"executor",witness:"signing",signing:"signing",guardian:"children",personal:"notes",pet:"notes",download:"process",outside:"asset",cost:"price"};
   const matched=new Set([...subjects].map(key=>local[key]).filter(Boolean));
   return allowedTopics.filter(k => matched.has(k) || k==="process" && /^start$/i.test(text.trim()) || patterns[k].test(text) || currentLanguage()!=="en" && topicWords[k]?.some(word=>mentions(text,word)));
 }

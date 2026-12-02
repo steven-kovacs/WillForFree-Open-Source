@@ -8,10 +8,84 @@
     pt: 9.455164, et: 12.782182, cs: 13.704793, pl: 10.498757, hr: 10.819118,
     sk: 13.704793, mt: 8.928848, "zh-Hans": 14.732143,
   };
-  // Keep informational links usable when the chat bundle or runtime is unavailable.
+  // This copy is available even when the language catalog and chat bundle are still loading.
+  const loadingCopy = {
+    en: ["Loading the will chat…", "Read the guide while you wait"],
+    fr: ["Chargement du chat testamentaire…", "Lisez le guide pendant que vous attendez"],
+    es: ["Cargando el chat del testamento…", "Lee la guía mientras esperas"],
+    de: ["Lade den Testament-Chat…", "Lesen Sie den Leitfaden, während Sie warten"],
+    it: ["Caricamento della chat del testamento…", "Leggi la guida mentre aspetti"],
+    nl: ["De testamentenchat wordt geladen…", "Lees de gids terwijl u wacht"],
+    da: ["Indlæser testamentschat…", "Læs guiden mens du venter"],
+    sv: ["Laddar testamentschatten…", "Läs guiden medan du väntar"],
+    nb: ["Laster testament-chatten…", "Les veiledningen mens du venter"],
+    fi: ["Ladataan testamenttikeskustelua…", "Lue opas odottaessasi"],
+    is: ["Hleður erfðaskrárspjallið…", "Lestu leiðbeininguna meðan þú bíður"],
+    pt: ["A carregar o chat do testamento…", "Leia o guia enquanto espera"],
+    et: ["Testamendi vestluse laadimine…", "Loe juhendit oodates"],
+    cs: ["Načítá se chat o závěti…", "Přečtěte si průvodce, zatímco čekáte"],
+    pl: ["Ładowanie czatu testamentowego…", "Przeczytaj przewodnik podczas oczekiwania"],
+    hr: ["Učitavanje razgovora o testamentu…", "Pročitajte vodič dok čekate"],
+    sk: ["Načítava sa chat o testamente…", "Prečítajte si príručku počas čakania"],
+    mt: ["Qed jitgħabba ċ-chat tat-testment…", "Aqra l-gwida waqt li tistenna"],
+    "zh-Hans": ["正在加载遗嘱聊天…", "等待时阅读指南"],
+  };
+  function loadingLanguage() {
+    try {
+      const stored = localStorage.getItem("wff-language");
+      if (Object.hasOwn(loadingCopy, stored)) return stored;
+    } catch { /* Browser preferences still work when storage is unavailable. */ }
+    for (const preference of navigator.languages || [navigator.language]) {
+      try {
+        const locale = new Intl.Locale(preference);
+        if (locale.language === "zh") {
+          if (locale.maximize().script === "Hans") return "zh-Hans";
+          continue;
+        }
+        if (locale.script && locale.script !== "Latn") continue;
+        const supported = locale.language === "no" ? "nb" : locale.language;
+        if (Object.hasOwn(loadingCopy, supported)) return supported;
+      } catch { /* Try the next browser preference. */ }
+    }
+    return "en";
+  }
+  function paintLoading(language, recovery = null) {
+    const panel = document.querySelector(".slow-home");
+    if (!panel) return;
+    const [message, guide] = loadingCopy[language];
+    panel.lang = language;
+    panel.querySelector("p").textContent = recovery?.message || message;
+    const guideLink = panel.querySelector("a");
+    guideLink.textContent = guide;
+    guideLink.hidden = Boolean(recovery);
+    const retry = panel.querySelector("button");
+    if (recovery) retry.textContent = recovery.retry;
+    retry.hidden = !recovery;
+    retry.onclick = recovery ? () => location.reload() : null;
+  }
+  let localizedLanguage = "";
+  let languageUnavailable = false;
+  document.addEventListener("wff:language", ({detail}) => {
+    if (!Object.hasOwn(loadingCopy, detail)) return;
+    localizedLanguage = detail;
+    languageUnavailable = false;
+    if (root.classList.contains("home-loading")) paintLoading(detail);
+    root.classList.remove("home-language-pending");
+  });
   const delayed = setTimeout(() => {
+    const language = localizedLanguage || loadingLanguage();
+    paintLoading(language);
+    root.classList.toggle("home-language-pending", !localizedLanguage && language !== "en");
     root.classList.replace("preparing-home", "home-loading");
   }, 1600);
+  document.addEventListener("wff:language-unavailable", ({detail}) => {
+    if (localizedLanguage) return;
+    languageUnavailable = true;
+    clearTimeout(delayed);
+    paintLoading(detail.language, detail);
+    root.classList.add("home-language-pending");
+    root.classList.replace("preparing-home", "home-loading");
+  });
   function sizeHeadline(title) {
     if (!title.querySelector(".hero-line")) return;
     const layout = title.parentElement.querySelector(".hero-title-layout");
@@ -66,16 +140,10 @@
     measure();
   }
   document.addEventListener("wff:home-ready", async () => {
+    if (languageUnavailable) return;
     const copy = [...document.querySelectorAll(".mast nav > a, #welcome, .foot")].map(node => node.textContent).join(" ");
     const fonts = [400, 500, 700, 900].map(weight => document.fonts.load(weight + ' 1em "Reddit Sans"', copy));
-    const pictures = [...document.querySelectorAll(".mast img")].map(img => img.decode());
-    for (const frame of document.querySelectorAll("#welcome .scrap")) {
-      const portrait = getComputedStyle(frame, "::before").backgroundImage.match(/^url\("([^"]+)"\)$/)?.[1];
-      if (!portrait) continue;
-      const image = new Image();
-      image.src = portrait;
-      pictures.push(image.decode());
-    }
+    const pictures = [...document.querySelectorAll(".mast img, #welcome .scrap img")].map(img => img.decode());
     let limit;
     const timeout = new Promise(resolve => {
       limit = setTimeout(() => resolve(false), 2600);
@@ -89,6 +157,6 @@
     // under visibility:hidden so the very first paint uses its fitted size.
     root.classList.replace("home-loading", "preparing-home");
     try { sizeHeadline(document.getElementById("hero-title")); }
-    finally { root.classList.remove("preparing-home"); }
+    finally { root.classList.remove("preparing-home", "home-language-pending"); }
   }, {once:true});
 }

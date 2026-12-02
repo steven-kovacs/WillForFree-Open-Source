@@ -3,16 +3,157 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fixture} from './fixtures.mjs';
 import {profile,markets,regions,executionProfile} from '../public/markets.js';
-import {questions,readAnswer,validateState,preserveAsNotes} from '../public/will.js';
+import {planningEntries,questions,readAnswer,recordedCard,validateState,preserveAsNotes,withdrawAnswer} from '../public/will.js';
 import {sections} from '../public/document.js';
 import {interviewCards,mattersForReview} from '../public/interview-copy.js';
 import {careEntries,canGiveToOrganization,goOn,skipped,deferred,noteAction,notePrivacy,noteEffect,reviewDetail,saveNote,setReviewNote,skipEffect,transfer,practical,customPet,priorPrompt} from '../public/planning.js';
 import {giftList,giftCurrency,wishesProfile,ordinaryGifts,cash,confirmCash,notesEntries} from '../public/extras.js';
-import {display,setLanguage,languages,sourcePattern,clearWording} from '../public/locale.js';
+import {currentLanguage,display,duringKit,pageLanguage,setLanguage,languages,sourcePattern,clearWording,sentence,usingPageLanguage,wording} from '../public/locale.js';
+import {maineProbateCourts} from '../public/procedures.js';
 import {manageTurn} from '../public/conversation.js';
 const on={country:'CA',region:'ON'},qcp={country:'CA',region:'QC'},cal={country:'US',region:'CA'},tx={country:'US',region:'TX'};
 const org={orgGift1:'Give money',orgAmount1:'735',orgName1:'Meadow Arts Guild',orgTerms1:'I’ve checked',orgGift2:'Give an item',orgName2:'Birch Music Society',orgItem2:'amber violin',orgTerms2:'I’ve checked'};
 const pets={pets:'Yes',petNames:'Juniper and Saffron',petCarer:'Cora Linn',petBackup:'Eli Park',petCare:'Green carrier by the stairs.',petPlan:transfer,funeral:'Cremation',funeralDetails:'Gather at Birch Cove.'};
+test('retained discussion headings and Maine court referrals can be localized in downloaded notes', () => {
+ const court = 'Find your Maine probate court';
+ const note = 'Ask about the Cedar Hollow workshop.';
+ const unverified = 'https://example.invalid/court';
+ assert.deepEqual(planningEntries({country:'US',region:'ME'}, [
+  [court, maineProbateCourts], ['Question to discuss', note], [court, unverified], ['Earlier private label', note],
+ ]), [
+  [court, maineProbateCourts, false], ['Question to discuss', note, false],
+  [court, unverified, false, true], ['Earlier private label', note, false, true],
+ ]);
+});
+test('California notes explain the previously selected court-form provisions', () => {
+ const p=profile(cal), state=fixture(cal);
+ const balance=questions(p,state.answers).find(q=>q.id==='caBalance');
+ const remainingAssets=questions(p,state.answers).find(q=>q.id==='caExtras');
+ const saved=preserveAsNotes(p,state);
+ assert.deepEqual(saved.record.find(([label])=>label===balance.label),
+  [balance.label,'1 · Registered spouse or partner, then descendants']);
+ assert.deepEqual(saved.record.find(([label])=>label===remainingAssets.label),
+  [remainingAssets.label,'Use my balance choice for everything']);
+ const entries=planningEntries(cal,validateState(saved).record);
+ assert.deepEqual(entries.find(([label])=>label===balance.label),
+  [balance.label,'1 · My spouse or my registered domestic partner, otherwise my descendants',true]);
+ assert.deepEqual(entries.find(([label])=>label===remainingAssets.label),
+  [remainingAssets.label,'Apply my choice for the rest of my estate to my home, personal belongings and cash.',true]);
+
+ const deferredGifts='I will add specific gifts in the court PDF';
+ const deferredNotes=preserveAsNotes(p,fixture(cal,{caExtras:deferredGifts}));
+ assert.deepEqual(deferredNotes.record.find(([label])=>label===remainingAssets.label),[remainingAssets.label,deferredGifts]);
+ assert.deepEqual(planningEntries(cal,validateState(deferredNotes).record).find(([label])=>label===remainingAssets.label),
+  [remainingAssets.label,'I’ll fill in other gifts on the form',true]);
+});
+test('Texas notes show the interview labels for the saved court-form gift choices', () => {
+ const p=profile(tx);
+ for(const [value, label] of [
+  ['Use section 2 for everything', 'Use the people I chose'],
+  ['I will enter separate gifts in the court PDF', 'I’ll fill in other gifts on the form'],
+ ]){
+  const state=fixture(tx,{txSpecific:value});
+  const question=questions(p,state.answers).find(q=>q.id==='txSpecific');
+  const saved=preserveAsNotes(p,state);
+  assert.deepEqual(saved.record.find(([name])=>name===question.label),[question.label,value]);
+  const entries=planningEntries(tx,validateState(saved).record);
+  assert.deepEqual(entries.find(([name])=>name===question.label),[question.label,label,true]);
+ }
+});
+test('retained planning checks preserve the actual choice and conditions', () => {
+ const p=profile(on), state=fixture(on);
+ const question=questions(p,state.answers).find(q=>q.id==='supportCheck');
+ const [card]=interviewCards(question,p,state.answers);
+ const choice=card.options.find(o=>o.value===state.answers.supportCheck);
+ assert.equal(choice.label,'No');
+ state.confirmedChecks={supportCheck:[recordedCard(card.title,choice.label,card.lines)]};
+ const notes=preserveAsNotes(p,state);
+ const earlier=planningEntries(notes.place,notes.record);
+ assert.deepEqual(earlier.find(([label])=>label===card.title),
+  [card.title,[choice.label,...card.lines].join(' · '),false,true]);
+
+ const historical=validateState({...notes,record:notes.record.map(entry=>entry.slice(0,2))});
+ const legacy=planningEntries(historical.place,historical.record);
+ assert.deepEqual(legacy.find(([label])=>label===question.label),
+  [question.label,'This check was recorded as passed. Its original wording was not saved.',true]);
+});
+test('withdrawn approvals are cleared and an unfinished check keeps its actual cards', () => {
+ const p=profile(on), state=fixture(on);
+ const all=questions(p,state.answers);
+ const cards=interviewCards(all.find(q=>q.id==='eligible'),p,state.answers);
+ state.confirmedChecks={eligible:cards.map(card=>recordedCard(card.title,card.options[0].label,card.lines)),independentChoice:'eligible'};
+ for(const id of ['eligible','independentChoice']){
+  const edited=structuredClone(state);
+  const retained=withdrawAnswer(p,edited,id);
+  assert.equal(retained.earlierRemoved,id==='independentChoice');
+  assert.deepEqual(retained.earlierCards,id==='independentChoice' ? state.confirmedChecks.eligible.slice(0,2) : []);
+  assert.equal(edited.answers.eligible,undefined);
+  assert.equal(edited.answers.independentChoice,undefined);
+  assert.deepEqual(edited.confirmedChecks,{});
+  assert.equal(edited.answers.maker,state.answers.maker);
+ }
+ const [assets,exceptions]=interviewCards(all.find(q=>q.id==='estateScope'),p,state.answers);
+ const rejected=exceptions.options.find(option=>option.value==='No or unsure');
+ const shown=[recordedCard(assets.title,assets.options[0].label,assets.lines),
+  recordedCard(exceptions.title,`Answer: ${rejected.label}.`,exceptions.lines)];
+ withdrawAnswer(p,state,'estateScope');
+ const notes=preserveAsNotes(p,state,exceptions.title,shown);
+ assert.ok(planningEntries(notes.place,notes.record).some(([label,value])=>label===assets.title && value.startsWith('No · ')));
+ assert.ok(!planningEntries(notes.place,notes.record).some(([label])=>label===exceptions.title));
+ const [matter]=mattersForReview(p,notes.answers,notes.issues,[],notes.record);
+ assert.equal(matter[0],exceptions.title);
+ assert.equal(matter[1],[`Answer: ${rejected.label}.`,...exceptions.lines].join(' · '));
+ state.answers.estateScope=skipped;
+ state.issues={estateScope:[1,rejected.label]};
+ state.confirmedChecks.estateScope=shown;
+ const continued=validateState(state,false);
+ const live=mattersForReview(p,continued.answers,continued.issues,all,[],[],continued.confirmedChecks);
+ assert.deepEqual(live.map(([label])=>label),[assets.title,exceptions.title]);
+ assert.equal(wishesProfile(p,continued.answers,continued.issues).route,'planning');
+});
+test('saved question formats localize after reopening and keep literal names', async t => {
+ t.mock.method(globalThis,'fetch',async url=>({ok:true,json:async()=>JSON.parse(await readFile(new URL('../public'+url,import.meta.url),'utf8'))}));
+ const p=profile(on), state=fixture(on);
+ try {
+  await setLanguage('fr',{remember:false});
+  const title=sentence('Gift {0}: {1} to {2}.',3,'silver locket','Nora Pine');
+  const rejected=sentence('Answer: {0}.',wording('No'));
+  const recorded=recordedCard(title,rejected,['No']);
+  setReviewNote(state,'orgTerms2',0,title,'A fictional note.');
+  const saved=JSON.parse(JSON.stringify(preserveAsNotes(p,state,title,[recorded])));
+  clearWording();
+  await setLanguage('es',{remember:false});
+  const [matter,annotation]=mattersForReview(p,saved.answers,saved.issues,[],saved.record,saved.reviewNotes);
+  const [label,answer]=matter;
+  assert.equal(label,'Legado 3: silver locket a Nora Pine.');
+  assert.equal(answer,'Respuesta: No. · No');
+  assert.deepEqual(annotation.slice(0,2),[label,'A fictional note.']);
+ } finally {
+  clearWording();await setLanguage('en',{remember:false});
+ }
+});
+test('document editions are isolated from the screen and from other queued downloads', async t => {
+ t.mock.method(globalThis,'fetch',async url=>({ok:true,json:async()=>JSON.parse(await readFile(new URL('../public'+url,import.meta.url),'utf8'))}));
+ try {
+  await setLanguage('fr',{remember:false});
+  const refusal=sentence('Answer: {0}.',wording('No'));
+  const first=duringKit(async()=>{
+   assert.equal(currentLanguage(),'de');
+   assert.equal(pageLanguage(),'fr');
+   assert.equal(usingPageLanguage(()=>display(refusal)),'Réponse : Non.');
+   usingPageLanguage(clearWording);
+   await Promise.resolve();
+   return display(refusal);
+  },'de');
+  const second=duringKit(()=>display(sentence('Answer: {0}.',wording('No'))),'es');
+  assert.deepEqual(await Promise.all([first,second]),['Antwort: Nein.','Respuesta: No.']);
+  assert.equal(currentLanguage(),'fr');
+  await assert.rejects(duringKit(()=>{throw Error('test download error');},'de'),/test download error/);
+  assert.equal(await duringKit(currentLanguage),'fr');
+ } finally {
+  clearWording();await setLanguage('en',{remember:false});
+ }
+});
 test('all 97 locations collect distinct care, funeral, and repeatable organization wishes, in local currency',()=>{
  let count=0;for(const country of Object.keys(markets))for(const region of Object.keys(regions[country]||{'':true})){
   const place={country,region},p=profile(place),s=fixture(place,{...org,...pets,petPlan:practical,orgTerms1:p.key==='US-CA'?'A charity':'I’ve checked'});

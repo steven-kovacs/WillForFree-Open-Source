@@ -54,14 +54,14 @@ export const priorDesignationSources = {
 export function priorDesignationGuide(p) {
   if (p.country !== "CA") return null;
   return ["QC","SK","YT"].includes(p.region)
-    ? "If an earlier will named a life insurance beneficiary, revoking that will can cancel the designation. This will makes no new insurance designation. Check the earlier will and the insurer’s records before signing. Confirm separately how to keep or change the person who will receive the proceeds."
-    : "If an earlier will named a beneficiary for a retirement plan, revoking that will can cancel the designation. This will makes no new plan designation. Check the earlier will and the plan provider’s records before signing. Confirm separately how to keep or change the person who will receive the benefit.";
+    ? "If an earlier will named a life insurance beneficiary, revoking that will can cancel the designation. This will does not name a new beneficiary for that life insurance policy. Check the earlier will and the insurer’s records before signing. Confirm separately how to keep or change the person who will receive the proceeds."
+    : "If an earlier will named a beneficiary for a retirement plan, revoking that will can cancel the designation. This will does not name a new beneficiary for that retirement plan. Check the earlier will and the plan provider’s records before signing. Confirm separately how to keep or change the person who will receive the benefit.";
 }
 export const estonianRevival = "If this domestic will revokes or changes an earlier notarial will and you are still alive when the six months expire, the earlier notarial will becomes valid again. Its beneficiaries can then inherit. If you want the change to last, arrange a new notarial will or make a fresh valid will in time.";
 export const jointWillRules = {
-  EE: "If you and a living spouse made a reciprocal will, unilaterally revoking an interdependent gift requires a notarial will and notice delivered to your spouse through the notarial procedure. A witnessed home will alone cannot do this. If you accepted an inheritance under a reciprocal will with your late spouse naming who receives your estate after you, you generally cannot redirect that inheritance by making this will.",
+  EE: "If you and a living spouse made a reciprocal will, unilaterally revoking an interdependent provision requires a will authenticated by a notary and notice delivered to your spouse through the notarial procedure. A witnessed home will alone cannot do this. If you accepted an inheritance under a reciprocal will with your late spouse naming who receives your estate after you, you generally cannot redirect that inheritance by making this will.",
   DK: "To revoke a joint disposition on your own, you must notify the other maker unless special circumstances rule out notice. After the first death, a joint will can protect a gift to a late spouse’s children from another relationship or limit what you can change, even if the first estate has already been divided. Similar limits can apply to joint wills made by people who were not married to each other.",
-  NO: "While both makers are alive, the other maker must generally learn of a change to a joint or mutual will before you die. Exceptions apply if notice was impossible or unreasonably difficult, or the change leaves the other maker at least as well off under the will. After accepting an inheritance, you may be bound by its gifts after the second death. Your right to change them depends on the earlier terms, the intended recipients and the rules in section 61.",
+  NO: "While both makers are alive, the other maker must generally learn of a change to a joint or mutual will before you die. Exceptions apply if notice was impossible or unreasonably difficult, or the change leaves the other maker at least as well off under the will. If you accepted an inheritance under that will, you may be bound by provisions naming who receives property when the surviving maker dies. Your right to change them depends on the earlier terms, the intended recipients and the rules in section 61.",
   FI: "A unilateral change to a mutual will can cost you your own entitlement under it if the change defeats a fundamental condition of the reciprocal gifts. Check both sides of the earlier arrangement before signing.",
   SE: "A unilateral change to a mutual will can cost you your own entitlement under it if the change substantially upsets the basis of the reciprocal gifts. Check both sides of the earlier arrangement before signing.",
   MT: "Check any joint will you made with a late spouse (unica charta). If you left all or most of your property to each other under an express forfeiture condition, revoking that gift can cost you ownership of what their will left you. Article 594 provides for you to retain its use and enjoyment (usufruct).",
@@ -92,15 +92,18 @@ export const maineEarlierChoice = "Leave B unused as I previously chose";
 export const mainePrint = "Print all six pages of the unchanged English form from the Hancock County Registry of Probate. Read its notices and every provision before completing it.";
 export const maineAuthoredFit = "The chat-made will requires that you have no spouse, partner, descendants, dependants or outstanding family support obligations.";
 export const maineProperty = "Sections 2.1 and 2.2 give real property and personal and household items to a living spouse, otherwise to surviving children, except for the specific gifts you sign there. Sign each charity gift you make in section 2.3.";
-export const maineRemainder = "With B, the rest goes in equal shares to your children and the descendants of any deceased child. If your spouse is not living, that fixed share goes to that family too. With A, that family takes the remainder if your spouse is not living.";
+export const maineRemainder = "With B, the rest goes in equal shares to your children and the descendants of any deceased child. If you leave no surviving spouse, the fixed amount also goes to those family members. With A, those family members receive the remainder if you leave no surviving spouse.";
 export const maineSpouseRights = "Choice B sets a gift from the remainder. A surviving spouse may also have a right to elect a statutory share, receive exempt property and claim allowances under Maine law.";
 export const maineSignatures = "An invalid section 2.4 means intestacy for the remainder. Sign section 2.5 if you direct a distribution of undistributed property. Sign each guardian, conservator or personal representative nomination you use.";
-export const maineWitnesses = "Personally execute the form in the presence of two independent witnesses. Have them sign its witness declaration during the same sitting while you and both witnesses are present. The optional self-proving acknowledgment must be completed before an officer authorized to take acknowledgments; leave it for that ceremony. A notary is not a substitute for either signing witness.";
+export const maineWitnesses = "Personally sign the form in the presence of two independent witnesses. Have them sign its witness declaration during the same sitting while you and both witnesses are present. The optional self-proving acknowledgment must be completed before an officer authorized to take acknowledgments; leave it for that ceremony. A notary is not a substitute for either signing witness.";
 // This is the Revisor's prescribed English notice for republication of the statutory text.
 export const maineStatuteNotice = "All copyrights and other rights to statutory text are reserved by the State of Maine. The text included in this publication reflects changes made through the Second Regular Session of the 132nd Maine Legislature and is current through October 1, 2026. The text is subject to change without notice. It is a version that has not been officially certified by the Secretary of State. Refer to the Maine Revised Statutes Annotated and supplements for certified text.";
 export const maineProbateCourts = "https://www.maineprobate.net/welcome/county-info/";
+export function isMaineCourtReferral(label, url) {
+  return label === "Find your Maine probate court" && url === maineProbateCourts;
+}
 export function hasMaineCourtReferral(record = []) {
-  return record.some(([label, url]) => label === "Find your Maine probate court" && url === maineProbateCourts);
+  return record.some(([label, url]) => isMaineCourtReferral(label, url));
 }
 export const californiaCommunityShare = "Your will can pass your own property and your share of community property. Your spouse or registered domestic partner keeps their own share.";
 export const californiaDescendantShares = "When a gift goes to your descendants, start with the nearest generation that has a survivor. Each survivor in that generation takes one share. Each deceased person in that generation who leaves surviving descendants also has one share, divided among their descendants in the same way. A grandchild gets no separate share through a parent who takes a share.";
@@ -109,7 +112,11 @@ export const californiaCustodianScope = "Paragraph 7 nominates a custodian for e
 export const californiaDefaultHeirs = "For an ineffective gift of the balance, the executor identifies your heirs and their shares under the California intestacy rules for property not acquired from a deceased spouse. Those rules apply even if you received the property from a deceased spouse.";
 export const californiaBond = "Even if you sign the bond waiver, the court can require a bond if your executor lives outside California or for other good cause.";
 export const texasFamilyHome = "This Texas will passes your separate property and your share of community property. A surviving spouse can keep using the family home, and a court can allow a guardian to use it for minor children.";
-export const texasGuardianScope = "Section 6 nominates a guardian of the person for any of your children who needs one, including an incapacitated adult child. The same list applies to them all. The court decides who is appointed.";
+export const texasGuardianScope = "Section 6 lists the same proposed guardians for the personal care of each child covered. For a minor child, your nomination applies if you are the surviving parent. For an adult child who meets Texas’s legal definition of incapacity, your choice of successor applies only if you are the surviving parent and are already that child’s guardian of the person. The court decides whom to appoint.";
+const texasBilingualGuardianNote = "The bilingual form’s instructions include incapacitated adult children. The Spanish nomination sentence names only minor children. If you intend to nominate a guardian for an adult child, clarify that difference with a Texas lawyer before signing.";
+export function texasGuardianGuidance(formLanguage) {
+  return formLanguage === "es" ? [texasGuardianScope, texasBilingualGuardianNote] : [texasGuardianScope];
+}
 export const texasCustody = "Section 5 lets the executor transfer a gift for a beneficiary under 21 to a custodian. This can also affect a beneficiary aged 18, 19 or 20. It is separate from choosing a guardian.";
 export const texasInformalMarriage = "Texas recognizes an informal marriage. Two people eligible to marry can agree to be married, then live together in Texas as a married couple and represent to others in Texas that they are married. A ceremony is unnecessary. Living apart does not itself end a marriage.";
 export const texasUnsignedChoice = "If you sign both choices in section 2.2 or leave both unsigned, choice 1 applies if your spouse survives you by 30 days.";
@@ -170,7 +177,7 @@ export const procedureTitle = {
 };
 export const procedureIntro = {
   NL: "Prepare your private will here. You will sign it, sign each numbered page, and personally deposit it with a Dutch civil-law notary. The appointment and custody deed are essential. The notary may charge a fee.",
-  PT: "Prepare an international will here, even for property entirely in Portugal. You will need a Portuguese notary and two eligible witnesses together for the signing. The notary may charge a fee.",
+  PT: "You can prepare an international will here even if all your property is in Portugal. For the signing, a Portuguese notary and two eligible witnesses must all be present at the same time. The notary may charge a fee.",
   MT: "Prepare a secret will here, then sign, seal and formally deliver the original in person through the Maltese notarial or court procedure. The receiving office may charge a fee.",
 };
 export const appointmentRequest = {
@@ -186,16 +193,16 @@ export const appointmentContacts = {
 export const appointmentPapers = "Print 01-Will-for-formal-completion.pdf on one side of each sheet. Bring the complete original and valid identification. Ask the office what other documents it needs and what it charges.";
 export const appointmentInterpreter = "An interpreter may help you communicate with the notary at the appointment. You must be able to read the will yourself and make your own choices.";
 export const europeanNetherlands = "Is your permanent home in the European Netherlands, and is this estate governed by its law?";
-export const dutchWitnesses = "Agree with the notary whether to present the original open or sealed. Choose a notary and any witnesses who receive nothing under your will. The notary checks the witnesses’ eligibility.";
+export const dutchWitnesses = "Agree with the notary whether to present the original open or sealed. For this kit, choose a notary who receives nothing under your will. If witnesses take part, they must also receive nothing under your will. The notary checks whether they qualify.";
 export const dutchWitnessEligibility = "If witnesses are required, choose two adults who live in the Netherlands and understand the language of the custody deed. Ask the office to check whether family ties to you or the notary disqualify them.";
 export const malteseNotary = "With a notary, declare that the sealed document contains your will. Sign the act of delivery on the document or envelope with the notary and any witnesses. You may request two witnesses. If you decline them, the notary records your choice. The notary must present the original to the court within four working days.";
 export const malteseCourt = "If you go directly to court, give the sealed original to the registrar before the judge or magistrate. Declare that it contains your will. Countersign the registrar’s note with the judge or magistrate and take your receipt.";
 export const portugueseWitnesses = "Have the notary check two adults who understand Portuguese and can sign. Exclude beneficiaries, staff of that office, spouses and close relatives of you or the notary, and witnesses married to each other. An interpreter cannot serve as a witness.";
-export const portugueseApproval = "The notary draws up the approval immediately after the signing, initials the sheets, attaches the Convention certificate and registers the approval. Leave space below the last signature and date for the notary.";
+export const portugueseApproval = "At the signing appointment, the notary draws up the approval and attaches the Convention certificate. The notary registers the approval before returning the will. Leave space below the last signature and date for the notary.";
 export const depositCustody = {
   MT: "The date you deliver the will to the notary or court is its legal date. Keep the court receipt or ask your notary for proof of delivery. Tell a trusted person which court holds the original.",
   NL: "The notary keeps the original and reports the deposit to the Centraal Testamentenregister. Keep a copy of the custody deed and tell a trusted person which notary holds your will.",
-  PT: "Keep your copy of the certificate. You can keep the original, entrust it to someone or deposit it with a notary. If privately held, its holder must present it to a notary in the area where the document is located within three days of learning of your death.",
+  PT: "Keep your copy of the certificate. You can keep the original will, entrust it to someone or deposit it with a notary. If privately held, its holder must present it to a notary in the area where the document is located within three days of learning of your death.",
 };
 export const procedures = {
   NL: [
@@ -206,23 +213,24 @@ export const procedures = {
     "Personally hand your original to the notary. Declare that it contains your will and that you met the requirements for signatures and page numbering. You and the notary sign the separate deed of custody that the notary prepares. The original stays with the notary. Signing at home alone does not complete the deposit.",
   ],
   PT: [
-    "Tell a Portuguese notary in advance that you intend to use the international-will procedure under the Washington Convention (not an ordinary closed will). Arrange two eligible independent witnesses and, if needed, a qualified interpreter. A domestic estate can use this form. The international will may be written in any language.",
+    "Tell a Portuguese notary in advance that you intend to use the international-will procedure under the Washington Convention (not an ordinary closed will). Arrange two eligible independent witnesses and, if needed, a qualified interpreter. You can use this kind of will even if all your property is in Portugal. The international will may be written in any language.",
     portugueseWitnesses,
     "If you do not understand Portuguese, choose an interpreter unless the notary can translate the official act for you. An interpreter who takes part also signs the notarial act.",
     "For the official records, you and both witnesses should bring identification and know your full names, addresses, dates and places of birth. Also have your parents’ full names ready. Give these details to the notary.",
     "Take one full printed original. With both witnesses and the authorized notary together, personally declare that this document is your will and that you know its contents. They do not have to know the gifts. For this kit, leave all signatures until this meeting.",
-    "In their presence, sign each numbered sheet and sign at the end. Both witnesses and the notary then sign at the end while you are present. The notary writes the date of their signature at the end, prepares the prescribed separate certificate, keeps one copy and gives you another. Discuss safekeeping and the official record with the notary.",
+    "With both witnesses and the notary present, sign each numbered sheet and sign at the end. Both witnesses and the notary then sign at the end while you are present. The notary records their own signing date at the end of the will. The notary then prepares the prescribed separate certificate, keeps one copy and gives you another. Discuss safekeeping and the official record with the notary.",
     portugueseApproval,
   ],
   MT: [
     "Before signing, arrange delivery of a secret will and check the language, identification and envelope requirements with a Maltese notary or the Registrar of the Court of Voluntary Jurisdiction. This route is for someone who can personally read, sign and express their wishes without an interpreter. You can request English for the notarial act.",
     "For the court record, have your identification, residence, date and place of birth, civil status, and your and your parents’ full names and surnames at birth ready. Give these details to the receiving office.",
-    "Read all the provisions and personally sign at the very end. Close and seal the will or its envelope. Leave the outside clear for the official act. Take it yourself; sending the PDF or keeping the sealed envelope at home does not complete the will.",
+    "Read all the provisions and personally sign at the very end. Close and seal the will or its envelope. Leave space on the outside for the official record of delivery. Hand over the sealed original in person to meet the delivery requirement. Sending the PDF or keeping the sealed envelope at home leaves the required delivery unfinished.",
     malteseNotary,
     malteseCourt,
   ],
 };
 export const extraSources = {
+  "US-WA": ["https://app.leg.wa.gov/RCW/default.aspx?cite=11.12.030"],
   "US-AK": ["https://courts.alaska.gov/shc/probate/transferring-assets.htm"],
   "US-AR": ["https://www.arkleg.state.ar.us/Home/FTPDocument?path=%2FACTS%2F2003%2FPublic%2FACT610.pdf", "https://www.arkleg.state.ar.us/Home/FTPDocument?path=%2FACTS%2F2009%2FPublic%2FACT346.pdf"],
   "US-HI": ["https://health.hawaii.gov/vitalrecords/reciprocal-beneficiary-relationships/", "https://data.capitol.hawaii.gov/hrscurrent/Vol12_Ch0501-0588/HRS0560/HRS_0560-0002-0202.htm", "https://dhhl.hawaii.gov/lessee-information/designating-successors-qa/"],
@@ -231,7 +239,7 @@ export const extraSources = {
   DE: ["https://www.gesetze-im-internet.de/bgb/__2097.html","https://www.gesetze-im-internet.de/bgb/__2271.html","https://www.gesetze-im-internet.de/bgb/__2289.html"],
   FI: ["https://www.finlex.fi/fi/lainsaadanto/1965/40", "https://www.valtiokonttori.fi/palvelut/perinto-ja-testamenttiasiat/"],
   SE: ["https://www.kammarkollegiet.se/vara-tjanster/allmanna-arvsfonden/nar-det-finns-ett-testamente"],
-  "GB-SCT": ["https://www.legislation.gov.uk/ukpga/1995/7/section/3", "https://www.legislation.gov.uk/asp/2016/7/section/9", "https://www.crofting.scotland.gov.uk/applications-and-notifications/application-notification-types/testate-succession-bequest-of-croft-tenancy-notification-to-landlords/"],
+  "GB-SCT": ["https://www.legislation.gov.uk/ukpga/1995/7/section/9", "https://www.legislation.gov.uk/ukpga/1995/7/section/3", "https://www.legislation.gov.uk/asp/2016/7/section/9", "https://www.crofting.scotland.gov.uk/applications-and-notifications/application-notification-types/testate-succession-bequest-of-croft-tenancy-notification-to-landlords/"],
   "GB-NIR": ["https://www.legislation.gov.uk/nisi/1994/1899/article/20", "https://www.legislation.gov.uk/nisi/1994/1899/article/30", "https://www.gov.uk/hmrc-internal-manuals/inheritance-tax-manual/ihtm12194"],
   IE: ["https://revisedacts.lawreform.ie/eli/1965/act/27/section/93/revised/en/html", "https://revisedacts.lawreform.ie/eli/1965/act/27/section/5/revised/en/html"],
   CH: ["https://www.fedlex.admin.ch/eli/cc/24/233_245_233/fr#art_487", "https://www.fedlex.admin.ch/eli/cc/24/233_245_233/fr#art_572"],
@@ -241,7 +249,7 @@ export const extraSources = {
   "CA-AB": ["https://kings-printer.alberta.ca/documents/Acts/W12P2.pdf"],
   "CA-YT": ["https://laws.yukon.ca/cms/images/LEGISLATION/acts/wills_ata2020.pdf"],
   "CA-NT": ["https://gnwt.ca/resources/questions-and-answers-about-wills"],
-  "CA-NU": ["https://www.nunavutlegislation.ca/en/file-download/download/public/2367","https://www.nunavutlegislation.ca/en/file-download/download/public/8682"],
+  "CA-NU": ["https://www.nunavutlegislation.ca/en/file-download/download/public/7788", "https://www.nunavutlegislation.ca/en/file-download/download/public/2367","https://www.nunavutlegislation.ca/en/file-download/download/public/8682"],
   NL: ["https://zoek.officielebekendmakingen.nl/stb-2002-430.html","https://wetten.overheid.nl/BWBR0010388/","https://www.knb.nl/ons-beroep/bedrijfsvoering/tolken-taal-akte/","https://www.notaris.nl/page/centraal-testamentenregister"],
   PT: ["https://www.unidroit.org/instruments/international-will/","https://www.unidroit.org/instruments/international-will/status/","https://diariodarepublica.pt/dr/detalhe/decreto-lei/177-1979-383392","https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1995-34509175","https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/1966-34509075"],
   MT: ["https://legislation.mt/eli/cap/16/eng/pdf","https://legislation.mt/eli/cap/55/eng/pdf","https://legislation.mt/eli/cap/12/eng/pdf"],

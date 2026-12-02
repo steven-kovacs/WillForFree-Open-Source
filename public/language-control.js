@@ -1,7 +1,26 @@
-import { currentLanguage, detectLanguage, display, languagePreference, languages, setLanguage } from "./locale.js";
+import { currentLanguage, detectLanguage, display, languagePreference, languages, setLanguage, usingPageLanguage } from "./locale.js";
 import { installChoicePicker } from "./choice-picker.js";
+import "./form-validation.js";
+import "./input-modality.js";
+
+document.addEventListener("click", event => {
+  for (const menu of document.querySelectorAll(".mobile-navigation[open]")) {
+    if (!menu.querySelector("summary").contains(event.target)) menu.open = false;
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  const menu = document.querySelector(".mobile-navigation[open]");
+  if (menu) {
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  }
+});
 
 export function paintLanguageControl(host, preference = languagePreference(), disabled = false) {
+  return usingPageLanguage(()=>paintControl(host,preference,disabled));
+}
+function paintControl(host, preference, disabled) {
   const language = currentLanguage();
   const label = display("Language");
   const select = host.querySelector("select");

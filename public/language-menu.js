@@ -1,6 +1,7 @@
-import {savedLanguage, setLanguage, hasCopy, display} from "./locale.js";
+import {detectLanguage, savedLanguage, setLanguage, currentLanguage, display, displayWithKitFileNames, kitFileNamesFor, languages, startupLanguageRecovery, usingPageLanguage} from "./locale.js";
 import {readDownloadTermsLink} from "./download-notice.js";
 import {createLanguageControl, paintLanguageControl} from "./language-control.js";
+import {attributes, attrs, group, ignore, localizeCopy} from "./dom-copy.js";
 import "./navigation-feedback.js";
 import "./traffic.js";
 
@@ -11,101 +12,31 @@ window.addEventListener("pageshow", () => {
   if (!location.hash) window.scrollTo({top:0, behavior:"instant"});
 });
 
-// Copy transcript display nodes with their authored text so earlier turns follow a later language switch.
-export function cloneOriginal(node) {
-  if(node.nodeType===Node.TEXT_NODE)return document.createTextNode(remember(node,node.data).source);
-  const clone=node.cloneNode(false);
-  for(const c of node.childNodes)clone.append(cloneOriginal(c));
-  return clone;
+// Copy transcript display nodes using their authored text.
+export {cloneOriginal} from "./dom-copy.js";
+let documentFileNames;
+const numberedPDF = name => /^\d{2}-/.test(name) ? "PDF " + name.slice(0,2) : name;
+function pageCopy(source) {
+  if (!documentFileNames || documentFileNames.language === currentLanguage()) return display(source);
+  return displayWithKitFileNames(source, documentFileNames.filename || numberedPDF);
 }
-const ignore = "script, style, svg, noscript, [data-verbatim], [data-language-control]";
-const inline = new Set("SPAN A STRONG EM B I ABBR CODE TIME SMALL BR SVG IMG WBR".split(" "));
-const leaf = new Set(["BR","SVG","IMG","WBR"]);
-const group = "p,h1,h2,h3,h4,li,dt,dd,figcaption,summary,label,legend,button,a,small,strong,em,span,th,td,option,title";
-const attributes = ["aria-label","aria-description","aria-valuetext","placeholder","alt","title","content","label"];
-const translatedMeta = 'meta:is([name="description"], [property="og:title"], [property="og:description"], [property="og:image:alt"])';
-const originals = new WeakMap(), attrOriginals = new WeakMap(), structures = new WeakMap();
-function remember(node, text) {
-  const prior = originals.get(node);
-  return prior?.last === text ? prior : {source:text,last:text};
-}
-function text(node) {
-  const state=remember(node,node.data);
-  const next=display(state.source);
-  if(node.data!==next) node.data=next;
-  state.last=next; originals.set(node,state);
-}
-function attrs(node) {
-  const records=attrOriginals.get(node) || {};
-  for (const name of attributes) {
-    if(!node.hasAttribute(name) || (name==="content" && !node.matches(translatedMeta))) continue;
-    const current=node.getAttribute(name), prev=records[name];
-    const source=prev?.last===current ? prev.source : current;
-    const next=display(source);
-    if(current!==next)node.setAttribute(name,next);
-    records[name]={source,last:next};
+export function useKitFileNames(language) {
+  if (!Object.hasOwn(languages,language)) return;
+  if (documentFileNames?.language !== language) {
+    documentFileNames = {language};
+    usingPageLanguage(updateAll);
   }
-  attrOriginals.set(node,records);
+  const selection = documentFileNames;
+  if (selection.filename || selection.loading) return;
+  selection.loading = kitFileNamesFor(language).then(filename => {
+    selection.filename = filename;
+    if (documentFileNames === selection) usingPageLanguage(updateAll);
+  }, () => {
+    // Keep the stable PDF numbers until the document catalog can be loaded.
+    selection.loading = null;
+  });
 }
-function readStructure(node) {
-  const elements=[];
-  function content(el) {
-    let out="";
-    for(const child of el.childNodes) {
-      if(child.nodeType===Node.TEXT_NODE){out+=remember(child,child.data).source;continue;}
-      if(child.nodeType!==Node.ELEMENT_NODE)continue;
-      const tag=child.tagName.toUpperCase();
-      if(!inline.has(tag) || child.matches("[data-verbatim]"))throw 0;
-      const i=elements.push(child)-1;
-      out+=leaf.has(tag) || child.getAttribute("aria-hidden")==="true" ? "{"+i+"/}" : "{"+i+"+}"+content(child)+"{"+i+"-}";
-    }
-    return out;
-  }
-  try{const source=content(node);return {source,elements,rendered:null};}catch{return null;}
-}
-// Reorder the original inline elements so translated sentences keep working links and emphasis.
-// Translations are plain text. Only the element references already in the source may be reused.
-function rich(node) {
-  if(!node.children.length || !node.matches(group))return false;
-  let state=structures.get(node);
-  if(state && state.rendered!==node.innerHTML) state=null;
-  if(!state)state=readStructure(node);
-  if(!state)return false;
-  const key=state.source.replace(/\s+/gu," ").trim();
-  if(!hasCopy(key) && !structures.has(node))return false;
-  const out=hasCopy(key)?display(key):state.source;
-  if(state.value===out && state.rendered===node.innerHTML)return true;
-  const root=document.createDocumentFragment(), stack=[root], frames=[], used=new Set();
-  let cursor=0;
-  for(const match of out.matchAll(/\{(\d+)([+\-/])\}/g)) {
-    stack.at(-1).append(out.slice(cursor,match.index));cursor=match.index+match[0].length;
-    const n=Number(match[1]), code=match[2], el=state.elements[n];
-    if(!el)return false;
-    if(code==="-"){if(frames.pop()!==n)return false;stack.pop();continue;}
-    if(used.has(n))return false;used.add(n);
-    // Build in detached fragments and commit only after checking all nesting.
-    const slot=document.createComment("wff:"+n);stack.at(-1).append(slot);
-    if(code==="+"){frames.push(n);slot._wffContent=document.createDocumentFragment();stack.push(slot._wffContent);}
-  }
-  if(stack.length!==1 || used.size!==state.elements.length)return false;
-  root.append(out.slice(cursor));
-  function restore(parent) {
-    for(const child of [...parent.childNodes]) {
-      if(child.nodeType!==Node.COMMENT_NODE)continue;
-      const el=state.elements[Number(child.data.slice(4))];
-      if(child._wffContent){restore(child._wffContent);el.replaceChildren(child._wffContent);}
-      attrs(el);child.replaceWith(el);
-    }
-  }
-  restore(root);node.replaceChildren(root);state.value=out;state.rendered=node.innerHTML;structures.set(node,state);
-  return true;
-}
-function walk(node) {
-  if(node.nodeType===Node.TEXT_NODE){if(!node.parentElement?.closest(ignore))text(node);return;}
-  if(node.nodeType!==Node.ELEMENT_NODE || node.closest(ignore))return;
-  attrs(node);if(rich(node))return;
-  for(const child of [...node.childNodes])walk(child);
-}
+const walk = node => localizeCopy(node, pageCopy);
 let observer;
 const watch=()=>observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attributes});
 function updateAll(){
@@ -135,24 +66,53 @@ function mount() {
     copy.textContent = link.dataset.menuLabel;
     list.append(copy);
   }
+  const signIn = list.querySelector('a[href="/signin"]');
+  if (signIn) list.append(signIn);
   details.append(summary,list);nav.append(details);walk(details);
 }
-document.addEventListener("click",e=>{for(const item of document.querySelectorAll(".mobile-navigation[open]"))if(!item.querySelector("summary").contains(e.target))item.open=false;});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){const open=document.querySelector(".mobile-navigation[open]");if(open){open.open=false;open.querySelector("summary").focus();}}});
 document.addEventListener("wff:language",updateAll);
 mount();updateAll();
-observer=new MutationObserver(records=>{
+observer=new MutationObserver(records=>usingPageLanguage(()=>{
   observer.disconnect();
   const dirty=new Set();
   for(const r of records) {
-    if(r.type==="attributes"){if(!r.target.closest(ignore))attrs(r.target);continue;}
+    if(r.type==="attributes"){if(!r.target.closest(ignore))attrs(r.target, pageCopy);continue;}
     if(r.type==="characterData"){dirty.add(r.target.parentElement);continue;}
     if(r.target.nodeType===Node.ELEMENT_NODE && r.target.matches(group))dirty.add(r.target);
     else for(const node of r.addedNodes)dirty.add(node);
   }
   for(const node of dirty)if(node?.isConnected)walk(node);
   mount();watch();
-});
+}));
 watch();
 const linkedTerms = document.getElementById("responsibility") && readDownloadTermsLink(location.hash);
-await setLanguage(linkedTerms?.language || savedLanguage(),{remember:false}).catch(()=>{});
+const portalLanguage = document.querySelector(".portal-main") && new URL(location.href).searchParams.get("lang");
+const linkedPortal = Object.hasOwn(languages,portalLanguage) ? portalLanguage : "";
+const startupPreference = linkedTerms?.language || savedLanguage() || linkedPortal;
+await setLanguage(startupPreference,{remember:false}).catch(() => {
+  const language = startupPreference || detectLanguage(navigator.languages || [navigator.language]);
+  const [message,retry] = startupLanguageRecovery[language];
+  const site = document.querySelector("body > .site-frame:not(.account-interview-frame)");
+  if (!site) return;
+  document.documentElement.lang = language;
+  document.title = message + " | WillForFree";
+  document.dispatchEvent(new CustomEvent("wff:language-unavailable", {detail:{language,message,retry}}));
+  if (site.querySelector(".slow-home")) return;
+  const recovery = document.createElement("main");
+  recovery.className = "language-recovery";
+  recovery.lang = language;
+  recovery.dataset.verbatim = "";
+  const notice = document.createElement("p");
+  notice.setAttribute("role","status");
+  notice.textContent = message;
+  const action = document.createElement("button");
+  action.type = "button";
+  action.className = "outline-btn";
+  action.textContent = retry;
+  action.addEventListener("click", () => location.reload());
+  recovery.append(notice, action);
+  site.hidden = true;
+  const skip = document.querySelector("body > .skip");
+  if (skip) skip.hidden = true;
+  document.body.prepend(recovery);
+});

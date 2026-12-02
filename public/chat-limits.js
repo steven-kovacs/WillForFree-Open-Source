@@ -44,7 +44,7 @@ export function setupLengthHint(field,status){
     reset();
     if(!fits())return;
     const left=field.maxLength-field.value.length;
-    if(left<=30)show(left===0?"Character limit reached. You can send your answer.":sentence("{0} characters left.", left));
+    if(left<=30)show(left===0?"Character limit reached. You can send your answer.":sentence("Characters left ({0})", left));
   });
   return {fits,reset};
 }

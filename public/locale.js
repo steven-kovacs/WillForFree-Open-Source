@@ -5,6 +5,28 @@ export const languages = Object.freeze({
   et:"Eesti", cs:"Čeština", pl:"Polski", hr:"Hrvatski", sk:"Slovenčina", mt:"Malti", "zh-Hans":"简体中文"
 });
 export const preferenceKey = "wff-language";
+// These two strings are available when the requested catalog cannot be loaded.
+export const startupLanguageRecovery = Object.freeze({
+  en: ["This language could not be loaded. Please try again.", "Try again"],
+  fr: ["Impossible de charger cette langue. Veuillez réessayer.", "Réessayer"],
+  es: ["No se pudo cargar este idioma. Por favor, inténtalo de nuevo.", "Reintentar"],
+  de: ["Diese Sprache konnte nicht geladen werden. Bitte versuchen Sie es erneut.", "Erneut versuchen"],
+  it: ["Questa lingua non è stata caricata. Riprova.", "Riprova"],
+  nl: ["Deze taal kon niet worden geladen. Probeer het opnieuw.", "Opnieuw proberen"],
+  da: ["Dette sprog kunne ikke indlæses. Prøv venligst igen.", "Prøv igen"],
+  sv: ["Detta språk kunde inte laddas. Försök igen.", "Försök igen"],
+  nb: ["Dette språket kunne ikke lastes inn. Vennligst prøv igjen.", "Prøv igjen"],
+  fi: ["Tätä kieltä ei voitu ladata. Yritä uudelleen.", "Yritä uudelleen"],
+  is: ["Ekki tókst að hlaða þessu tungumáli. Vinsamlegast reyndu aftur.", "Reyna aftur"],
+  pt: ["Não foi possível carregar este idioma. Por favor, tente novamente.", "Tentar novamente"],
+  et: ["Seda keelt ei õnnestunud laadida. Palun proovi uuesti.", "Proovi uuesti"],
+  cs: ["Tento jazyk nelze načíst. Zkuste to prosím znovu.", "Zkusit znovu"],
+  pl: ["Nie udało się załadować tego języka. Spróbuj ponownie.", "Spróbuj ponownie"],
+  hr: ["Ovaj jezik nije se mogao učitati. Molimo pokušajte ponovno.", "Pokušaj ponovno"],
+  sk: ["Tento jazyk sa nedal načítať. Skúste to znova, prosím.", "Skúsiť znova"],
+  mt: ["Ma setgħetx titgħabba din il-lingwa. Jekk jogħġbok erġa’ pprova.", "Erġa’ pprova"],
+  "zh-Hans": ["无法加载此语言。请重试。", "重试"],
+});
 export function detectLanguage(preferences = []) {
   for (const input of preferences) {
     try {
@@ -18,12 +40,60 @@ export function detectLanguage(preferences = []) {
   return "en";
 }
 const catalogCache = new Map();
+const catalogControls = ["Language", "Loading…", "Try again", startupLanguageRecovery.en[0]];
+// Later releases can add messages while an existing tab still uses this bundle.
+const minimumCatalogEntries = 2725;
 let catalog = {}, locale = "en", choice = "", revision = 0, generating = 0;
-export function duringKit(action) {
-  generating++;
-  return Promise.resolve().then(action).finally(()=>generating--);
+let kitLocale = null, kitTail = Promise.resolve();
+function catalogFor(language) {
+  if (language === "en") return {};
+  if (!catalogCache.has(language)) {
+    catalogCache.set(language,fetch("/locales/" + language + ".json",{credentials:"same-origin",cache:"no-cache"})
+      .then(async response => {
+        const copy = response.ok ? await response.json() : null;
+        const [failure, retry] = startupLanguageRecovery[language];
+        if (!copy || typeof copy !== "object" || Array.isArray(copy) ||
+            Object.keys(copy).length < minimumCatalogEntries ||
+            catalogControls.some(key => !Object.hasOwn(copy,key)) ||
+            copy[startupLanguageRecovery.en[0]] !== failure || copy["Try again"] !== retry ||
+            Object.values(copy).some(value => typeof value !== "string" || !value.trim())) {
+          throw Error(startupLanguageRecovery.en[0]);
+        }
+        return copy;
+      })
+      .catch(() => {
+        catalogCache.delete(language);
+        throw Error(startupLanguageRecovery.en[0]);
+      }));
+  }
+  return catalogCache.get(language);
 }
-export const currentLanguage = () => locale;
+export function duringKit(action, language = "") {
+  // Serialize PDF builds that share formatting and catalog state. The page keeps
+  // its selected language when an account document uses its saved edition.
+  const next = kitTail.then(async () => {
+    generating++;
+    try {
+      const selected = language && Object.hasOwn(languages,language) ? language : locale;
+      const messages = selected === locale ? catalog : await catalogFor(selected);
+      kitLocale = { language:selected, catalog:messages, wording:new Map(formatting) };
+      return await action();
+    } finally {
+      kitLocale = null;
+      generating--;
+    }
+  });
+  kitTail = next.then(()=>{},()=>{});
+  return next;
+}
+export function usingPageLanguage(action) {
+  const previous = kitLocale;
+  kitLocale = null;
+  try { return action(); } finally { kitLocale = previous; }
+}
+export const pageLanguage = () => locale;
+export const currentLanguage = () => kitLocale?.language || locale;
+const currentCatalog = () => kitLocale?.catalog || catalog;
 export const languagePreference = () => choice;
 export function savedLanguage() {
   try {
@@ -41,12 +111,7 @@ export async function setLanguage(preference, {remember = true, announce = true,
   const explicit = Object.hasOwn(languages,preference) ? preference : "";
   const requested = explicit || detectLanguage(globalThis.navigator?.languages || [globalThis.navigator?.language]);
   const version = ++revision;
-  if (requested !== "en" && !catalogCache.has(requested)) {
-    catalogCache.set(requested,fetch("/locales/" + requested + ".json",{credentials:"same-origin"})
-      .then(response => { if (!response.ok) throw Error("Language download unavailable"); return response.json(); })
-      .catch(error => { catalogCache.delete(requested); throw error; }));
-  }
-  const next = requested === "en" ? {} : await catalogCache.get(requested);
+  const next = await catalogFor(requested);
   if (ready) await ready;
   if (revision !== version || signal?.aborted) return;
   if (generating)throw Error("Wait for the download to finish.");
@@ -62,63 +127,119 @@ export async function setLanguage(preference, {remember = true, announce = true,
 }
 const tidy = text => text.replace(/\s+/gu," ").trim();
 const formatting = new Map();
+const currentWording = () => kitLocale?.wording || formatting;
 const marker = Symbol("localize authored substitution");
 export const wording = value => ({[marker]:true, value});
 // The English spelling is part of saved cash confirmations. Localize only their displayed amount.
 export const wholeNumber = number => ({[marker]:true, value:number.toLocaleString("en"), number});
-const fill = (pattern, pick) => pattern.replace(/\{(\d+)\}/g,(_,i)=>String(pick(Number(i))));
+const fill = (pattern, pick) => pattern.replace(/\{(\d+)\}([.。])?/g, (_, index, period = "") => {
+  const text = String(pick(Number(index)));
+  return period && text.endsWith(period) ? text : text + period;
+});
 export function sentence(pattern,...values) {
   // Keep canonical choices and identifiers intact. Only the view resolves these messages.
   const key = fill(pattern,i=> values[i]?.[marker] ? values[i].value : values[i]);
-  if (values.length && !values.some(v=>v?.[marker] && v.value===key)) formatting.set(key,{pattern,values});
+  if (values.length && !values.some(v=>v?.[marker] && v.value===key)) currentWording().set(key,{pattern,values});
   return key;
 }
-export function sourcePattern(value) { return formatting.get(value)?.pattern ?? value; }
+export function sourcePattern(value) { return currentWording().get(value)?.pattern ?? value; }
+export function captureWording(value, depth=0) {
+  const record = currentWording().get(value);
+  if (!record || depth>=16) return null;
+  return [record.pattern,record.values.map(part => {
+    if (!part?.[marker]) return String(part);
+    return [part.value,part.number ?? captureWording(part.value,depth+1)];
+  })];
+}
+export function restoreWording([pattern,values]) {
+  return sentence(pattern,...values.map(part => {
+    if (typeof part === "string") return part;
+    const [source,format] = part;
+    return typeof format === "number" ? wholeNumber(format) : wording(format ? restoreWording(format) : source);
+  }));
+}
 export function clearWording() { formatting.clear(); }
 export function translatedList(words, separator) {
   return words.reduce((all,word,i) => i ? sentence("{0}"+separator+"{1}",wording(all),wording(word)) : word, "");
 }
-export function hasCopy(key) { return Object.hasOwn(catalog, key); }
+// Earlier planning records retain the authored keys that were current when saved.
+const earlierCopy = new Map([
+  ["Your partner’s gift", "What you leave to your partner"],
+  [
+    "If someone is helping you read the screen, that is different from someone choosing your answers. This form needs to be your own decision.",
+    "Someone can help you read the text on the screen. You must choose your own answers and make your own decisions about your will.",
+  ],
+  [
+    "Adults manage a child’s share until 18. If the child dies after you but before 18, their remaining share goes to their own estate.",
+    "Adults manage a minor beneficiary’s share until the beneficiary turns 18. If the beneficiary dies after you and before turning 18, their remaining share goes to their own estate.",
+  ],
+]);
+export const currentCopy = key => earlierCopy.get(key) ?? key;
+export function hasCopy(key) { return Object.hasOwn(currentCatalog(), currentCopy(key)); }
 const kitFiles = {
   "00-Start-here.pdf":"Start here", "01-Last-will-and-testament.pdf":"Last will and testament",
   "01-Will-for-formal-completion.pdf":"Will requiring formal completion", "01-Maine-statutory-will.pdf":"Maine statutory family will",
   "01-Official-will-form.pdf":"Official will form", "01-Simple-will-form.pdf":"Blank will form",
-  "01-Will-text-to-handwrite.pdf":"Text to copy entirely by hand", "01-My-planning-notes.pdf":"My planning notes",
+  "01-Will-text-to-handwrite.pdf":"Text to copy entirely by hand", "01-Will-text-to-copy.pdf":"Will text to copy",
+  "01-My-planning-notes.pdf":"My planning notes",
   "01-Notes-for-my-appointment.pdf":"Notes for my appointment", "02-Local-next-steps.pdf":"Your next steps",
   "02-Signing-and-next-steps.pdf":"Signing and next steps", "03-My-answers.pdf":"Your interview answers",
   "04-Personal-wishes.pdf":"Personal wishes", "05-Business-next-steps.pdf":"Your business and your personal will",
+  "WillForFree-my-answers.pdf":"Your answers so far",
   "Sponsor-offer.pdf":"An offer from our sponsor"
 };
-export function kitFileName(name) {
-  if(locale==="en" || !Object.hasOwn(kitFiles,name))return name;
-  const title=catalog[kitFiles[name]];
+const filenamePart = text => text.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu,"-").replace(/^-+|-+$/g,"");
+function localizedKitFileName(name, language, copy) {
+  if(language==="en" || !Object.hasOwn(kitFiles,name))return name;
+  const title=copy[kitFiles[name]];
   if(!title)return name;
-  const safe=title.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu,"-").replace(/^-+|-+$/g,"");
-  return (name.match(/^\d+-/)?.[0] || "")+safe+".pdf";
+  const safe=filenamePart(title);
+  return (name.match(/^(?:\d+|WillForFree)-/)?.[0] || "")+safe+".pdf";
 }
-const fileReferences = text => text.replace(/(?:\d{2}-[A-Za-z-]+|Sponsor-offer)\.pdf/g,kitFileName);
+export function kitFileName(name) {
+  return localizedKitFileName(name,currentLanguage(),currentCatalog());
+}
+export async function kitFileNamesFor(language) {
+  const copy = await catalogFor(language);
+  return name => localizedKitFileName(name,language,copy);
+}
+export function kitArchiveName(place, notesOnly) {
+  const language=currentLanguage();
+  const location=place.region ? `${place.country}-${place.region}` : place.country;
+  const type=notesOnly ? "notes" : "kit";
+  const suffix=language === "en" ? type : `${filenamePart(display(notesOnly ? "Planning notes" : "Will kit"))}-${language}`;
+  return `WillForFree-${location}-${suffix}.zip`;
+}
+const fileReferences = (text, filename) => text.replace(/(?:\d{2}-[A-Za-z-]+|Sponsor-offer)\.pdf/g,
+  name => Object.hasOwn(kitFiles,name) ? filename(name) : name);
 export function display(value, depth=0) {
-  if (typeof value !== "string" || locale === "en" || !value || depth>16) return value;
-  const record = formatting.get(value);
+  return displayWithKitFileNames(value,kitFileName,depth);
+}
+export function displayWithKitFileNames(value, filename, depth=0) {
+  const locale = currentLanguage(), catalog = currentCatalog(), patterns = currentWording();
+  if (typeof value !== "string" || !value || depth>16) return value;
+  value = currentCopy(value);
+  if (locale === "en") return filename === kitFileName ? value : fileReferences(value,filename);
+  const record = patterns.get(value);
   if (record) {
     const pattern = catalog[tidy(record.pattern)];
     const replace = i => {
       const part = record.values[i];
       if (!part?.[marker]) return part;
-      return typeof part.number === "number" ? part.number.toLocaleString(locale) : display(part.value,depth+1);
+      return typeof part.number === "number" ? part.number.toLocaleString(locale) : displayWithKitFileNames(part.value,filename,depth+1);
     };
-    return fill(fileReferences(pattern ? edgeSpaces(record.pattern,pattern) : record.pattern),replace);
+    return fill(fileReferences(pattern ? edgeSpaces(record.pattern,pattern) : record.pattern,filename),replace);
   }
-  if(Object.hasOwn(kitFiles,value))return kitFileName(value);
+  if(Object.hasOwn(kitFiles,value))return filename(value);
   const trimmed=tidy(value);
-  if(!Object.hasOwn(catalog,trimmed) && value.trim()!==value && formatting.has(value.trim()))return edgeSpaces(value,display(value.trim(),depth+1));
+  if(!Object.hasOwn(catalog,trimmed) && value.trim()!==value && patterns.has(value.trim()))return edgeSpaces(value,displayWithKitFileNames(value.trim(),filename,depth+1));
   const translated = catalog[trimmed];
-  return typeof translated === "string" ? edgeSpaces(value,fileReferences(translated)) : fileReferences(value);
+  return typeof translated === "string" ? edgeSpaces(value,fileReferences(translated,filename)) : fileReferences(value,filename);
 }
 function edgeSpaces(source, content) {
   return (source.match(/^\s+/u)?.[0] || "") + content + (source.match(/\s+$/u)?.[0] || "");
 }
-export function editionNotice(place) {
+export function editionNotice(place, locale = place?.documentLanguage || currentLanguage()) {
   if (locale === "en" || !place) return "";
   if (place.route === "fixed" || place.route === "statutory")
     return "The blank will is in English. The signing guide is in your chosen language. Use the form only if you understand the entire will.";
@@ -136,8 +257,9 @@ export function sourceChoice(input,options) {
 export function parseWholeAmount(input) {
   const digits=input.normalize("NFKC").trim();
   if(/^[1-9]\d{0,5}$/.test(digits))return digits;
-  const mark=new Intl.NumberFormat(locale,{useGrouping:true}).formatToParts(12345).find(p=>p.type==="group")?.value.normalize("NFKC");
-  if(!mark)return null;
-  const parts=digits.split(mark);
+  const separator = digits.includes(" ") ? " " : new Intl.NumberFormat(locale, {useGrouping: true})
+    .formatToParts(12345).find(part => part.type === "group")?.value.normalize("NFKC");
+  if (!separator) return null;
+  const parts = digits.split(separator);
   return parts.length===2 && /^[1-9]\d{0,2}$/.test(parts[0]) && /^\d{3}$/.test(parts[1]) ? parts.join("") : null;
 }

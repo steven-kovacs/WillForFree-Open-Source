@@ -24,7 +24,11 @@ export function setupChatAI() {
   function apply(enabled) {
     if (!enabled) permission.abort();
     else if (permission.signal.aborted) permission = new AbortController();
-    for (const toggle of toggles) toggle.setAttribute("aria-checked", String(enabled));
+    for (const toggle of toggles) {
+      if (toggle.getAttribute("aria-checked") === String(enabled)) continue;
+      toggle.setAttribute("aria-checked", String(enabled));
+      toggle.querySelector("[data-ai-state]").textContent = enabled ? "AI Enabled" : "AI Disabled";
+    }
     syncHomeURL();
   }
   function setEnabled(enabled) {

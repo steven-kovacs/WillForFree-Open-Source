@@ -4,6 +4,7 @@ const texasForms = [
   "tx-single-children", "tx-single-no-children",
 ];
 const editions = new Map();
+export const unavailableKitFile = "A file needed to create your documents could not be loaded. Please try again.";
 const maineDigest = "f136d8cb5492dfbeb50e359300bd36b026bf6a1f4bf038e99c44dc0520f7e525";
 export const maineFormPath = "/forms/me-statutory.pdf?edition=" + maineDigest;
 let maineForm;
@@ -35,22 +36,30 @@ export async function mainePreviewUrl() {
   return mainePreview;
 }
 
+const texasEdition = () => currentLanguage() === "es" ? "-es" : "";
+
+export function invalidateTexasForms(request) {
+  const suffix = texasEdition();
+  if (editions.get(suffix) === request) editions.set(suffix, null);
+}
+
 // Request the same set for everyone. Only the browser chooses a form from it.
 export function loadTexasForms() {
-  const suffix=currentLanguage()==="es" ? "-es" : "";
-  if (!editions.has(suffix)) {
-    const bundle = Promise.all(texasForms.map(async name => {
-      const response = await fetch("/forms/" + name + suffix + ".pdf", {credentials:"same-origin"});
-      if (!response.ok || !response.headers.get("content-type")?.includes("application/pdf"))
-        throw Error("A Texas court form is unavailable. Please retry.");
-      return [name, await response.arrayBuffer()];
-    })).then(entries => new Map(entries)).catch(error => {
-      editions.delete(suffix);
-      throw error;
-    });
-    editions.set(suffix,bundle);
-  }
-  return editions.get(suffix);
+  const suffix = texasEdition();
+  const cached = editions.get(suffix);
+  if (cached) return cached;
+  const cache = cached === null ? "reload" : "default";
+  const bundle = Promise.all(texasForms.map(async name => {
+    const response = await fetch("/forms/" + name + suffix + ".pdf", { credentials: "same-origin", cache });
+    if (!response.ok || !response.headers.get("content-type")?.includes("application/pdf"))
+      throw Error(unavailableKitFile);
+    return [name, await response.arrayBuffer()];
+  })).then(entries => new Map(entries)).catch(cause => {
+    editions.set(suffix, null);
+    throw Error(unavailableKitFile, { cause });
+  });
+  editions.set(suffix, bundle);
+  return bundle;
 }
 
 export async function hasPublisherForm(p) {

@@ -15,20 +15,20 @@ const starters = {
   da:"hvem|hvad|hvordan|hvor|hvorfor|hvornår|hvilke|må|kan|skal|er det|koster|får",
   sv:"vem|vad|hur|var|varför|när|vilka|vilken|får|kan|måste|ska|är det|kostar|behöver",
   nb:"hvem|hva|hvordan|hvor|hvorfor|når|hvilke|kan|må|skal|er det|koster|får|trenger",
-  fi:"kuka|ketkä|ketä|mikä|mitä|miksi|missä|mihin|miten|milloin|kuinka|paljonko|voiko|voinko|voivatko|saako|saanko|onko|täytyykö|pitääkö|tarvitaanko|tarvitsenko",
+  fi:"kuka|ketkä|ketä|mikä|mitkä|mitä|miksi|missä|mihin|miten|milloin|kuinka|paljonko|voiko|voinko|voivatko|saako|saanko|onko|täytyykö|pitääkö|tarvitaanko|tarvitsenko",
   is:"hver|hvað|hvar|hvernig|hvers vegna|hvenær|hvaða|má|mega|get|geta|getur|þarf|er hægt|er það",
   pt:"quem|o que|que|qual|quais|como|onde|quando|quanto|por que|porquê|posso|pode|podem|devo|preciso|tenho de|é possível",
   et:"kes|kelle|keda|mis|mida|millal|miks|kus|kuidas|kas|kui palju|milline",
   cs:"kdo|koho|komu|co|jak|kde|kdy|proč|který|které|kolik|mohu|můžu|může|mohou|musím|musí|smím|smí|lze|je možné",
   pl:"kto|kogo|komu|co|czym|jak|gdzie|kiedy|dlaczego|który|ile|czy|mogę|może|muszę|potrzebuję",
   hr:"tko|koga|komu|što|šta|kako|gdje|kada|zašto|koji|koliko|mogu|može|moram|trebam|je li|smijem|smije|mora li",
-  sk:"kto|koho|komu|čo|ako|kde|kedy|prečo|ktorý|koľko|môžem|môže|musia|musím|musí|smie|dá sa|je možné",
-  mt:"min|x'jiġri|x'inhu|x'inhi|x'inhuma|kif|fejn|meta|għaliex|liema|kemm|nista|jista|tista|jistgħu|għandi|irridu|għalfejn",
+  sk:"kto|koho|komu|čo|ako|kde|kedy|prečo|ktorý|ktoré|aký|aké|koľko|môžem|môže|musia|musím|musí|smie|dá sa|je možné",
+  mt:"min|x'jiġri|x'inhu|x'inhi|x'inhuma|xi jfisser|xi tfisser|xi jfissru|kif|fejn|meta|għaliex|liema|kemm|nista|jista|tista|jistgħu|għandi|irridu|għalfejn",
   "zh-Hans":"谁|谁能|怎么|怎样|如何|为什么|哪|能否|能不能|能吗|能不能|可不可以|可否|是否|需不需要|是不是|什么"
 };
 
 const roleWords = {
-  fr:"exécuteur*|exécutrice*|liquidateur*|liquidatrice*",es:"albacea*",de:"testamentsvollstreck*",it:"esecutor*",nl:"executeur*",da:"bobestyr*",sv:"testamentsexekutor*|boutredningsman*",nb:"testamentsfullbyrd*|bostyr*",fi:"toimeenpanij*|pesänselvittä*",is:"skiptastjór*|erfðaskrárframkvæmd*",pt:"testamenteir*|cabeça de casal",et:"testamenditäit*|testamendi täit*",cs:"vykonavatel*",pl:"wykonawc*",hr:"izvršitelj*",sk:"vykonávateľ*",mt:"eżekutur*|eżekutriċi|tal-eżekutur","zh-Hans":"执行人"
+  fr:"exécuteur*|exécutrice*|liquidateur*|liquidatrice*",es:"albacea*",de:"testamentsvollstreck*",it:"esecutor*|liquidator*",nl:"executeur*",da:"bobestyr*",sv:"testamentsexekutor*|boutredningsman*",nb:"testamentsfullbyrd*|bostyr*",fi:"toimeenpanij*|pesänselvittä*",is:"skiptastjór*|erfðaskrárframkvæmd*",pt:"testamenteir*|cabeça de casal",et:"testamenditäit*|testamendi täit*",cs:"vykonavatel*",pl:"wykonawc*",hr:"izvršitelj*",sk:"vykonávateľ*",mt:"eżekutur*|eżekutriċi|tal-eżekutur","zh-Hans":"执行人"
 };
 const priceForOfficial = {
   en:"notar*|court|lawyer|solicitor|filing|probate|registration",fr:"notair*|tribunal|avocat*",es:"notari*|juzgado|abogad*",de:"notar*|gericht*|anwalt*",it:"notai*|notaio|tribunale|avvocat*",nl:"notaris*|rechtbank|advocaat*",da:"notar*|retten|advokat*",sv:"notari*|domstol*|advokat*",nb:"notar*|retten|advokat*",fi:"notaar*|oikeud*|asianajaj*",is:"lögbók*|dómstól*|lögmann*",pt:"notári*|cartório*|tribunal|advogad*",et:"notar*|kohtus|kohtu*",cs:"notář*|soud*|advokát*",pl:"notariusz*|sąd*|prawnik*",hr:"bilježnik*|bilježnika|sud*|odvjetnik*",sk:"notár*|súd*|advokát*",mt:"nutar|in-nutar|qorti|il-qorti|avukat","zh-Hans":"公证|法院|律师"
@@ -57,7 +57,8 @@ export function looksLikeQuestion(value, kind) {
   if(questionMark(value))return true;
   const lang=currentLanguage(), text=fold(value);
   if(!text)return false;
-  if(lang==="zh-Hans" && /吗|么|呢$|怎么办|怎么|如何|谁|多少|可以吗|能不能|是否|什么|哪里/u.test(text))return true;
+  if(lang==="sv" && kind==="item" && /^vår(?:t|a)?(?:\s|$)/iu.test(value.trim()))return false;
+  if(lang==="zh-Hans" && /吗|么|麼|呢$|怎么办|怎么|如何|谁|多少|可以吗|能不能|是否|什么|哪里/u.test(text))return true;
   const starts=lang==="en"?dictionary("en").starts:[...dictionary(lang).starts,...dictionary("en").starts];
   if(/^(?:how much|which name|what name|how many|what next|let me ask|i have a question)\b/u.test(text))return true;
   if(/^(?:can|will|may|do|did|are|is)\s+\S+\s+/u.test(text) && questionSubjects(value,lang).size)return true;

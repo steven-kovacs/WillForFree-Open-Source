@@ -1,5 +1,5 @@
 // Full AcroForm field names of the four pinned bilingual Texas court editions.
-// Gift pairs follow printed page and row, left to right. Execution fields are intentionally absent.
+// Gift pairs follow printed page and row, left to right. Execution fields are outside the fill layout.
 export const bilingualTexas = {
   "tx-married-children": {
     "maker": "1.1 My full name is: / Mi nombre completo es:",
@@ -345,3 +345,49 @@ export const bilingualTexas = {
     ]
   }
 };
+
+const unmarriedExecutionFields = [
+  "Testator First Middle Last Suffix Jr Sr etc",
+  "First Witness First Middle Last Suffix Jr Sr etc",
+  "Second Witness First Middle Last Suffix Jr Sr etc",
+];
+const executionNameFields = {
+  "tx-married-children": [
+    "8.1 Testator (First, Middle, Last (Jr., Sr., etc.))",
+    "8.1 First Witness (First, Middle, Last, Suffix (Jr., Sr., etc.))",
+    "8.1 Second Witness (First, Middle, Last, Suffix (Jr., Sr., etc.))",
+  ],
+  "tx-married-no-children": [
+    "Testator First Middle Initial Last Suffix Jr Sr etc",
+    "7.1 First Witness First Middle Initial Last Suffix Jr Sr etc",
+    "7.1 Second Witness First Middle Initial Last Suffix Jr Sr etc",
+  ],
+  "tx-single-children": unmarriedExecutionFields,
+  "tx-single-no-children": unmarriedExecutionFields,
+};
+const executionNameLabels = [
+  "Will-maker’s full legal name / Nombre legal completo de quien otorga el testamento",
+  "First witness’s full legal name / Nombre legal completo del primer testigo",
+  "Second witness’s full legal name / Nombre legal completo del segundo testigo",
+];
+
+export function bilingualTexasFieldLabels(file) {
+  const layout = bilingualTexas[file];
+  const labels = executionNameFields[file].map((name, index) => [name, executionNameLabels[index]]);
+  if (file === "tx-married-no-children" || file === "tx-single-children") {
+    labels.push([layout.alsoKnown, "Other name the will-maker uses / Otro nombre que usa la persona que otorga el testamento"]);
+  }
+  if (file === "tx-married-no-children") {
+    labels.push([layout.executors[2], "Section 4.1, third choice for independent executor / Sección 4.1, tercera opción para albacea independiente"]);
+  }
+  for (const [index, [property, recipient]] of layout.gifts.entries()) {
+    const number = index + 1;
+    if (file === "tx-married-children" && number !== 4) {
+      labels.push([property, `Section 3.3, gift ${number} description or amount / Sección 3.3, descripción o importe del legado ${number}`]);
+    }
+    if (file !== "tx-married-no-children" || number === 9) {
+      labels.push([recipient, `Section 3.3, gift ${number} recipient’s full name / Sección 3.3, nombre completo de quien recibe el legado ${number}`]);
+    }
+  }
+  return labels;
+}

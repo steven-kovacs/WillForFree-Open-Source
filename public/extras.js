@@ -1,11 +1,24 @@
-import { currentLanguage, sentence, wholeNumber, wording } from "./locale.js";
+import { currentLanguage, sentence, translatedList, wholeNumber, wording } from "./locale.js";
 import {organizationEntries, planningReview, skipped} from "./planning.js";
 import {survivalHelp} from "./survival.js";
 // Supported gifts use the jurisdiction’s currency and distinguish an heir’s duty from an outright disposition.
 // Free text about care or family wishes is always a separate file, never a will clause.
 export const doneGifts = "I’m done";
+export const moreGiftsTitle = "Anything else?";
 export const differentTerms = "I need different terms";
 export const keepForAdvice = "Keep it for local advice";
+export const adviceForPatterns = {
+  recordedGift: "Replace or reconsider gift {0}: {1} to {2}.",
+  incompleteGift: "Reconsider gift {0}.",
+  earlierChoices: "Reconsider the previously recorded choices at {0}.",
+};
+export const giftRequestPatterns = {
+  keepsake: "Keepsake: {0}",
+  cash: "Cash gift: {0} {1}",
+  charity: "{0}. Intended charity: {1}",
+  adult: "{0}. Intended adult: {1}",
+  recipient: "{0}. Intended recipient: {1}",
+};
 export const cancelAdvice = "Keep my recorded choices";
 export const correctCash = "Change this gift";
 export const confirmCash = (currency,total) => sentence("Yes, {0} {1} in total", currency, wholeNumber(total));
@@ -13,12 +26,15 @@ export const combinedGiftHint = "Confirm only if these entries are for the same 
 export const giftEntryLimit = "You have reached the interview limit for gift entries on this form.";
 export const noExtra = "Nothing else";
 export const personal = "Add personal notes";
+export const personalNotesChoice = "Leave a message";
 export const bespoke = "I need another gift or different terms";
 export const item = "Give a particular keepsake";
 export const cash = "Give a fixed sum of money";
 export const finishNotes = "Continue to review";
 export const finishForm = "Finish other permitted gifts in the court PDF";
 export const adviceOption = "Something for local advice";
+export const adviceChoice = "Something different";
+export const separateGiftAdvice = () => sentence("This template does not make separate gifts. If you want to leave a separate gift, choose “{0}” to write it down for local advice.", wording(adviceChoice));
 const ordinary = "These are practical wishes only";
 export function supportsGifts(p) {
   return !["fixed","planning","professional","deposit"].includes(p.route) && !["CA-QC","US-LA","GB-SCT","SK"].includes(p.key);
@@ -111,7 +127,7 @@ export const itemIdentity = v => giftIdentity(v).replace(/^(?:(?:my|the|a|an) )+
 // Identify only the kind of gift in ordinary conversation. Never infer a binding amount, recipient or description.
 // An outright item gift cannot contradict its own ownership confirmation.
 export function itemOwnershipIssue(text) {
-  return /\b(?:leased|lease|leasing|financed|financing|rented|rental|lien|mortgaged|encumbered|loan|owing|owe|co[ -]?owned|joint(?:ly)?[ -]owned|shared ownership|not (?:mine|solely mine)|(?:do not|don['’]t|only partly|partially) own|own (?:together|jointly|with)|belongs to (?:my|our|another|someone)|owned by (?:my|our|someone))\b/i.test(text);
+  return /(?<![\p{L}\p{M}\p{N}_])(?:leased|lease|leasing|financed|financing|rented|rental|borrowed|on loan|lien|mortgaged|encumbered|loan|owing|owe|co[ -]?own(?:ed|s)?|joint(?:ly)?[ -]owned|shared ownership|not (?:mine|solely mine)|(?:does|do) not belong to (?:me|us)|on behalf of|for the account of|(?:has|have) lent (?:it )?to me|(?:lent|loaned) to (?:me|us)|(?:lent|loaned|lends|loans) (?:me|us)|(?:i|we) (?:have|need) to return (?:it )?to|(?:do not|don['’]t|only partly|partially) own|own (?:together|jointly|with)|(?:i|we) (?:(?:am|are) )?(?:still )?paying (?:off|for)|(?:on|in) instal{1,2}ments|(?:i|we) (?:(?:currently|still) )?(?:rent|lease|owe on)|not (?:yet |fully )?paid off|belongs to (?:my|our|another|someone)|owned by (?:my|our|someone))(?![\p{L}\p{M}\p{N}_])/iu.test(text);
 }
 export function giftIntents(v) {
   const types=[];
@@ -149,9 +165,9 @@ export function extraQuestions(p, a) {
   const ca = p.key === "US-CA";
   const choices = [noExtra, ...(supported ? [...(ca ? [] : [item]), cash] : []), personal, adviceOption];
   const guide = notesRoute ? "This kit records plans, including gifts you want to discuss locally."
-    : supported ? (ca ? "You can name people or charities for cash gifts, one gift at a time." : "You can give keepsakes or money to named adults, one gift at a time.")
-    : "This template does not make separate gifts. Choose local advice if you need one.";
-  const list = [{...choice("extra","Anything else?", sentence("Anything else you want to make room for? Think of a ring, a charity, your pet, memorial plans or family photos. {0} Personal notes stay separate from the will.", guide), choices),giftMenu:true}];
+    : supported ? (ca ? "You can name people or charities for cash gifts, one gift at a time." : "You can give keepsakes or money to adults you name, one gift at a time.")
+    : separateGiftAdvice();
+  const list = [{...choice("extra",moreGiftsTitle, sentence("Anything else you want to make room for? Think of a ring, a charity, your pet, memorial plans or family photos. {0} Personal notes stay separate from the will.", wording(guide)), choices),giftMenu:true}];
   if (!a.extra || a.extra === noExtra) return list;
   const currency=giftCurrency(p), limit=giftLimit(p);
   const totals=new Map();
@@ -168,7 +184,7 @@ export function extraQuestions(p, a) {
       if (a.noteCheck===bespoke || !supported) break;
       const id=step.kind==="notes" ? "afterPersonal" : "afterCourt";
       const prompt=n>limit ? giftEntryLimit : sentence("Anything else? Your earlier gifts are on the list.{0}", "");
-      list.push({...choice(id,"Anything else?",prompt,menu(n,notes,court)),giftMenu:true});
+      list.push({...choice(id,moreGiftsTitle,prompt,menu(n,notes,court)),giftMenu:true});
       continue;
     }
     if (!supported || n>limit) break;
@@ -186,21 +202,21 @@ export function extraQuestions(p, a) {
     opt("extraFit","Terms",fit + (p.route==="official" ? "" : " " + survivalHelp(p)) + (p.country==="GB" && ["Partner, then children","Children first"].includes(a.household) ? " Even if this recipient is your child, the recipient’s descendants will not take this separate gift if the recipient dies before you." : ""),["Yes, that fits",differentTerms]);
     if ([bespoke,differentTerms].includes(a[giftKey("extraFit",n)])) break;
     if (g.type===item) input("extraItem","Keepsake","Which item? Give a short, identifying description, for example “gold wedding ring engraved June 1984”. Each keepsake should be distinguishable from the others.","item");
-    else input("extraAmount",sentence("Cash ({0})", currency),sentence("How much in {0} for this gift? Enter a whole amount from 1 to 999,999, for example 500.", currency),"amount");
+    else input("extraAmount",sentence("Fixed sum ({0})", currency),sentence("How much in {0} for this gift? Enter a whole amount from 1 to 999,999, for example 500.", currency),"amount");
     if (ca) opt("extraWho","Recipient type","Who should receive this cash gift?",["An adult","A charity"]);
     input("extraRecipient","Recipient",ca && g.who==="A charity" ? "Enter the charity’s full registered name exactly as you verified it." : "What is the full legal name of the adult receiving this gift? A relationship like “my sister” alone is not enough.",ca && g.who==="A charity" ? "charity":"name");
     if (g.type===cash && g.recipient && g.amount) {
       const key=cashRecipientKey(g);
       const earlier=totals.get(key) || 0, total=earlier+Number(g.amount);
-      if (earlier) opt("extraTotal","Combined cash gifts",sentence("{0} already has a cash gift. Together these entries give them {1} {2}. Is that the total you intend?", g.recipient, currency, wholeNumber(total)),[confirmCash(currency,total),correctCash]);
+      if (earlier) opt("extraTotal","Combined cash gifts",sentence("You have already entered a cash gift for {0}. These entries add up to {1} {2}. Is that the total you want to leave to this recipient?", g.recipient, currency, wholeNumber(total)),[confirmCash(currency,total),correctCash]);
       totals.set(key,total);
     }
     const full=n===limit;
     const summary=g.recipient && (g.description || g.amount) ? sentence("Gift {0}: {1} → {2}. ", n, giftText(p,g), g.recipient) : "";
     let prompt=sentence("{0}Anything else?", wording(summary));
     if (full) prompt=giftEntryLimit;
-    else prompt+=" Add another gift or choose “I’m done”.";
-    opt("extraAfter","Anything else?",prompt,menu(n+1,step.notes,step.court));
+    else prompt=translatedList([prompt,sentence("Add another gift or choose “{0}”.", wording(doneGifts))]," ");
+    opt("extraAfter",moreGiftsTitle,prompt,menu(n+1,step.notes,step.court));
   }
   if (a.adviceOverride===keepForAdvice && !list.some(q=>q.id==="extraRequest")) {
     list.push(choice("adviceOverride","Earlier choices and a change for advice","Keep the earlier choices as context for a local professional? The change below is unresolved. This kit will have no will to sign.",[keepForAdvice,cancelAdvice]));

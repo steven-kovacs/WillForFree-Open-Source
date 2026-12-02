@@ -5,16 +5,19 @@ export const soleHeirBusiness = "Do you want everything your estate receives fro
 export const businessFile = "05-Business-next-steps.pdf";
 export const businessHelp = "You can make a personal will here if the form fits your plans. The people you choose for what’s left can inherit whatever your estate receives from the business. That could be tools, shares or money from a buyout. If you want a different person to inherit the business, plan that before signing.";
 export const businessWords = /\b(?:business|compan(?:y|ies)|self[- ]employed|freelanc(?:e|ing)|shareholder|buyout)\b/i;
+const blankGiftReviews = {
+  fixed: "Read the part of the form that gives away the rest of your estate. Check who would receive any business property or proceeds that pass under that clause, and who would receive them if the first beneficiary does not take the gift.",
+  statutory: "Read every gift in the form, including gifts of land or personal items and the clause for everything left over. Check who would receive anything connected to the business and who would inherit if that person died first.",
+};
 
 export function blankBusinessGuide(p) {
-  return p.route === "fixed" || p.route === "statutory";
+  return Object.hasOwn(blankGiftReviews, p.route);
 }
 
 export function businessChecklist(p) {
-  const blank = blankBusinessGuide(p);
   const before = [
-    blank
-      ? "Read every gift in the form, including gifts of land or personal items and the clause for everything left over. Check who would receive anything connected to the business and who would inherit if that person died first."
+    blankBusinessGuide(p)
+      ? blankGiftReviews[p.route]
       : p.key === "SK" ? soleHeirBusiness : "Read the part of your will that gives away the rest of your estate. Check that the people, their shares and the backup choices match what you want for whatever your estate receives from the business. Check that no other gift in the will gives away the same property.",
     "List what you own personally and what belongs to a company, a co-owner or someone else. For example, you may own shares in the company that owns your work van. Your personal will can give away only the rights that pass through your estate.",
     "Check your business agreements, company rules, licences and any loans secured on the business. Can the person or trustee you chose hold your interest? Must someone buy it when you die? If a buyout applies, your estate may receive money instead of the business interest itself.",

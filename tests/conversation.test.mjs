@@ -42,7 +42,9 @@ test("ordinary chatter cannot become a name, supported introductions keep the ex
     const turn=manageTurn(input,q,c,p);assert.ok(!["field","answer"].includes(turn.type),input);
   }
   const introductory=manageTurn("My name is Jean Sutton",q,c,p);assert.equal(readAnswer(q,introductory.value,{}).value,"Jean Sutton");
-  assert.equal(manageTurn("My sister is Morgan Rivera",{...q,giftField:"extraRecipient"},c,p).value,"Morgan Rivera");
+  const gift=fixture(on,{extra:item,extraItem:"Gold ring",extraRecipient:"Morgan Rivera"});
+  const {q:recipient,cards:recipientCards}=steps("extraRecipient",p,gift.answers);
+  assert.equal(manageTurn("My sister is Morgan Rivera",recipient,recipientCards[0],p).value,"Morgan Rivera");
   assert.equal(manageTurn("Whoopi Goldberg",q,c,p).value,"Whoopi Goldberg");
   for(const id of ["wishes","noteText1","extraRequest"]){
     const note={id,kind:"notes",values:[]};

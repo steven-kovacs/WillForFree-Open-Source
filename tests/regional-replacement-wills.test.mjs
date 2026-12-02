@@ -1,13 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {businessChecklist} from "../public/business.js";
 import {after, sections, signing} from "../public/document.js";
 import {interviewCards} from "../public/interview-copy.js";
 import {copyByHand, executionProfile, profile, regions} from "../public/markets.js";
-import {ownEstateClause} from "../public/procedures.js";
+import {fixedStates, ownEstateClause, tasmanianPower} from "../public/procedures.js";
 import {questions, readAnswer, validateState} from "../public/will.js";
 import {fixture} from "./fixtures.mjs";
 
 const home = (country, region = "") => ({country, region});
+
+test("the business checklist points to the gift provisions available on each blank form", () => {
+  for (const key of fixedStates) {
+    const p = profile(home("US", key.slice(3)));
+    const [beforeSigning] = businessChecklist(p);
+    const [giftReview] = beforeSigning.items;
+    assert.match(giftReview, /rest of your estate.*business property or proceeds.*first beneficiary/);
+    assert.doesNotMatch(giftReview, /gifts of land|personal items/);
+  }
+  const maine = {...profile(home("US", "ME")), route: "statutory"};
+  assert.match(businessChecklist(maine)[0].items[0], /gifts of land or personal items/);
+});
 
 test("every Texas family form explains late probate without promising executor authority", () => {
   const place = home("US", "TX"), p = profile(place);
@@ -53,7 +66,8 @@ test("a general gift of residue excludes appointive assets on paper and in a han
   const question = questions(p,state.answers).find(q=>q.id === "tasmanianPowerOfAppointment");
   assert.match(question.prompt, /no general power/);
   assert.equal(readAnswer(question,"No or unsure").stop, true);
-  assert.match(after(p,state.answers).join(" "), /Section 50/);
+  assert.equal(signing(p)[0], tasmanianPower);
+  assert.ok(!after(p,state.answers).includes(tasmanianPower));
   assert.ok(!questions(profile(home("AU","VIC")),{}).some(q=>q.id === question.id));
 });
 
@@ -71,10 +85,10 @@ test("California, Maine and Texas explain their individual publication’s treat
   }
 });
 
-test("an HDB beneficiary's ability to keep the flat and an Icelandic private administration have their own steps", () => {
+test("an HDB beneficiary's ability to keep the inherited share and an Icelandic private administration have their own steps", () => {
   const sg = profile(home("SG")), state = fixture(home("SG"));
   const card = interviewCards(questions(sg,state.answers).find(q=>q.id === "assetCheck"), sg,state.answers)[0];
-  assert.match(card.lines.join(" "), /eligibility rules to keep it/);
+  assert.match(card.lines.join(" "), /eligibility rules to keep the share they inherit/);
   assert.match(after(sg).join(" "), /six months of obtaining the grant of probate/);
   assert.match(after(profile(home("IS"))).join(" "), /submit the original to the District Commissioner unless/);
   assert.match(after(profile(home("DK"))).join(" "), /person relying on it must establish valid execution/);
@@ -129,8 +143,11 @@ test("each Canadian replacement identifies the benefit designation its authority
     for (const priorWill of ["Yes","I’m not sure"]) {
       const state = fixture(place, {priorWill});
       const q = questions(p, state.answers).find(q => q.id === "priorDesignation");
-      assert.match(q.prompt, ["QC","SK","YT"].includes(region) ? /life insurance/ : /retirement plan/);
-      assert.match(q.prompt, /this will makes no new/i);
+      const insurance = ["QC","SK","YT"].includes(region);
+      assert.match(q.prompt, insurance ? /life insurance/ : /retirement plan/);
+      assert.match(q.prompt, insurance
+        ? /this will does not name a new beneficiary for that life insurance policy/i
+        : /this will does not name a new beneficiary for that retirement plan/i);
       assert.ok(readAnswer(q, "No or unsure").stop);
       delete state.answers.priorDesignation;
       assert.deepEqual(validateState(state, false, true).answers, state.answers);
@@ -151,7 +168,7 @@ test("earlier joint wills and Estonian notarial wills have distinct effects on a
     assert.match(sections(p,state.answers)[0][1], /to the extent I am legally free to do so/);
     assert.match(sections(p,fixture(place).answers)[0][1], /revoke every earlier will and codicil/);
     if (country === "EE") {
-      assert.match(q.prompt, /notarial will and notice delivered to your spouse/);
+      assert.match(q.prompt, /will authenticated by a notary and notice delivered to your spouse/);
       assert.ok(questions(p,state.answers).some(q => q.id === "estonianPriorNotarial"));
       assert.match(after(p,state.answers).join(" "), /still alive.*six months expire.*earlier notarial will becomes valid again/);
     }

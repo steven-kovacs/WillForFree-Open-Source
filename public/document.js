@@ -79,8 +79,8 @@ function willClauses(p, a, currency, gifts) {
   if (hasFamilyGift(a)) {
     const english = p.country === "GB";
     const childrenIncluded = english
-      ? " and all my later-born or legally adopted children. In each branch the same rule applies at each generation. A person conceived before my death and later born alive is treated as surviving me."
-      : " and any person who subsequently becomes my legal child. In each family branch, treat a descendant conceived before my death and later born alive as surviving me. A child or descendant conceived and born alive after my death counts as surviving me only if the conditions in section 1.1 of Ontario’s Succession Law Reform Act are met.";
+      ? " and all my later-born or legally adopted children. In each branch the same rule applies at each generation. A person conceived before my death and born alive after my death is treated as surviving me."
+      : " and any person who subsequently becomes my legal child. In each family branch, treat a descendant conceived before my death and born alive after my death as surviving me. A child or descendant conceived and born alive after my death counts as surviving me only if the conditions in section 1.1 of Ontario’s Succession Law Reform Act are met.";
     clauses.push([
       "Gifts of my remaining estate",
       (a.household === "Partner, then children"
@@ -172,8 +172,9 @@ const stateWitnessDirections = {
   "US-AR": "Choose two independent witnesses who are at least 18, competent to testify and able to watch you sign. A beneficiary who witnesses your will can lose the part of their gift above what they would inherit without a will, unless two other qualified, disinterested witnesses also sign.",
   "US-TN": "Choose two independent witnesses who are competent to testify. Each must watch you and the other witness sign. A beneficiary who witnesses your will can lose the part of their gift above what they would inherit without a will, unless two other disinterested witnesses also sign.",
 };
+export const witnessedSigningOrder = "With both witnesses present together and watching, declare that this document is your will and ask them to witness your signature. Write the date and place by hand and sign in ink yourself at the end of the will. Then each witness signs and records their details while you and the other witness watch.";
 export const fixedSigning = "With both witnesses physically present together, personally declare this is your will, ask them to witness it, and date and sign the original in ink at the end. Each witness then signs with you and the other witness watching. Keep the original in a place your executor can find.";
-const restrictedUSProperty = "If you own an interest in Indian trust or restricted land, or the federal government holds funds in trust for you, check the applicable federal and Tribal inheritance rules before using this state form. The property can be in this state and still follow different rules about who may receive it.";
+const restrictedUSProperty = "If you own an interest in Indian trust or restricted land, or the federal government holds funds in trust for you, check the applicable federal and Tribal inheritance rules before using this form. The property can be in this state and still follow different rules about who may receive it.";
 export function signing(p) {
   if (p.route === "deposit") return [...procedures[p.country]];
   if (p.route === "statutory" && p.key === "US-ME") return [
@@ -181,17 +182,19 @@ export function signing(p) {
     restrictedUSProperty,
     publisherPowerGuides[p.key],
     "Fill the blanks in your own handwriting or with a typewriter. Do not add, remove or change the printed words. Mark through unused sections as the form directs. You may use the sections for a spouse, children, distributions and a guardian or conservator where appropriate. Each person needs a separate will.",
-    maineProperty, maineSpouseAmount, maineRemainder, maineSpouseRights,
+    maineProperty, maineSpouseAmount, maineRemainder,
+    "Before completing A or B on the printed form, read section 2.4. If one of your children has died, check how the form divides the shares among the surviving children and the deceased child’s descendants.",
+    maineSpouseRights,
     "Initial only one box. For choice A in section 2.4, initial A and sign after its clause. For choice C, initial C and sign after each distribution you make. Also sign wherever else the form requires your signature. Your final signature does not give effect to an unsigned provision. Check the names and your choices before signing with the witnesses.",
     maineSignatures,
     maineWitnesses,
     survivalHelp(p),
   ];
   if (p.route === "fixed") return [
-    "This is a fixed blank form. Read it and decide for yourself whether it expresses your wishes. It leaves the entire residue to one named adult, then to a different backup adult. It contains no separate gifts, trust for minors or guardian nomination. If it does not express your intentions, choose a different form or make other arrangements.",
-    "For a first will, a capable adult acting voluntarily for a domestic estate. Family or support claims, an existing will, a guardianship order, someone helping you sign, or property in another jurisdiction require a different assessment. Check state rules on who may inherit or serve as executor. Keep passwords, account numbers and access codes out of the form.",
+    "This is a fixed blank form. Read it and decide for yourself whether it expresses your wishes. It leaves the entire residue to one named adult. A different named adult is the backup if the first adult cannot take it under the form. It contains no separate gifts, trust for minors or guardian nomination. If it does not express your intentions, choose a different form or make other arrangements.",
+    "This form is for an adult with the capacity to make a will who is making their first will voluntarily and whose estate is entirely within this state. Family or support claims, an existing will, a guardianship order, someone helping you sign, or property in another jurisdiction require a different assessment. Check state rules on who may inherit or serve as executor. Keep passwords, account numbers and access codes out of the form.",
     restrictedUSProperty,
-    "Before the ceremony, personally complete every name and home field in ink. Name identifiable adults. The choice of executor and beneficiary is yours. Check everything. Do not sign a form with empty dispositive fields, or ask someone to select gifts for you.",
+    "Before the ceremony, personally complete page 1 in ink. Enter your full legal name, your town or city and state of permanent residence, and the full legal names of the adults you choose as executor, first beneficiary and backup beneficiary. Leave the witness fields on page 2 for the ceremony. Check your entries. Do not sign with a gift field blank or ask someone else to choose your gifts.",
     survivalHelp(p),
     ordinaryWitnesses,
     fixedSigning,
@@ -219,18 +222,18 @@ export function signing(p) {
     const instructions =
       p.route === "handwriting"
         ? [
-            "Read the wording first. Personally write out the whole will on blank paper, including your name, declarations, gifts, appointments and all the provisions. Only your own handwriting belongs in the will. Do not sign the printed reference.",
+            "Read the wording first. Personally write out the whole will on blank paper, including your name, declarations, gifts, appointments and all the provisions. Only your own handwriting belongs in the will. Do not sign the printed reference. Do not fill in the printed reference.",
             "Add the date and place to help identify the will. Personally sign in ink at the end, below all the dispositions. Ontario’s holograph procedure does not require any witnesses. Keep the original handwritten sheets together.",
-            "For probate, someone familiar with your handwriting may be asked to identify your writing and signature in Form 74F. Tell your estate trustee where you keep the handwritten original.",
+            "For probate, someone familiar with your handwriting may be asked to use Form 74F to confirm that the handwriting and signature on the will are yours. Tell your estate trustee where you keep the handwritten original.",
           ]
         : [
             "Print one complete copy and read every page. Check all names, gifts and appointments. Resolve anything you do not understand before signing.",
             "Choose two independent adults who can observe the signing. Use people who receive nothing under the will and whose spouses receive nothing. Ask both to be in the same room with you at the same time.",
-            "With both witnesses watching, say this is your will and personally sign in ink at the end. For this ceremony, all three of you stay together until both witnesses have signed the same original, in your presence and in each other’s sight. Record the date, place and witness details. Keep every page of the signed original together.",
+            "With both witnesses watching, say this is your will and personally sign in ink at the end. For this ceremony, all three of you stay together until both witnesses have signed the same original, in your presence and in each other’s sight. Record the date, place and witness details. Keep all pages of the signed original together.",
             "A witness can give an affidavit of execution using Ontario Form 74D. It can help your estate trustee prove the will for probate. It is separate from signing the will.",
           ];
     instructions.push(
-      "A child-care appointment needs the appointee’s consent. It can take effect if you were the sole holder of decision-making responsibility immediately before it takes effect, or the holders die together or in uncertain order. Where multiple holders then made appointments, only appointees they chose in common take office. Another surviving holder keeps their rights. The appointment ends after 90 days unless the appointee applies to court within that period, when it continues until the court disposes of the application. Managing an inheritance is a separate role.",
+      "The person you appoint to make decisions for your child must consent. The appointment can take effect only if you alone had decision-making responsibility for the child on the day before it takes effect, or if you and the other holders die at the same time or it is uncertain who survived. In the latter case, if more than one holder made appointments, only people named by every appointor take office. A surviving holder keeps their rights. The appointment ends 90 days after it takes effect unless the appointee applies to court for decision-making responsibility within those 90 days. In that case it continues until the court disposes of the application. Managing what your child inherits is a separate role.",
     );
     return instructions;
   }
@@ -243,6 +246,7 @@ export function signing(p) {
             courtVenue[p.key],
             survivalHelp(p),
             texasInformalMarriage,
+            "Texas law generally requires witnesses to be at least 14 for an attested will. The court form’s notary checklist asks whether each witness is older than 14. Choose witnesses who are at least 15 for this ceremony.",
             "Follow the Texas court form’s directions on crossing out unused boxes. For this form’s signing ceremony, bring two eligible witnesses and a notary together in the same room. Give the notary the instructions on the last page. Nobody should sign early or leave until everyone has signed.",
           ]
         : [
@@ -251,18 +255,24 @@ export function signing(p) {
             "For choices requiring a signature in a box, make your choice exactly as the California form instructs. Do not change its printed words. Read the Notice to Witnesses.",
             "With both adult witnesses present, first read aloud the sentence on the California form declaring this is your will and asking them to witness. Sign in front of both. Each witness reads the declaration and signs while you and the other witness are present.",
           ]),
-      "Print the official form and follow its own instructions for everyone who must attend. Leave all signature and witness fields for the signing itself. Only the official will form is to be signed.",
+      "Print the official form. Check who the form requires to attend the signing, and make sure everyone it requires is present. Leave all signature and witness fields for the signing itself. Only the official will form is to be signed.",
     ];
   if (["GB-ENG","GB-WLS"].includes(p.key)) return [
     "Read the complete printed original. Choose two independent witnesses over 18 who can see you sign. If a beneficiary or their spouse or civil partner witnesses the will, the beneficiary could lose their gift. Choose someone else. Someone named as executor can be a witness if they meet the other requirements.",
-    "With both witnesses physically present together and able to see you, declare that this is your will, and personally sign it in ink intending to give it effect. Each witness signs that same original where you can see them. For this ceremony all three stay together until both have signed.",
+    "With both witnesses physically present together and able to see you, declare that this is your will, and personally sign it in ink intending to give it effect. Each witness signs that same original in your presence so you can see them sign. For this ceremony all three stay together until both have signed.",
     "Write the day, month and year of signing. Dating is essential if you appoint a guardian. Record each witness’s full name and address. Keep the original safe and tell your executor where to find it.",
   ];
+  if (p.route === "handwriting" && p.key === "CA-NU")
+    return [
+      p.handRule,
+      "Personally write the whole will on blank paper, including your full name, the declaration and every disposition. Do not print, trace or paste in text. Do not let anyone else write any part of the will. Do not fill in the printed reference.",
+      "Write the place, day, month (in words) and four-digit year on the original. Sign your usual full signature at the end and keep the original.",
+    ];
   if (p.route === "handwriting")
     return [
       sentence("This kit uses the handwritten will procedure for {0}. The printed reference is not the will to sign. Read it all in a language you understand.", wording(p.name)),
-      "On blank paper personally write the entire will, including your full name, the declaration and every disposition. Do not print, trace, paste in text, have another person write any part, or fill out the printed reference.",
-      "In your own handwriting add the place, day, month (in words) and four-digit year. Sign your usual full signature personally at the end. Keep this handwritten original. Review the local authority linked below before making any amendments.",
+      "On blank paper personally write the entire will, including your full name, the declaration and every disposition. Do not print, trace, or paste in any text. Do not let anyone else write any part of the will. Do not fill in the printed reference.",
+      "In your own handwriting add the place, day, month (in words) and four-digit year. Sign your usual full signature personally at the end. Keep this handwritten original. Before making any changes, read the official source listed in 00-Start-here.pdf.",
       ...(p.key === "US-LA" ? [
         "Louisiana: your personally handwritten, dated and signed original is the testament. No signing witnesses or notary are needed for this method; probate ordinarily requires two credible witnesses to prove your handwriting and signature. Tell someone who knows your handwriting where the original is kept.",
         "The executor you name must qualify with the Louisiana court. In an ordinary administration, selling succession property requires court authorization. This will does not request independent administration.",
@@ -283,9 +293,10 @@ export function signing(p) {
       scottishWitnessIdentity,
     ];
   const steps = [
+    ...(p.key === "AU-TAS" ? [tasmanianPower] : []),
     "Print one complete copy, check every page and every name, and arrange an in-person signing. Use the same physical document throughout.",
     stateWitnessDirections[p.key] || ordinaryWitnesses,
-    "While both witnesses are together and watching, identify this document as your will, ask them to witness it, enter the date and place, and personally sign in ink at the end. Both witnesses then sign and record their details while you and the other witness watch.",
+    witnessedSigningOrder,
   ];
   if (p.key === "CA-QC")
     steps.push(
@@ -298,11 +309,11 @@ export function signing(p) {
     );
   if (p.key === "US-NY")
     steps.push(
-      "New York: declare the document to be your will and ask both witnesses to sign. Each witness should give their residential address. Complete all signatures in the same sitting.",
+      "In New York, declare that this document is your will and ask both witnesses to sign. Each witness should give their residential address. For this kit, you and both witnesses sign at the same meeting.",
     );
   if (p.key === "AU-VIC")
     steps.push(
-      "Victoria Legal Aid recommends that the maker and witnesses sign at the bottom of each page in the physical ceremony.",
+      "When you sign this kit’s will in person, you and both witnesses should sign at the bottom of every page.",
     );
   if (p.country === "EE")
     steps.push(
@@ -320,13 +331,13 @@ export function signing(p) {
     p.country === "DK"
   )
     steps.push(
-      "All participants should know this is a will. The witnesses should enter their full details, occupation, residence, and the date and place of signing and should confirm their observations on the instrument.",
+      "Everyone taking part should know this is a will. Ask each witness to fill in the witness fields on the will with their full name, residential address, occupation, and the date and place of signing. In their statement on the will, they should also confirm what they observed during the signing ceremony.",
     );
   if (p.country === "FI" || p.country === "SE" || p.country === "NO" || p.country === "DK") steps.push("Use independent witnesses with no family, financial, management, guardianship or representative connection to a recipient, and no interest in a gift. Neither witness should be someone whose spouse, cohabitant or close relative receives a gift.");
   if (p.country === "IS" || p.country === "NO") steps.push("Choose witnesses who do not work for anyone with a financial interest in this will, including a beneficiary or an organization receiving a gift.");
-  if (p.country === "DK") steps.push("Summon both witnesses specifically to witness your will; both should sign immediately in the same sitting. They should record the exact time and place and their relationship, if any, to the maker.");
-  if (p.key === "US-NY") steps.push("Both witnesses must attest within a single 30-day period; use one sitting. Record residential addresses on the original.");
-  if (p.key === "US-OR") steps.push("Oregon: complete both witness signatures during your lifetime. This kit uses a physical original and the same sitting.");
+  if (p.country === "DK") steps.push("Ask both witnesses specifically to witness your will. Both must sign the will immediately after you sign or acknowledge it, during the same sitting. They should record the exact time and place and their relationship, if any, to you.");
+  if (p.key === "US-NY") steps.push("At least two witnesses must attest your signature within one 30-day period. Use one sitting for this kit. Have each witness sign at the end of the original and record their residential address.");
+  if (p.key === "US-OR") steps.push("Oregon requires both witnesses to sign while you are alive. For this kit, all three of you sign the same paper original at one meeting.");
   if (p.key === "US-OK") steps.push("If you are subject to a guardianship or conservatorship, including a limited one, Oklahoma requires you to sign and acknowledge the will before a district judge. The judge must attest to its execution. Contact the district court for that procedure.");
   if (p.key === "CA-NB") steps.push("For this kit choose two independent, mentally capable witnesses aged 21 or older. For signing in New Brunswick on or after December 1, 2026, the legal minimum age for witnesses is 19. A gift to a witness, their spouse or their common-law partner can fail under the new rules.");
   if (p.country === "SG")
@@ -337,7 +348,7 @@ export function signing(p) {
 }
 export function originalCustody(p) {
   if(p.route==="deposit")return depositCustody[p.country];
-  return "Keep the signed original together in a safe, accessible place. Tell your executor or a trusted person where it is. Keep the instructions and personal notes separately.";
+  return "Keep all pages of the signed original together in a safe, accessible place. Tell the person named to settle your estate or someone you trust where it is. Keep the instructions and personal notes separately.";
 }
 // Marriage can revoke the selected domestic will in these editions. Exceptions
 // and the effect of formalizing a partnership differ between jurisdictions.
@@ -350,15 +361,15 @@ const custodyDirections = {
   AT:"After learning of your death, anyone holding your will must send it without delay to the notary acting for the probate court (Gerichtskommissär), even if they think it was revoked or is invalid.",
   CH:"After death, anyone who holds or finds the will must deliver it without delay to the competent cantonal succession authority, even if they think it is invalid.",
   DE:"If the will is not in official custody, its holder must deliver it to the probate court (Nachlassgericht) without delay after learning of the death.",
-  EE:"If you entrust the domestic will to someone, tell them to submit it promptly to a notary on learning of your death. The same duty applies to anyone else who holds it.",
+  EE:"If you entrust this privately made will to someone, tell them to submit it promptly to a notary when they learn of your death. Anyone else who holds it has the same duty.",
   HR:"After death, anyone holding a document that could be the will must deliver it without delay to the nearest municipal court. Someone who knows you made a will and where it is must tell a municipal court.",
   PL:"After learning of your death, whoever holds the will must submit it to the succession court unless they have deposited it with a notary.",
   LU:"After death, whoever finds the handwritten will must present it to the president of the district court for the deceased’s last domicile. The court records its opening and orders deposit with a designated notary.",
   "CA-QC":"After death, search the will registers of both the Barreau du Québec and the Chambre des notaires du Québec, even if you have the original. Obtain both search certificates.",
   IS:"If heirs rely on this will to apply for private administration, they must submit the original to the District Commissioner unless that office already holds it. The Commissioner can require the applicants to show the will to people who could inherit under intestacy before deciding the application.",
-  FI:"After death, a beneficiary must serve the statutory heirs with a certified copy in a verifiable way. If there are no statutory heirs, serve the Finnish State Treasury.",
-  SE:"After death, give each statutory heir a certified copy unless they have approved the will. If the Swedish Inheritance Fund is the statutory heir, serve Kammarkollegiet.",
-  NO:"At least one beneficiary must notify the district court of their claim in writing within six months of learning both of the death and of the will’s contents. Section 65 provides exceptions if the court or a person who would otherwise inherit that share learns of the will in time.",
+  FI:"After death, a beneficiary must give the statutory heirs provable notice of the will and deliver a certified copy. If there are no statutory heirs, serve the will on the Finnish State Treasury (Valtiokonttori) after the estate inventory, using copies as specified in its submission instructions.",
+  SE:"After death, serve each statutory heir with a certified copy of the will unless that heir has approved the will. If the Swedish Inheritance Fund is the statutory heir, serve the will on Kammarkollegiet. It accepts the original or a copy certified by two people who saw the original after the death.",
+  NO:"At least one beneficiary must notify the district court of their inheritance claim in writing within six months of learning both of the death and of the will’s contents. Under section 65, written notice is unnecessary if the court or someone who would otherwise inherit the affected share learns of the will another way before the deadline has passed for all beneficiaries named in the will.",
   "US-AL":deliverOnRequest,
   "US-GA":"After your death, whoever holds the original will must promptly file it with the probate court responsible for your estate, even if no one plans to start probate proceedings.",
   "US-HI":deliverOnRequest,
@@ -369,7 +380,7 @@ const custodyDirections = {
   "US-ND":deliverOnRequest,
   "US-OK":"Within 30 days of learning of your death, whoever holds the original will must deliver it to the district court responsible for your estate or to the executor named in the will.",
   "US-TN":"Anyone who holds or finds your will must send or deliver the original to your named personal representative as soon as they learn of your death and send a photocopy to the clerk of the court that handles probate in the county where you lived. Send the original to that clerk instead if the representative or their address is unknown, no representative is named, the representative has died, is ineligible or declines to serve, or there appears to be no estate to administer.",
-  "US-CA":"Unless a probate petition was filed earlier, within 30 days of learning of the death the holder must deliver the original to the proper county superior court clerk and a copy to the named executor if locatable, otherwise to a locatable named beneficiary.",
+  "US-CA":"Unless a probate petition was already filed, the holder must deliver the original will to the clerk of the superior court for the county where the estate can be administered. The holder must do this within 30 days of learning of the death. Within the same period, they deliver a copy to the named executor if they know where to find that person. Otherwise, they deliver a copy to one named beneficiary whose whereabouts they know.",
   "US-CO":"The holder must lodge the original with the probate court in the Colorado county where the maker lived or was domiciled within ten days after death, or as soon afterwards as the holder learns of the death.",
   "US-FL":"Within ten days of learning of the death, the holder must lodge the original with the proper court clerk. Give the clerk the maker’s date of death or the last four digits of their Social Security number.",
   "US-IL":"In Illinois, the person holding the will must file it with the clerk of the circuit court in the proper county immediately after the maker’s death.",
@@ -400,20 +411,20 @@ export function after(p, a = {}) {
     ...[usWillGuidance[p.key]?.familyChange, usWillGuidance[p.key]?.afterDeath].filter(Boolean),
     ...(p.country === "US" && offersSurvival(p) ? ["If a named beneficiary dies too soon, their children and other descendants do not replace them for that gift. A descendant may still inherit through a gift made in their own name or under intestacy law."] : []),
     ...(p.country === "US" && refusalToBackup.has(p.key) ? ["If your first beneficiary validly refuses part or all of the residue, your backup takes the refused share if they meet the 30-day condition. Any share the backup also refuses or fails to qualify for passes under intestacy law. If your will makes a separate gift to a person, only the part they validly refuse goes into the residue."] : []),
-    ...(p.key === "NZ" ? ["Reconsider this will if a parent or partner may be entitled to family provision or if someone was promised an inheritance in return for services."] : []),
+    ...(p.key === "NZ" ? ["Review this will if a parent or partner may be able to claim support from your estate or if you promised someone a testamentary gift in return for services."] : []),
     ...(p.route === "official"
       ? [
-          "Keep a copy of the court PDF you complete. A new visit creates a fresh form, so keep any entries you make after downloading.",
+          "Save a copy of the court PDF you fill in. Use your PDF reader to save any changes you make to the downloaded file.",
         ]
       : []),
-    ...(limitsAppointiveProperty(p) ? [p.key === "AU-TAS" ? tasmanianPower : appointmentPowerGuide] : []),
+    ...(limitsAppointiveProperty(p) && p.key !== "AU-TAS" ? [appointmentPowerGuide] : []),
     ...(p.key === "SG" ? [singaporeFlat] : []),
     ...(p.key === "DK" ? ["The central wills register does not receive a copy of this privately witnessed will. Tell someone where to find the original for the probate court. If the will is challenged, the person relying on it must establish valid execution. The signed witness statement is evidence of the section 64(1) ceremony unless there is a special reason to doubt it."] : []),
     originalCustody(p),
     ...[estatePropertyGuide(p), uncertainDeaths[p.key]].filter(Boolean),
-    ...(p.key === "CA-ON" && hasFamilyGift(a) ? ["A descendant conceived before you die and later born alive can take their family share. For a child conceived after your death, section 1.1 requires your surviving spouse’s written notice to the Estate Registrar for Ontario within six months, a live birth by the third anniversary of death unless the Superior Court extends the time, and a court declaration of parentage under section 12 of the Children’s Law Reform Act. Tell your estate trustee promptly if this may apply before distributing the estate."] : []),
+    ...(p.key === "CA-ON" && hasFamilyGift(a) ? ["A descendant conceived before you die and born alive after your death can take their family share. For a child conceived after your death, section 1.1 requires your surviving spouse’s written notice to the Estate Registrar for Ontario within six months, a live birth by the third anniversary of death unless the Superior Court extends the time, and a court declaration of parentage under section 12 of the Children’s Law Reform Act. Tell your estate trustee promptly if this may apply before distributing the estate."] : []),
     ...(p.key === "CZ" && giftList(a).length ? ["If the estate shrinks, the heir can ask to reduce the separate gifts proportionately to preserve one quarter of the value of their inheritance free of legacies. Under section 1633, if no heir takes under the will or by statutory succession, legatees can themselves become heirs in proportion to the value of their legacies."] : []),
-    ...(p.key === "CA-QC" || p.key === "PL" ? ["The first heir takes or renounces the entire inheritance offered to them as residuary heir under this will. Renunciation passes it to the surviving backup. A separate entitlement that local law allows the beneficiary to accept independently has its own rules."] : []),
+    ...(p.key === "CA-QC" || p.key === "PL" ? ["The first heir takes or renounces the entire inheritance offered to them as residuary heir under this will. If the first heir renounces it, it passes to your named backup provided your backup outlived you. A separate entitlement that local law allows the beneficiary to accept independently has its own rules."] : []),
     ...(notice ? [notice] : []),
     ...(territorialChildShare[p.key] ? [territorialChildShare[p.key]] : []),
     ...(p.key === "CA-NB" ? ["If you made your will and then married before December 1, 2026, your estate can pass under intestacy law. Former sections 15.1 and 16 provide exceptions and a court remedy. Marriage on or after that date alone leaves your will in place. Under section 15.02, divorce, annulment, qualifying separation or the end of a common-law relationship can cancel gifts and appointments for that person."] : []),
@@ -421,8 +432,8 @@ export function after(p, a = {}) {
     ...(englandWales(p) ? [disclaimerGiftGuide,"This will has no minimum survival period. If the order of two deaths cannot be established, the younger person is generally presumed to have survived the older for property purposes, subject to a court order. If a beneficiary takes a gift and dies shortly afterwards, it passes through their estate. Intestacy has its own rules."] : []),
     ...(p.country === "AU" || marriageReview.has(p.key) ? ["If you plan to marry or formalize a partnership, review this will before the ceremony. Marriage can revoke it under local law."] : []),
     ...(["GB-ENG","GB-WLS"].includes(p.key) ? ["Revisit your will before marrying or forming a civil partnership. Those events normally revoke an existing will in England and Wales, with limited exceptions."] : []),
-    ...(["GB-ENG","GB-WLS"].includes(p.key) ? ["If you appointed a guardian, the appointment normally takes effect only when no parent with parental responsibility survives under the circumstances covered here. A trustee manages the inheritance separately."] : []),
-    ...(p.key === "CA-ON" ? ["A married surviving spouse can have an equalization election. A common-law partner can take an express gift but does not inherit automatically on Ontario intestacy. A dependant may have a support claim."] : []),
+    ...(["GB-ENG","GB-WLS"].includes(p.key) ? ["If you appointed a guardian, the appointment normally takes effect only when no parent with parental responsibility survives under the circumstances covered here. A trustee separately manages the property the child inherits."] : []),
+    ...(p.key === "CA-ON" ? ["A surviving married spouse may have the right to choose equalization of the spouses’ net family property. An unmarried common-law partner can receive a gift expressly left to them in your will, but does not inherit automatically if you die without a will in Ontario. For a support claim under Ontario’s Succession Law Reform Act, a spouse, parent, child or sibling as defined in section 57 qualifies as a dependant if, immediately before your death, you were supporting that person or had a legal duty to support them. If you do not make adequate provision for that person’s support, they may apply for support from your estate under section 58."] : []),
     ...(p.key === "EE" ? ["If you are still alive, this domestic will expires six months after it is made. Record the date. Make a new will in time with the required formalities, or arrange a notarial will. Keeping this download does not extend that period."] : []),
     ...(p.key === "BE" ? ["Belgium: after your death, the person holding your handwritten will must present the original to a notary before its provisions are carried out. Tell a trusted person where the original is kept."] : []),
     ...(p.key === "CA-QC"
@@ -433,10 +444,10 @@ export function after(p, a = {}) {
     "Check beneficiary nominations and jointly owned assets with the relevant institution. Keep account credentials outside the will.",
     ...(p.key === "US-AK" ? ["Check the title to any Alaska vehicle or boat. If it names a transfer-on-death beneficiary, signing this will does not change that designation. To change the beneficiary on the title, apply to the Alaska Division of Motor Vehicles."] : []),
     ...(p.key === "US-AK" ? ["For inalienable Alaska Native corporation stock, the issuing corporation or its agent determines who receives the shares outside probate. An effective stock certificate designation or separate stock will can govern despite this will’s general revocation and residue clauses. Without an effective stock designation, the shares pass by will or intestacy. Contact the issuing corporation to check or change your stock disposition."] : []),
-    ...(p.key === "US-HI" ? ["A surviving registered reciprocal beneficiary, including a relative, may elect a statutory share of your estate. Revisit the will if you enter or end a registered reciprocal beneficiary relationship.", "A will does not designate a successor to a Hawaiian Home Lands homestead lease. File your choice of an eligible successor with the Department of Hawaiian Home Lands and obtain its approval before your death. If there is no effective designation, the Department applies the succession rules in section 209 of the Hawaiian Homes Commission Act."] : []),
+    ...(p.key === "US-HI" ? ["A surviving registered reciprocal beneficiary, including a relative, may elect a statutory share of your estate. Revisit the will if you enter or end a registered reciprocal beneficiary relationship.", "A will does not designate a successor to a Hawaiian Home Lands homestead lease. This includes residential, agricultural and pastoral leases. File your choice of an eligible successor with the Department of Hawaiian Home Lands and obtain its approval before your death. If there is no effective designation, the Department applies the succession rules in section 209 of the Hawaiian Homes Commission Act."] : []),
     "After a move, marriage, separation, birth, adoption, death or change of beneficiary, reconsider the whole plan under the law that then applies. Do not hand-edit a signed will. Completing this chat again produces a new unsigned document.",
     ...(usWillGuidance[p.key]?.replacement ? [usWillGuidance[p.key].replacement] : []),
-    ...(p.route === "handwriting"
+    ...(p.route === "handwriting" && p.key !== "CA-NU"
       ? [
           "Keep the handwritten original. A downloaded copy is the text you used, not a substitute for the original.",
         ]

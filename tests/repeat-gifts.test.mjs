@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fixture} from "./fixtures.mjs";
 import {profile} from "../public/markets.js";
-import {validateState, readAnswer, questions} from "../public/will.js";
+import {validateState, readAnswer, questions, planningEntries, preserveAsNotes, savedAnswerText} from "../public/will.js";
 import {sections} from "../public/document.js";
-import {cash,item,noExtra,doneGifts,finishNotes,finishForm,adviceOption,personal,confirmCash,giftList,instrumentGifts,giftEntryLimit,giftKey,giftLimit,needsAdvice,notesEntries,giftIntents,keepForAdvice} from "../public/extras.js";
+import {cash,item,noExtra,doneGifts,finishNotes,finishForm,adviceOption,personal,confirmCash,giftList,instrumentGifts,giftEntryLimit,giftKey,giftLimit,needsAdvice,notesEntries,giftIntents,keepForAdvice,adviceForPatterns,giftRequestPatterns} from "../public/extras.js";
 const on={country:"CA",region:"ON"},cal={country:"US",region:"CA"},tx={country:"US",region:"TX"};
 const ring={extra:item,extraItem:"gold wedding ring",extraRecipient:"Sara Reed",extraAfter:cash,extraAmount2:"1500",extraRecipient2:"Ben Reed"};
 function many(count,kind=cash){
@@ -122,6 +122,19 @@ test("an unresolved proposed correction to the first gift preserves the later ca
  assert.deepEqual(validateState(s,true),s);assert.equal(giftList(s.answers).length,2);
  assert.equal(notesEntries(s.answers).length,1);assert.ok(needsAdvice(s.answers));
  assert.ok(!sections(profile(on),s.answers).some(c=>c[0].startsWith("Separate gift")));
+ const savedFormat=[adviceForPatterns.recordedGift,["1","gold wedding ring","Sara Reed"]];
+ const requestFormat=[giftRequestPatterns.recipient,[["Keepsake: gold wedding ring",
+  [giftRequestPatterns.keepsake,["gold wedding ring"]]],"王小明"]];
+ const generated={...s,adviceForFormat:savedFormat,extraRequestFormat:requestFormat};
+ const checked=validateState(generated,true);
+ assert.deepEqual(checked.adviceForFormat,savedFormat);
+ assert.deepEqual(checked.extraRequestFormat,requestFormat);
+ const composed=savedAnswerText(checked,"extraRequest");
+ assert.equal(composed,"Keepsake: gold wedding ring. Intended recipient: 王小明");
+ const retained=validateState(preserveAsNotes(profile(on),checked));
+ assert.ok(planningEntries(on,retained.record).some(([label,value])=>label==="For local advice" && value===composed));
+ assert.equal(validateState({...s,extraRequestFormat:[giftRequestPatterns.recipient,["unrecognized","王小明"]]},true).extraRequestFormat,undefined);
+ assert.deepEqual(validateState({...s,adviceForFormat:["Old wording {0}",["one"]]},true),s);
  const unhealthy=structuredClone(s);delete unhealthy.answers.adviceFor;assert.throws(()=>validateState(unhealthy,true));
 });
 

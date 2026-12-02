@@ -91,8 +91,8 @@ export const usExecutionSources = {
     "https://malegislature.gov/Laws/GeneralLaws/PartII/TitleII/Chapter190B/ArticleII/Section2-502",
 };
 
-const premaritalShare = "Review the will before marrying. If you marry after signing, your surviving spouse may have a right to a share based on what they would inherit without a will. Certain gifts to children from before the marriage or their descendants affect the calculation. A will made in contemplation of the marriage, express terms about later marriage, or an intended substitute transfer outside the will can change the result. The amount left for the other beneficiaries can fall.";
-const intentionalOmission = "Review the will before marrying. If you marry after signing and this will omits your surviving spouse, the spouse generally receives the share they would inherit without a will. An intentional omission apparent from the will or an intended substitute transfer outside the will can change that result. Your other gifts can be reduced.";
+const premaritalShare = "Review the will before marrying. If you marry after signing, your surviving spouse may have a right to a share based on what they would inherit without a will. Certain gifts to children from before the marriage or their descendants affect the calculation. A will made in contemplation of that marriage or express terms about later marriage can change the result. The result can also change if you transferred property to your spouse outside the will intending the transfer to replace a provision for them in the will. The amount left for the other beneficiaries can fall.";
+const intentionalOmission = "Review the will before marrying. If you marry after signing and this will leaves your surviving spouse nothing, the spouse generally receives the share they would inherit without a will. The result can change if the will shows you meant to leave your spouse out. The result can also change if you transferred property to your spouse outside the will intending the transfer to replace a provision for them in the will. Your other gifts can be reduced.";
 
 export const usWillGuidance = {
   "US-AK": {
@@ -121,24 +121,24 @@ export const usWillGuidance = {
     sources: ["https://www.cga.ct.gov/current/pub/chap_802a.htm#sec_45a-257a"],
   },
   "US-DC": {
-    familyChange: "Review this will before marrying or having a child. D.C. recognizes revocation by operation of law. Its courts have treated an unmarried, childless maker’s earlier will as revoked after marriage and the birth of a child of that marriage for whom the will made no provision. This will makes no gift to a future child. A surviving spouse or domestic partner who receives nothing under a will can also have a legal share without filing a renunciation.",
+    familyChange: "Review this will before marrying or having a child. D.C. recognizes revocation by operation of law. Its courts have treated an unmarried, childless maker’s earlier will as revoked after marriage and the birth of a child of that marriage for whom the will made no provision. This will makes no gift to a future child. If a will leaves them nothing, a surviving spouse or a surviving partner in a domestic partnership registered or legally recognized in D.C. can also have a legal share without filing a renunciation.",
     sources: ["https://code.dccouncil.gov/us/dc/council/code/sections/18-109", "https://code.dccouncil.gov/us/dc/council/code/sections/19-113", "https://www.govinfo.gov/content/pkg/SERIALSET-12662_04_00-056-0612-0000/pdf/SERIALSET-12662_04_00-056-0612-0000.pdf"],
   },
   "US-DE": {
-    familyChange: "Review the will before marrying. If you marry after signing, a surviving spouse for whom you made no provision by will or otherwise receives the share of real and personal property they would have inherited without a will. The named beneficiaries can receive less.",
+    familyChange: "Review the will before marrying. If you marry after signing and made no provision for your surviving spouse by will or otherwise, that spouse receives the same share of your estate they would have inherited without a will. This rule applies to both real and personal property. The named beneficiaries can receive less.",
     sources: ["https://delcode.delaware.gov/title12/c003/sc02/index.html"],
   },
   "US-FL": {
-    familyChange: "Review the will before marrying. A surviving spouse married after signing generally receives the share they would inherit without a will, unless the spouse is provided for in this will, the will discloses an intention to omit the spouse, or a premarital or postmarital agreement provides for or waives the share. Filling in the two residue names does not by itself settle those rights.",
+    familyChange: "Review the will before marrying. If you marry after signing and your spouse survives you, that spouse generally receives the share they would inherit without a will, unless the spouse is provided for in this will, the will discloses an intention to omit the spouse, or a premarital or postmarital agreement provides for or waives the share. Filling in the two residue names does not by itself settle those rights.",
     sources: ["https://www.flsenate.gov/Laws/Statutes/2026/732.301"],
   },
   "US-GA": {
-    familyChange: "Review this will before marrying, having a child or adopting. It makes no provision in contemplation of those events. Under Georgia Code section 53-4-48, a later spouse or child, including a child born within ten months after your death, can receive the share they would inherit without a will. It comes first from the remaining estate after debts, expenses and taxes. If that is insufficient, other gifts can be reduced.",
+    familyChange: "Review this will before marrying, having a child or adopting. It makes no provision in contemplation of those events. Under Georgia Code section 53-4-48, someone you marry after making the will, or a child born to you or adopted by you after you make it, can receive the share they would inherit without a will. This includes a child born to you within ten months after your death. It comes first from the remaining estate after debts, expenses and taxes. If that is insufficient, other gifts can be reduced.",
     sources: ["https://www.legis.ga.gov/Legislation/20012002/19855.pdf"],
   },
   "US-HI": {
-    familyChange: "Review the will before marrying or entering a registered reciprocal-beneficiary relationship. A later spouse or reciprocal beneficiary who survives you can receive a share based on what they would inherit without this will. Earlier family gifts, the will’s treatment of the new relationship and an intended substitute transfer can affect that share.",
-    sources: ["https://data.capitol.hawaii.gov/hrscurrent/Vol12_Ch0501-0588/HRS0560/HRS_0560-0002-0301.htm"],
+    familyChange: "Review the will before marrying, entering a civil union or registering a reciprocal-beneficiary relationship. If you enter one of these relationships after signing and that person survives you, they generally have a right to at least the value of the share they would inherit without a will. To calculate the share, set aside property left by will or passing instead under Hawaii’s substitute-gift rules to a child of yours who was born before the relationship and is not also that person’s child, or to that child’s descendants. The rule can change if the will was made with that relationship in mind, expressly remains effective after a later marriage or partnership, or you meant a transfer outside the will to replace a provision for that person. Anything they receive under the will counts first toward this share. Other gifts under the will can be reduced under state law if more is needed, except those protected for these children or their descendants.",
+    sources: ["https://data.capitol.hawaii.gov/hrscurrent/Vol12_Ch0501-0588/HRS0560/HRS_0560-0002-0301.htm", "https://data.capitol.hawaii.gov/hrscurrent/Vol12_Ch0501-0588/HRS0572B/HRS_0572B-0009.htm", "https://data.capitol.hawaii.gov/hrscurrent/Vol12_Ch0501-0588/HRS0560/HRS_0560-0003-0902.htm"],
   },
   "US-ID": {
     familyChange: intentionalOmission,
@@ -150,7 +150,7 @@ export const usWillGuidance = {
   },
   "US-KS": {
     familyChange: "Review this will before marrying or having a child. If you both marry and have a child by birth or adoption after signing, Kansas law revokes the will. The gifts and executor nomination can then be lost. Marriage alone does not trigger that combined rule.",
-    sources: ["https://www.kslegislature.gov/b2025_26/laws/059_000_0000_chapter/059_006_0000_article/059_006_0010_section/059_006_0010_k/"],
+    sources: ["https://www.kslegislature.gov/b2025_26/laws/059_000_0000_chapter/059_006_0000_article/059_006_0010_section/059_006_0010_k/", "https://law.justia.com/cases/kansas/supreme-court/1949/168-kan-314.html"],
   },
   "US-MA": {
     familyChange: premaritalShare,
@@ -158,8 +158,8 @@ export const usWillGuidance = {
   },
   "US-MD": {
     familyChange: "Review this will before marrying or having a child. Maryland revokes every will made before your marriage if you later marry and then have, adopt or legally legitimate a child and that child or a descendant of that child survives you. Your beneficiaries could then receive nothing under this will.",
-    executor: "Check your first personal representative and any backup under Maryland Estates and Trusts section 5-105. A non-U.S. citizen must be a U.S. permanent resident and your spouse, ancestor, descendant or sibling to qualify. A friend who has a green card is ineligible. An out-of-state nominee must designate a Maryland resident to receive legal papers. Age, capacity, serious criminal convictions and some court offices can also affect appointment.",
-    sources: ["https://mgaleg.maryland.gov/2026RS/Statute_Web/get/4-105.pdf", "https://mgaleg.maryland.gov/2026RS/Statute_Web/get/5-105.pdf"],
+    executor: "Check your first choice and any backup for the person who will administer your estate under Maryland Estates and Trusts section 5-105. U.S. citizens and people with U.S. permanent resident status meet the citizenship or immigration condition. Anyone else must be domiciled in the United States (have their permanent home there) and must be your spouse, ancestor, descendant or sibling. A nominee who is not a Maryland resident must file an irrevocable designation with the register naming a Maryland resident to receive legal papers. Age, capacity, serious criminal convictions and some court offices can also affect appointment.",
+    sources: ["https://mgaleg.maryland.gov/2026RS/Statute_Web/get/4-105.pdf", "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=get&section=5-105"],
   },
   "US-ME": {
     familyChange: premaritalShare,
@@ -167,11 +167,11 @@ export const usWillGuidance = {
     sources: ["https://legislature.maine.gov/statutes/18-C/title18-Csec2-301.html", "https://legislature.maine.gov/statutes/18-C/title18-Csec2-404.html"],
   },
   "US-MI": {
-    familyChange: "Review this will before marrying. If a spouse you marry after signing survives you, Michigan generally entitles that spouse to an intestate-based share of your estate. For someone with no children, that can reduce or exhaust the residue left to your named beneficiary. Section 700.2301 has exceptions for a will made in contemplation of the marriage, a will intended to remain effective despite the marriage, or an intended substitute transfer outside the will. The calculation can change if you have children.",
+    familyChange: "Review this will before marrying. If a spouse you marry after signing survives you, Michigan generally entitles that spouse to an intestate-based share of your estate. For someone with no children, that can reduce or exhaust the residue left to your named beneficiary. Section 700.2301 provides exceptions if the will or other evidence shows it was made with that marriage in mind, if the will expressly says it remains effective after a later marriage, or if you transferred property to the spouse outside the will to replace a provision for them in the will. The calculation can change if you have children.",
     sources: ["https://www.legislature.mi.gov/Laws/MCL?objectName=MCL-700-2301"],
   },
   "US-MN": {
-    familyChange: "Review the will before marrying. Minnesota generally gives a later spouse who survives you the share they would have inherited without a will. A premarital or postmarital agreement, an intentional omission shown in writing, naming the person as a beneficiary of the will or a trust it references, or an intended substitute transfer outside the will can change that result. Your choice of names on this blank form matters.",
+    familyChange: "Review the will before marrying. Minnesota generally gives a later spouse who survives you the share they would have inherited without a will. A premarital or postmarital agreement, a deliberate omission shown in writing, or naming the spouse as a beneficiary of the will or a trust it references can change the result. The result can also change if you transferred property to your spouse outside the will intending the transfer to replace a provision for them in the will. Your choice of names on this blank form matters.",
     sources: ["https://www.revisor.mn.gov/statutes/cite/524.2-301"],
   },
   "US-MO": {
@@ -195,7 +195,7 @@ export const usWillGuidance = {
     sources: ["https://ndlegis.gov/cencode/t30-1c06.pdf"],
   },
   "US-NE": {
-    familyChange: "Review the will before marrying. If this will omits a spouse you marry later and that spouse survives you, Nebraska gives the spouse the share they would have inherited without a will unless they waived it under state law. Your other gifts can be reduced to satisfy the share.",
+    familyChange: "Review the will before marrying. If you marry after signing and this will leaves your surviving spouse nothing, Nebraska gives the spouse the share they would have inherited without a will unless they waived it under state law. Your other gifts can be reduced to satisfy the share.",
     sources: ["https://nebraskalegislature.gov/laws/statutes.php?statute=30-2320"],
   },
   "US-NH": {
@@ -203,15 +203,15 @@ export const usWillGuidance = {
     sources: ["https://gc.nh.gov/rsa/html/LVI/551/551-13.htm", "https://gc.nh.gov/rsa/html/LVI/551/551-14.htm", "https://gc.nh.gov/rsa/html/LVI/551/551-10.htm", "https://gc.nh.gov/rsa/html/LVI/561/561-1.htm", "https://gc.nh.gov/rsa/html/LVI/560/560-10.htm", "https://gc.nh.gov/rsa/html/LVI/553/553-2.htm"],
   },
   "US-NJ": {
-    familyChange: "Review the will before marrying or entering a legally recognized domestic partnership. A spouse or domestic partner who enters the relationship after signing and survives you can have a share based on what they would inherit without a will. Earlier family gifts, the will’s treatment of the new relationship and an intended substitute transfer can affect the amount.",
-    sources: ["https://pub.njleg.gov/bills/2004/PL05/331_.HTM"],
+    familyChange: "Review the will before marrying, entering a civil union or registering a domestic partnership. If you enter one of these relationships after signing and that person survives you, they generally have a right to at least the value of the share they would inherit without a will. The rule can change if the will was made with that relationship in mind, expressly remains effective after a later marriage or partnership, or you meant a transfer outside the will to replace a provision for that person. Anything they receive under the will counts first toward this share. Other gifts under the will are reduced proportionately if more is needed.",
+    sources: ["https://pub.njleg.gov/bills/2004/PL05/331_.HTM", "https://pub.njleg.gov/bills/2006/PL06/103_.HTM"],
   },
   "US-NM": {
     familyChange: premaritalShare,
     sources: ["https://nmonesource.com/nmos/nmsa/en/item/4393/index.do#zoupio-_Toc238551613"],
   },
   "US-NV": {
-    familyChange: "Review this will before marrying or having a child. If you marry after signing and your spouse survives you, Nevada generally gives that spouse the share they would inherit without a will. A marriage contract, a provision for the spouse or an intentional omission shown in the will, or an intended substitute transfer outside the will can change that result. A child born after signing and omitted from the will can also receive an intestate share, unless the will shows you meant to omit that child or you made an intended substitute transfer. Other provisions, including your executor nomination, can still take effect to the extent consistent with those shares.",
+    familyChange: "Review this will before marrying or having a child. If you marry after signing and your spouse survives you, Nevada generally gives that spouse the share they would inherit without a will. A marriage contract, a provision for your spouse in the will, or a deliberate omission shown by the will can change the result. The result can also change if you transferred property to your spouse outside the will intending the transfer to replace a provision for them in the will. A child born after signing who receives nothing under the will may also receive the share they would inherit without a will. The exceptions are when the will shows you meant to leave the child out, or when you transferred property to the child outside the will intending the transfer to replace a provision for them in the will. Other provisions, including your executor nomination, can still take effect to the extent consistent with those shares.",
     sources: ["https://www.leg.state.nv.us/Division/Legal/Lawlibrary/NRS/NRS-133.html#NRS133Sec110", "https://www.leg.state.nv.us/Division/Legal/Lawlibrary/NRS/NRS-133.html#NRS133Sec160"],
   },
   "US-NY": {
@@ -224,7 +224,7 @@ export const usWillGuidance = {
     sources: ["https://codes.ohio.gov/ohio-revised-code/section-2107.10", "https://codes.ohio.gov/ohio-revised-code/section-2109.21"],
   },
   "US-OR": {
-    familyChange: "Review this will before marrying. If you marry after signing and a spouse survives you, Oregon generally revokes this will. Exceptions cover a will intended to survive the marriage or made in contemplation of it, a qualifying written premarital contract, and a will made during a registered domestic partnership before you marry that same partner. This will contains no express provision about a future marriage.",
+    familyChange: "Review this will before marrying. If you marry after signing and your spouse survives you, Oregon generally revokes this will. One exception applies if the will shows that it was meant to remain effective after marriage or the circumstances show it was made with the marriage in mind. Another exception applies if you and your spouse made a written agreement before marrying that provides for your spouse or says your spouse will have no rights in your estate. A will made during a registered domestic partnership can also remain effective if you then marry that same partner. This will contains no express provision about a future marriage.",
     sources: ["https://www.oregonlegislature.gov/bills_laws/ors/ors112.html"],
   },
   "US-PA": {
@@ -236,11 +236,11 @@ export const usWillGuidance = {
     sources: ["https://webserver.rilegislature.gov/Statutes/TITLE33/33-5/33-5-9.htm"],
   },
   "US-SC": {
-    familyChange: "Review the will before marrying. A surviving spouse whom you marry after signing and omit from this will may claim the share they would inherit without a will. An intentional omission apparent from the will or an intended substitute transfer can change that result. The spouse must file in court and serve the claim within the time in South Carolina Code section 62-2-301(c). Other gifts can be reduced.",
+    familyChange: "Review the will before marrying. If you marry after signing and this will leaves your surviving spouse nothing, the spouse may claim the share they would inherit without a will. The result can change if the will shows you meant to leave your spouse out. The result can also change if you transferred property to your spouse outside the will intending the transfer to replace a provision for them in the will. The spouse must file in court and serve the claim within the time in South Carolina Code section 62-2-301(c). Other gifts can be reduced.",
     sources: ["https://www.scstatehouse.gov/code/t62c002.php"],
   },
   "US-SD": {
-    familyChange: "Review the will before marrying. If you marry after signing, a surviving spouse generally has a right to at least the value of their intestate share. A will made in contemplation of that marriage, express terms about later marriage, or an intended substitute transfer can change the result. Gifts to the spouse under this will count toward the share.",
+    familyChange: "Review the will before marrying. If you marry after signing, a surviving spouse generally has a right to at least the value of their intestate share. A will made in contemplation of that marriage or express terms about later marriage can change the result. The result can also change if you transferred property to your spouse outside the will intending the transfer to replace a provision for them in the will. Gifts to the spouse under this will count toward the share.",
     sources: ["https://sdlegislature.gov/api/Statutes/29A-2-301.html"],
   },
   "US-TN": {
@@ -250,15 +250,15 @@ export const usWillGuidance = {
   "US-TX": {
     afterDeath: "The court form refers to a four-year probate deadline after death. Under Estates Code section 256.003, the court may still admit the will after that period if the applicant proves they were not in default in missing the deadline. A late application generally cannot obtain letters testamentary authorizing the executor to act. Apply promptly. If four years have passed, get Texas probate advice; do not assume the will is unusable.",
     replacement: "The court form says to tear up a will when replacing it. Keep your current signed original safe until the replacement has been properly executed. Deliberately destroying your current will before then can leave you without a valid will. For a replacement made with this court form, complete its full signing ceremony with both witnesses and the notary.",
-    familySupport: "The independent executor must set aside exempt property and any family support allowance due before distributing the estate. Even if you leave the residue to your children, a surviving spouse whose separate property is insufficient can receive an allowance for one year’s maintenance. A minor child with insufficient property can also qualify. An adult incapacitated child with insufficient property can qualify if you supported them at your death.",
-    sources: ["https://tcss.legis.texas.gov/resources/ES/htm/ES.353.htm", "https://tcss.legis.texas.gov/resources/ES/htm/ES.403.htm#403.001", "https://tcss.legis.texas.gov/resources/ES/htm/ES.256.htm#256.003", "https://tcss.legis.texas.gov/resources/ES/htm/ES.253.htm#253.002"],
+    familySupport: "The independent executor must set aside exempt property and any family support allowance due before distributing the estate. This allowance provides one year of support. Even if you leave the rest of your estate to your children, a surviving spouse whose separate property is insufficient for their support can qualify. A minor child whose own property is insufficient for their support can also qualify. An adult child can qualify if they meet the definition of incapacity in Texas Estates Code section 22.016, their own property is insufficient for their support and you were supporting them when you died.",
+    sources: ["https://tcss.legis.texas.gov/resources/ES/htm/ES.353.htm", "https://tcss.legis.texas.gov/resources/ES/htm/ES.22.htm#22.016", "https://tcss.legis.texas.gov/resources/ES/htm/ES.403.htm#403.001", "https://tcss.legis.texas.gov/resources/ES/htm/ES.256.htm#256.003", "https://tcss.legis.texas.gov/resources/ES/htm/ES.253.htm#253.002", "https://tcss.legis.texas.gov/docs/ES/htm/ES.1104.htm#1104.053", "https://tcss.legis.texas.gov/docs/ES/htm/ES.1104.htm#1104.103", "https://tcss.legis.texas.gov/docs/ES/htm/ES.1002.htm#1002.017"],
   },
   "US-UT": {
     familyChange: premaritalShare,
     sources: ["https://le.utah.gov/xcode/Title75/Chapter2/C75-2-S301_1800010118000101.pdf"],
   },
   "US-VA": {
-    familyChange: "Review the will before marrying. If you marry after signing and this will omits your surviving spouse, Virginia gives the spouse the share they would inherit without a will unless the will or a valid premarital or marital agreement shows you intended the omission. Your other gifts can be reduced.",
+    familyChange: "Review the will before marrying. If you marry after signing and this will leaves your surviving spouse nothing, Virginia gives the spouse the share they would inherit without a will unless the will or a valid premarital or marital agreement shows you intended the omission. Your other gifts can be reduced.",
     sources: ["https://law.lis.virginia.gov/vacode/title64.2/chapter4/section64.2-422/"],
   },
   "US-WA": {

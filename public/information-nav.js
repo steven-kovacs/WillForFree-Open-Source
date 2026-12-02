@@ -2,6 +2,7 @@ import {trafficEvent} from "./traffic.js";
 import { focusDownloadTerms } from "./will-guide.js";
 import { navigationLanded } from "./navigation-feedback.js";
 import { cloneOriginal } from "./language-menu.js";
+import { preparePageArtwork } from "./page-artwork.js";
 
 // Same-document navigation keeps an unfinished will and its text field in memory.
 // The URL and browser history contain only public page paths and the AI preference.
@@ -103,6 +104,13 @@ export function setUpInformationNavigation({main, welcome, panel, isHome, confir
     status.hidden = true;
 
     const page = await getPage(url.pathname).catch(() => null);
+    const section = document.createElement("section");
+    if (page && current === version) {
+      section.className = page.content.className;
+      section.dataset.infoView = "";
+      section.append(...document.importNode(page.content, true).childNodes);
+      await preparePageArtwork(section);
+    }
     dialog?.removeEventListener("close", cancel);
     if (current !== version || (dialog && !dialog.open)) return;
 
@@ -121,11 +129,6 @@ export function setUpInformationNavigation({main, welcome, panel, isHome, confir
         history.pushState({wffPageDepth:depth}, "", url.pathname + url.hash);
       }
       mounted?.remove();
-      const section = document.createElement("section");
-      section.className = page.content.className;
-      section.dataset.infoView = "";
-      const copy = page.content.cloneNode(true);
-      section.append(...copy.childNodes);
       main.append(section);
       mounted = section;
       readingChanged(true);
@@ -147,7 +150,9 @@ export function setUpInformationNavigation({main, welcome, panel, isHome, confir
       focusSection(section,url.hash);
     } catch {
       if (current !== version) return;
-      status.textContent = "This page couldn’t be opened. Your chat is still here. Try the link again.";
+      status.textContent = isHome()
+        ? "This page couldn’t be opened. Try the link again."
+        : "This page couldn’t be opened. Your chat is still here. Try the link again.";
       status.hidden = false;
     }
   }
