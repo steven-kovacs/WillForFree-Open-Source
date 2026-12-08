@@ -1321,6 +1321,18 @@ html:is([data-pointer-input], [data-navigation-landing]) .language-control:has(:
 .review-actions .text-btn {
   padding: 10px;
 }
+.kit-file-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 14px; min-inline-size: 0; max-inline-size: 100%;
+}
+@media (max-width: 660px) {
+  .review-actions:has(> .kit-file-actions) { flex-direction: column; align-items: flex-start; }
+  .kit-file-actions { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); align-items: stretch; }
+  .kit-file-actions > button,
+  .sponsor-actions:has(#client-save-sponsored:not([hidden])) > button {
+    min-block-size: 44px; min-inline-size: 0; max-inline-size: 100%;
+    padding: 9px clamp(10px, 3vw, 15px); line-height: 1.25; overflow-wrap: anywhere;
+  }
+}
 .thread-loc {
   max-width: 70%;
   justify-content: flex-end;
@@ -1594,11 +1606,12 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 .sponsor-actions:has(#client-save-sponsored:not([hidden])) {
   grid-template: "download save" auto "sponsor sponsor" auto / minmax(0, max-content) minmax(0, max-content);
 }
+.sponsor-actions:has(#client-save-sponsored:not([hidden])) > button { align-self: stretch; }
 .sponsor-actions > #client-save-sponsored { grid-area: save; }
 @media (max-width: 420px) {
   .sponsor-actions { grid-template: "download" auto "sponsor" auto / minmax(0, 1fr); }
   .sponsor-actions:has(#client-save-sponsored:not([hidden])) {
-    grid-template: "download" auto "save" auto "sponsor" auto / minmax(0, 1fr);
+    grid-template: "download" 1fr "save" 1fr "sponsor" auto / minmax(0, 1fr);
   }
 }
 .download-terms {
@@ -2047,10 +2060,18 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 .traffic-choice p { margin: 0; }
 .traffic-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .traffic-actions button { min-height: 40px; padding: 4px 11px; font: inherit; font-weight: 700; }
-.traffic-actions .outline-btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.traffic-actions [data-consent="decline"], .account-actions [data-consent="decline"] { font-weight: 600; }
+.traffic-actions [data-consent="allow"], .account-actions [data-consent="allow"] { border: 2px solid var(--ink); }
+.traffic-actions .outline-btn[aria-pressed="true"],
+.traffic-actions:not(:has([aria-pressed="true"])) [data-consent="allow"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  :where(html:not([data-navigation-landing])) .traffic-actions [data-consent="allow"]:hover { background: var(--butter); color: var(--ink); }
+}
 .traffic-details-button { background: transparent; border: 0; color: var(--ink); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .traffic-details { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 8px; }
-.traffic-details p + p { margin-top: .5em; }
+.traffic-details :is(h2, h3) { margin: 0 0 .14em; font: inherit; font-weight: 700; }
+.traffic-details p { margin: 0; }
+.traffic-details > :not([hidden]) ~ :not([hidden]) { margin-block-start: .65em; }
 .traffic-settings { background: transparent; border: 0; font: inherit; font-weight: 700; color: var(--ink); padding: 6px 0; cursor: pointer; }
 @keyframes traffic-arrive { from { transform: translateY(calc(100% + 16px)); opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {

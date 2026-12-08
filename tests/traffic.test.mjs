@@ -42,3 +42,26 @@ test("Google traffic events only describe public pages, published campaign label
   const fields = eventFields("kit_download_start","/","",{campaign_name:"private",answer:"private"});
   assert.deepEqual(fields, {page_location:siteOrigin+"/", page_title:"WillForFree", page_referrer:""});
 });
+
+test("social traffic uses only approved source and campaign labels and a canonical referrer", () => {
+  const sources = {
+    instagram: ["l.instagram.com", "ig.me", "instagr.am"],
+    tiktok: ["www.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"],
+    youtube: ["m.youtube.com", "youtu.be", "youtube-nocookie.com"],
+  };
+  for (const [source, domains] of Object.entries(sources)) {
+    for (const host of domains) {
+      assert.equal(safeReferrer(`https://${host}/profile/private?token=secret#private`), `https://${source}.com/`);
+      assert.equal(safeReferrer(`https://${host}.example.test/private`), "https://other-referral.invalid/");
+    }
+    const tags = campaignFields(`?utm_source=${source}&utm_medium=social&utm_campaign=launch-video-02&utm_content=private`);
+    assert.deepEqual(tags, {campaign_source:source, campaign_medium:"social", campaign_name:"launch-video-02"});
+    const referrer = `https://${domains[0]}/profile/private?token=secret`;
+    assert.deepEqual(eventFields("kit_download_start", "/", referrer, {...tags, account:"private", jurisdiction:"private"}), {
+      page_title: "WillForFree", page_location: siteOrigin + "/", page_referrer: `https://${source}.com/`, ...tags,
+    });
+  }
+  assert.deepEqual(campaignFields("?utm_source=instagram&utm_medium=social&utm_campaign=launch-video-99"), {campaign_source:"instagram", campaign_medium:"social"});
+  assert.deepEqual(campaignFields("?utm_source=partner&utm_medium=email&utm_campaign=launch-video-01"), {campaign_source:"partner", campaign_medium:"email"});
+  assert.doesNotMatch(JSON.stringify(eventFields("page_view", "/", "", {campaign_name:"launch-video-03"})), /launch-video/);
+});

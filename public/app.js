@@ -1188,11 +1188,12 @@ function homeInfo(trigger) {
     guideTitle.textContent = "How it works";
     const list = el("ol");
     for (const step of [
-      "Confirm where you live so we can show you the right form.",
-      "Tell us who matters to you and what you\u2019d like them to receive.",
-      "Check the names and gifts, download your kit and follow the signing instructions inside."
+      "Confirm your country and, if asked, your province, state or region.",
+      "Answer questions about your wishes, such as who should inherit and what they should receive.",
+      sentence("Review your answers and download your kit. Open the \u201C{0}\u201D guide for your next steps.", wording(
+      "Start here"))
     ]) list.append(el("li", step));
-    guideCopy.replaceChildren(list, el("p", "You can ask what something means at any step."));
+    guideCopy.replaceChildren(list);
   } else
     guideTitle.textContent = "Making a will when you have children", guideCopy.replaceChildren(el("p", "You can tell us \
 who should inherit, who you\u2019d like to care for your children and who should look after their money. The options depend o\

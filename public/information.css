@@ -418,3 +418,14 @@
   .guide-snapshot .tape { height: 11px; top: -5px; }
   .source-parts li { grid-template-columns: 1fr; gap: 3px; }
 }
+
+@media screen and (width > 690px) {
+  /* A direct page and the same section opened from the chat share the desktop guides. */
+  [data-info-page], [data-info-view] {
+    width: min(100%, calc(48rem + 29.5vw), 79rem);
+    max-width: none;
+  }
+  .mission-hero .mission-photo { max-width: 21rem; }
+  .mission-letter { max-width: 58ch; }
+  .fine-copy p, .legal-locator p { max-width: 75ch; }
+}

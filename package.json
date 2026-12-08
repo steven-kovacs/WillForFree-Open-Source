@@ -16,5 +16,12 @@
     "fflate": "0.8.3",
     "pdf-lib": "1.17.1"
   },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.13.6"
+    },
+    "cross-spawn": "7.1.0",
+    "websocket-driver": "0.8.3"
+  },
   "license": "MIT"
 }
