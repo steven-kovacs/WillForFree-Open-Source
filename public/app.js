@@ -215,10 +215,10 @@ let restingHeight = 0, viewportWidth = 0;
 function viewport() {
   const view = window.visualViewport;
   if (panel.hidden || view && view.scale !== 1) return;
-  const h = view?.height || window.innerHeight, frame = panel.closest(".site-frame"), scroll = $("chat-scroll"), followLatest = frame.
-  style.getPropertyValue("--thread-viewport") !== h + "px" && stage === "chat" && !reading && scroll.scrollHeight - scroll.
-  clientHeight - scroll.scrollTop < 2, width = window.innerWidth, typing = panel.contains(document.activeElement) && document.
-  activeElement.matches("textarea, input");
+  const h = Math.min(window.innerHeight, view?.height || window.innerHeight), frame = panel.closest(".site-frame"), scroll = $(
+  "chat-scroll"), followLatest = frame.style.getPropertyValue("--thread-viewport") !== h + "px" && stage === "chat" && !reading &&
+  scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 2, width = window.innerWidth, typing = panel.contains(document.
+  activeElement) && document.activeElement.matches("textarea, input");
   (!typing || width !== viewportWidth) && (restingHeight = h), viewportWidth = width, frame.style.setProperty("--thread-\
 viewport", h + "px"), frame.style.setProperty("--thread-top", (view?.offsetTop || 0) + "px");
   const keyboard = typing && Math.max(restingHeight, window.innerHeight) - h > 120;
