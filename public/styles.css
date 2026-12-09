@@ -1647,9 +1647,11 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 }
 @media (max-width: 680px), (pointer: coarse) and (max-height: 540px) {
   .site-frame:has(#conversation:not([hidden])) {
-    /* In-app toolbars can resize the page before visualViewport updates. */
-    max-height: 100dvh;
     padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .site-frame:has(#conversation[data-instagram-browser]:not([hidden])) {
+    max-height: 100dvh;
     padding-bottom: max(32px, env(safe-area-inset-bottom, 0px));
   }
   .site-frame:has(#conversation:not([hidden])) :is(.foot, .traffic-choice) { display: none; }
