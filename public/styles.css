@@ -1750,6 +1750,40 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 .help-topic-list .text-btn { text-align: start; white-space: normal; }
 .help-topics p:empty { display: none; }
 .bubble > .help-link { display: block; margin-top: .45rem; }
+.review-heading,
+.review-gift-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.review-heading { justify-content: space-between; }
+.review-heading > h2 { margin: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+@media (min-width: 681px) {
+  .review-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(60%);
+  }
+}
+.review-continue,
+.review-gift-actions > button {
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.review-footer > .review-continue { margin-block-end: 4px; }
+.review-footer > details { margin: 0; padding: 0; }
+.review-footer > details > summary {
+  min-block-size: 44px;
+  padding-block: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  .review-footer > details > summary { min-block-size: 34px; padding-block: 5px; }
+}
 .chat-recap .said-user { color:#175558; font-weight:650; }
 .review-conditions { font-size:.85rem; font-weight:400; list-style:none; padding:0; }
 .review-conditions li { margin:4px 0; }

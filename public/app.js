@@ -208,8 +208,9 @@ eps.", heading = $("conv-title");
 }
 function startOf(section) {
   navigationLanded(), section.scrollTop = 0, panel.scrollTop = 0, window.scrollTo({ top: 0, behavior: "instant" });
-  const h = section.querySelector("h2");
-  h && (h.tabIndex = -1, h.focus({ preventScroll: !0 }));
+  const heading = section.querySelector("h2");
+  heading && (heading.id = section.id + "-title", section.setAttribute("aria-labelledby", heading.id), heading.tabIndex =
+  -1, heading.focus({ preventScroll: !0 }));
 }
 const instagramBrowser = /\bInstagram\b/i.test(navigator.userAgent);
 panel.toggleAttribute("data-instagram-browser", instagramBrowser);
@@ -263,8 +264,9 @@ dition-note").hidden = !0, openingRequest++, receipts.clear(), pendingCheck = nu
   current = null, active = null, editing = null, pendingGiftWho = null, pendingGiftRequest = null, pending = !1, $("docu\
 ment-notice").hidden = !0, downloadConsentDialog.open && downloadConsentDialog.close(), sponsorDialog.open && sponsorDialog.
   close(), downloadTrigger = null, offerReceipt = null, acceptTerms.checked = !1, downloadAttempt++, setBusy(!1), feed.replaceChildren(),
-  choices.replaceChildren(), done.replaceChildren(), review.replaceChildren(), done.hidden = !0, review.hidden = !0, panel.
-  hidden = !0, $("welcome").hidden = !1, reply.value = "", $("opening").value = "", openingLength.reset(), replyLength.reset();
+  choices.replaceChildren(), done.replaceChildren(), review.replaceChildren(), done.removeAttribute("aria-labelledby"), review.
+  removeAttribute("aria-labelledby"), done.hidden = !0, review.hidden = !0, panel.hidden = !0, $("welcome").hidden = !1,
+  reply.value = "", $("opening").value = "", openingLength.reset(), replyLength.reset();
 }
 function sourceLinks(checkingMaineChoice = !1) {
   if (!current.legalSource) return [];
@@ -969,7 +971,7 @@ function showReviewWarning(container, notes) {
       setReviewNote(data, note.id, note.part, note.question, ""), showReview();
     }, "text-btn")), list.append(li);
   }
-  box.append(list), container.querySelector("h2").after(box);
+  box.append(list), container.querySelector(".review-heading, h2").after(box);
 }
 function paintEarlierChoices(saved) {
   const rows = planningEntries(data.place, data.record), list = el("dl");
@@ -985,14 +987,20 @@ function showReview() {
 }
 function renderReview() {
   stage = "review", displayDocumentUse(), formVisible(!1), done.hidden = !0, review.hidden = !1;
-  const output = outputProfile(), advice = needsAdvice(data.answers);
-  paintStage(), review.className = "summary", stageTitle(sentence("Review \xB7 {0}", wording(current.name))), review.replaceChildren(
-    el("h2", advice || output.use === "planning" || notesOnly() ? "Check your notes" : "Check your will kit"),
+  const output = outputProfile(), advice = needsAdvice(data.answers), notes = ["planning", "appointment"].includes(output.
+  use), blankForm = ["fixed", "statutory"].includes(output.route), continueLabel = notes ? "Looks right - download my no\
+tes" : "Looks right - download my will", header = el("div", void 0, "review-heading");
+  header.append(
+    el("h2", notes || blankForm ? "Check your notes" : "Check your will"),
+    button(continueLabel, finish, "primary-btn review-continue")
+  ), paintStage(), review.className = "summary", stageTitle(sentence("Review \xB7 {0}", wording(current.name))), review.
+  replaceChildren(
+    header,
     el(
       "p",
-      "Check the names, who gets what, and anything you\u2019d like to change before you download."
+      blankForm ? blankAdvice : "Check the names, who gets what, and anything you\u2019d like to change before you download."
     )
-  ), showReviewWarning(review, ["planning", "appointment"].includes(output.use));
+  ), showReviewWarning(review, notes);
   let earlierChoices;
   data.record?.length && current.use === "planning" && (profile(data.place).route === "fixed" && review.append(el("p", "\
 Your earlier information is available as private notes. To get this state\u2019s blank will, start a new kit. Your earlier an\
@@ -1016,17 +1024,17 @@ ludes a separate business checklist.", "review-notice"));
     }
     block.append(giftRows), review.append(block);
   }
-  const lastMenu = all.findLast((q) => q.giftMenu && [doneGifts, noExtra].includes(data.answers[q.id]) && (q.values.includes(
-  item) || q.values.includes(cash)));
-  !advice && lastMenu && review.append(button(gifts.length ? "Add another gift" : "Add a gift", () => {
+  const giftActions = el("div", void 0, "review-gift-actions"), lastMenu = all.findLast((q) => q.giftMenu && [doneGifts,
+  noExtra].includes(data.answers[q.id]) && (q.values.includes(item) || q.values.includes(cash)));
+  !advice && lastMenu && giftActions.append(button(gifts.length ? "Add another gift" : "Add a gift", () => {
     editing = lastMenu.id, ask(lastMenu.id);
   }, "outline-btn"));
   const nextOrganization = all.find((q) => /^orgGift\d+$/.test(q.id) && data.answers[q.id] === "I\u2019m done");
-  nextOrganization && review.append(button("Add a gift to an organization", () => {
+  nextOrganization && giftActions.append(button("Add a gift to an organization", () => {
     editing = nextOrganization.id, ask(editing);
-  }, "outline-btn"));
+  }, "outline-btn")), giftActions.children.length && review.append(giftActions);
   const dl = el("dl"), checks = el("details", void 0, "review-checks"), checkList = el("dl");
-  checks.append(el("summary", "Review the checks for this will"), checkList);
+  checks.append(el("summary", notes || blankForm ? "Your interview answers" : "Review the checks for this will"), checkList);
   for (const q of all) {
     if (!Object.hasOwn(data.answers, q.id) || q.giftMenu && [item, cash].includes(data.answers[q.id]) || ["extraFit", "e\
 xtraTotal"].includes(q.giftField)) continue;
@@ -1054,16 +1062,17 @@ xtraTotal"].includes(q.giftField)) continue;
       row.querySelector("dd").append(description), checkList.append(row);
     } else dl.append(row);
   }
-  if (review.append(dl), earlierChoices && usesEarlierChoicesNotice(data) && review.append(earlierChoices), checkList.children.
-  length && review.append(checks), ["paper", "handwriting", "deposit"].includes(output.route)) {
+  review.append(dl), earlierChoices && usesEarlierChoicesNotice(data) && review.append(earlierChoices);
+  const footer = el("div", void 0, "review-footer");
+  if (footer.append(button(continueLabel, finish, "primary-btn review-continue")), checkList.children.length && footer.append(
+  checks), ["paper", "handwriting", "deposit"].includes(output.route)) {
     const details = el("details", void 0, "will-preview");
     details.append(el("summary", "Read the wording of my will"));
     for (const [heading, body] of sections(output, data.answers))
       details.append(el("h3", heading), el("p", body));
-    review.append(details);
+    footer.append(details);
   }
-  review.append(button("Looks right \u2014 get my kit", finish, "primary-btn")), browseHelp(review), historyAt(review), startOf(
-  review);
+  browseHelp(footer), historyAt(footer), review.append(footer), startOf(review);
 }
 function setDownloadTermsLink() {
   downloadTerms.querySelector("a").hash = "responsibility/" + current.key + "/" + pageLanguage(), downloadTerms.querySelector(
@@ -1164,10 +1173,10 @@ ning.", wording(businessFile))));
       pending || showReview();
     },
     "text-btn"
-  );
-  downloadTrigger = button("Download ZIP \u2193", () => startDownload(!0), "primary-btn"), agreementText.textContent = downloadAgreement(
-  output), setDownloadTermsLink(), acceptTerms.checked = !1, syncDownloadButtons(), downloadTrigger.setAttribute("aria-d\
-escribedby", agreementText.id);
+  ), downloadLabel = notes ? "Download notes" : "Download will";
+  downloadTrigger = button(downloadLabel, () => startDownload(!0), "primary-btn"), saveZip.textContent = downloadLabel, $(
+  "download-consent-title").textContent = downloadLabel, agreementText.textContent = downloadAgreement(output), setDownloadTermsLink(),
+  acceptTerms.checked = !1, syncDownloadButtons(), downloadTrigger.setAttribute("aria-describedby", agreementText.id);
   const actions = el("div", void 0, "review-actions");
   if (actions.append(downloadTrigger), actions.append(editBeforeDownload), output.route === "fixed")
     actions.append(link("Read the blank form", "/forms/basic/" + output.region + ".pdf", "help-link with-arrow"));
