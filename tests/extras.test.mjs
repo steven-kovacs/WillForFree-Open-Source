@@ -48,9 +48,14 @@ test("progress never regresses as the household, gift and note branches are disc
   }
   assert.equal(interviewProgress([],null,"review").value,94);assert.equal(interviewProgress([],null,"finished").value,100);
   assert.equal(interviewProgress([],null,"helper"),null);
-  const old={...s,answers:{}}; for(const [id,v] of Object.entries(s.answers)){if(id==="extra")break;old.answers[id]=v;}
+  const old={...structuredClone(s),answers:{}}; for(const [id,v] of Object.entries(s.answers)){if(id==="extra")break;old.answers[id]=v;}
+  for (const id of Object.keys(old.confirmedChecks)) if (!(id in old.answers)) delete old.confirmedChecks[id];
   assert.deepEqual(validateState(old),old);assert.throws(()=>validateState(old,true));
   old.answers.extra=noExtra;assert.throws(()=>validateState(old,true),/remaining questions/);
   for (const q of questions(p,old.answers)) if(!(q.id in old.answers)) old.answers[q.id]=q.values[0];
+  old.confirmedChecks.assetCheck=s.confirmedChecks.assetCheck;
+  old.confirmedChecks.recipientsCheck=s.confirmedChecks.recipientsCheck;
+  old.confirmedChecks.supportCheck=s.confirmedChecks.supportCheck;
+  old.confirmedChecks.familyMeaning=s.confirmedChecks.familyMeaning;
   assert.deepEqual(validateState(old,true),old);
 });

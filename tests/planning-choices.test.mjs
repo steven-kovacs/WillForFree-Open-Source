@@ -25,6 +25,95 @@ test('retained discussion headings and Maine court referrals can be localized in
   [court, unverified, false, true], ['Earlier private label', note, false, true],
  ]);
 });
+test('saved rows sharing a heading localize choices and leave typed words unchanged',()=>{
+ for(const country of Object.keys(markets))for(const region of Object.keys(regions[country]||{'':true})){
+  const place={country,region},p=profile(place);
+  for(const priorWill of ['Yes','I’m not sure']){
+   const state=fixture(place,{priorWill,...pets,petPlan:practical,petNames:'No',funeralDetails:'Burial'});
+   const transcript=preserveAsNotes(p,state);
+   const rows=planningEntries(place,transcript.record);
+   const labels=name=>rows.filter(([label])=>label===name).map(([,value,preset])=>[value,preset]);
+   assert.deepEqual(labels('An earlier will'),[[priorWill,true],[goOn,true]],p.key);
+   assert.deepEqual(labels('Pet care'),[['Yes',true],['No',false],[practical,true]],p.key);
+   assert.deepEqual(labels('Funeral or memorial'),[['Cremation',true],['Burial',false]],p.key);
+   if(p.key==='US-TX'){
+    assert.deepEqual(labels('Guardian nomination'),[['River Lin',false]]);
+    const clause=questions(p,state.answers).find(q=>q.id==='txGuardianScope').prompt;
+    assert.ok(rows.some(([label,value,preset,recorded])=>label==='Do you want this provision in your will?' &&
+      !preset && recorded && value==='Yes · '+clause));
+    // Older notes stored two rows under the same heading without the question.
+    const legacy=structuredClone(state);
+    delete legacy.confirmedChecks.txGuardianScope;
+    const historical=planningEntries(place,preserveAsNotes(p,legacy).record);
+    assert.deepEqual(historical.filter(([label])=>label==='Guardian nomination').map(([,value,preset])=>[value,preset]),
+      [['River Lin',false],['This check was recorded as passed. Its original wording was not saved.',true]]);
+   }
+  }
+ }
+ const earlier='An earlier will';
+ assert.deepEqual(planningEntries(on,[[earlier,goOn]])[0],[earlier,goOn,false]);
+ assert.deepEqual(planningEntries(on,[[earlier,'No'],[earlier,goOn]])[1],[earlier,goOn,false,true]);
+});
+test('only an identified Maine form restores the court choices and charity terms',()=>{
+ const place={country:'US',region:'ME'}, form={...profile(place),route:'statutory'};
+ const label='Maine statutory family will';
+ const first=questions(form,{}).find(q=>q.id==='mainePaperChoice');
+ for(const value of [...first.values.filter(x=>x!=='No or unsure'),'Leave B unused as I previously chose']){
+  const state=fixture(place,{...org,orgTerms1:'A charity',orgTerms2:'A charity'},'statutory');
+  state.answers.mainePaperChoice=value;
+  const saved=preserveAsNotes(form,validateState(state,true));
+  const rows=planningEntries(place,saved.record);
+  assert.deepEqual(rows.find(([key])=>key===label),[label,value,true]);
+  assert.deepEqual(rows.find(([key])=>key==='Gift 1 · Terms'),['Gift 1 · Terms','A charity',true]);
+ }
+ assert.deepEqual(planningEntries(place,[[label,'A private family note']]),[[label,'A private family note',false,true]]);
+});
+test('earlier choices still match when a preceding name was skipped',()=>{
+ const place={country:'CA',region:'AB'},p=profile(place);
+ for(const id of ['maker','backup','petNames']){
+  const state=fixture(place,{...pets,petPlan:practical});
+  state.answers[id]=skipped;
+  state.issues={[id]:[0,'For professional review']};
+  const saved=preserveAsNotes(p,validateState(state,true));
+  const rows=planningEntries(place,saved.record);
+  assert.ok(rows.some(([label,value,preset])=>label==='Pet care' && value===practical && preset));
+  // Current notes retain the exact check. A historical notes record without
+  // the card must still identify the check, even after the skipped name.
+  const clause=questions(p,state.answers).find(q=>q.id==='residueRefusal').prompt;
+  assert.ok(rows.some(([label,value,preset,recorded])=>label==='Do you want this provision in your will?' &&
+    !preset && recorded && value==='Yes · '+clause));
+  const earlier=structuredClone(saved);
+  const check=earlier.record.find(([label,value])=>label==='Backup beneficiary' && value==='Yes, all apply');
+  assert.equal(check.length,3);
+  check.pop();
+  const oldRows=planningEntries(place,validateState(earlier,false,true).record);
+  assert.ok(oldRows.some(([label,value,preset])=>label==='Backup beneficiary' && preset && value.startsWith('This check was recorded')));
+  assert.equal(saved.answers.maker,id==='maker'?undefined:state.answers.maker);
+  assert.ok(saved.record.some(([label])=>label==='Question to discuss'));
+  if(id==='maker')assert.throws(()=>validateState(saved,true),/remaining questions/);
+ }
+});
+test('planning notes retain follow-ups to a paused appointment',()=>{
+ for(const [place,id,labels] of [[cal,'custodian',['Age to receive property','Custodian']],
+   [{country:'GB',region:'ENG'},'care',['Your parental responsibility']]]){
+  const state=fixture(place,{household:'Children first'});
+  assert.ok(state.answers[id]);
+  state.answers[id]=skipped;
+  state.issues={[id]:[0,'For professional review']};
+  const notes=preserveAsNotes(profile(place),validateState(state,true));
+  const entries=planningEntries(place,notes.record);
+  if (id==='care') {
+    const [,title,answer,...lines]=state.confirmedChecks.guardianGB[0];
+    assert.deepEqual(entries.find(([label])=>label===title),[title,[answer,...lines].join(' · '),false,true]);
+    // Older drafts without the original question keep their planning label.
+    const earlier=structuredClone(state);
+    delete earlier.confirmedChecks.guardianGB;
+    const saved=preserveAsNotes(profile(place),earlier);
+    for(const target of labels)assert.ok(planningEntries(place,saved.record).some(([label,,preset])=>target===label && preset),target);
+  } else for(const target of labels)assert.ok(entries.some(([label,,preset])=>target===label && preset),target);
+  assert.equal(state.answers[id],skipped);
+ }
+});
 test('California notes explain the previously selected court-form provisions', () => {
  const p=profile(cal), state=fixture(cal);
  const balance=questions(p,state.answers).find(q=>q.id==='caBalance');
@@ -205,6 +294,44 @@ test('question notes survive validation and edits without answering a question o
   assert.equal(wishesProfile(original,state.answers,state.issues).route,before);
  }
 });
+test('only an earlier supported pet transfer needs the new ownership question', async () => {
+ const {canTransferPets,petTerms}=await import('../public/planning.js');
+ let available=0;
+ for(const country of Object.keys(markets))for(const region of Object.keys(regions[country]||{'':true})){
+  const place={country,region},p=profile(place),s=fixture(place,pets);
+  const earlier=structuredClone(s);
+  delete earlier.confirmedChecks.petPlan;
+  if(!canTransferPets(p)){
+   assert.equal(validateState(earlier,true).answers.petPlan,transfer);
+   continue;
+  }
+  available++;
+  assert.ok(JSON.stringify(s.confirmedChecks.petPlan).includes(petTerms));
+  assert.deepEqual(validateState(s,true).answers,s.answers);
+  const {petPlan,...others}=s.answers;
+  assert.equal(petPlan,transfer);
+  const draft=validateState(earlier,false,true);
+  assert.deepEqual(draft.answers,others);
+  assert.throws(()=>validateState(earlier,true),/remaining questions/);
+  const question=questions(p,draft.answers).find(q=>q.id==='petPlan');
+  const [card]=interviewCards(question,p,draft.answers);
+  const choice=card.options.find(o=>o.value===transfer);
+  const current={...draft,answers:{...draft.answers,petPlan:transfer},
+    confirmedChecks:{...draft.confirmedChecks,petPlan:[recordedCard(card.title,choice.label,card.lines)]}};
+  assert.deepEqual(validateState(current,true).answers,s.answers);
+  assert.ok(JSON.stringify(current.confirmedChecks.petPlan).includes(petTerms));
+  const output=sections(p,current.answers).flat().join(' ');
+  assert.match(output,/belong solely to me at my death to Cora Linn if this person survives me and is willing and able/);
+  assert.doesNotMatch(output,/seller still owns|security for a loan/);
+  const notes=fixture(place,{...pets,petPlan:practical});
+  assert.deepEqual(validateState(notes,true).answers,notes.answers);
+  const open=fixture(place,{...pets,petCarer:'Leave open'});
+  delete open.confirmedChecks.petPlan;
+  assert.equal(validateState(open,true).answers.petPlan,transfer);
+ }
+ assert.equal(available,25);
+});
+
 test('only an express, supported transfer changes pet ownership; practical details do not enter the will',()=>{
  const open={...pets,petNames:skipped,petRequest:skipped,petPlan:customPet,noteTopic1:'Pet care',noteText1:skipped,extraRequest:skipped};
  const issue={petNames:[0,deferred,'Ask who will take Juniper.']},all=questions(profile(on),open);

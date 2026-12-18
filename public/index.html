@@ -118,7 +118,7 @@
           </div>
           <div class="hero-chat">
             <!-- shared interview start -->
-            <form class="first-box" id="start-form">
+            <form class="first-box" id="start-form" name="wff-chat-start" autocomplete="off" method="dialog">
               <div class="opening-heading">
                 <label for="opening">How can I help you get started?</label>
                 <button type="button" class="ai-toggle" id="home-ai-toggle" role="switch" aria-label="AI" aria-checked="true" aria-haspopup="dialog" aria-controls="chat-ai-dialog">
@@ -133,8 +133,8 @@
                   aria-describedby="opening-length"
                   placeholder="I'd like to make a will…"
                   autocomplete="off"
-                  autocorrect="off"
-                  spellcheck="false"
+                  autocorrect="on"
+                  spellcheck="true"
                 ></textarea
                 ><button class="send" type="submit" aria-label="Start the chat">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -217,7 +217,7 @@
             aria-label="Suggested answers"
           ></div>
           </div>
-          <form class="reply-box" id="reply-form">
+          <form class="reply-box" id="reply-form" name="wff-chat-response" autocomplete="off" method="dialog">
             <label class="sr" for="reply">Your answer</label
             ><textarea
               id="reply"
@@ -226,8 +226,8 @@
               aria-describedby="reply-length"
               placeholder="Type your answer…"
               autocomplete="off"
-              autocorrect="off"
-              spellcheck="false"
+              autocorrect="on"
+              spellcheck="true"
             ></textarea
             ><button class="send" type="submit" aria-label="Send answer">
               <svg viewBox="0 0 24 24" aria-hidden="true">

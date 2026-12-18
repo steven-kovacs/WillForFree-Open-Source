@@ -64,11 +64,11 @@ export function resolveTyped(card,q,input) {
     if (/^(?:none|none of (?:these|them)|neither|neither applies)$/.test(s) && !card.yesPass) return opts[0];
     return null;
   }
-  if(binaryChoices[q.id]) {
-    const [y,n]=binaryChoices[q.id];
+  if(binaryChoices[q.id] || q.independentCheck) {
+    const [y,n]=binaryChoices[q.id] || [1,0];
     // Declining a question about an earlier will is different from confirming there is none.
     if(yes.test(s) || no.test(s) && !(q.id==="priorWill" && politeDecline)) return opts[yes.test(s)?y:n];
-    if(q.id==="descendants" && unsure.test(s)) return opts[2];
+    if((q.id==="descendants" || q.independentCheck) && unsure.test(s)) return opts[2];
   }
   if(/^orgGift\d+$/.test(q.id)){
     if(no.test(s) || politeDecline || /^(?:done|finished|nothing else|no more gifts)$/.test(s))return opts.find(o=>o.value==="I’m done");
@@ -125,10 +125,10 @@ export function manageTurn(input,q,card,place) {
   if (explicit) return {type:"answer",value:explicit.value,label:explicit.label};
   if(command && !marked)input=command;
   if(!marked && currentLanguage()!=="en" && q.giftMenu) {
-    const items=[item,"My car","My ring","Give an item"];
-    const typed=norm(input);
+    const typed=norm(input), example=giftMenuExample(typed,card);
+    if (example) return example;
     const malteseRing = currentLanguage()==="mt" && ["ir-ring tiegħi", "ċurkett tiegħi"].includes(typed);
-    if ((malteseRing || items.some(k=>norm(display(k))===typed)) && card.options.some(o=>o.value===item)) {
+    if ((malteseRing || [item,"My car","My ring","Give an item"].some(k=>norm(display(k))===typed)) && card.options.some(o=>o.value===item)) {
       return {type:"gift",value:item,cue:norm(display("My car"))===typed?"vehicle":""};
     }
     if((namesCashGift(typed) || norm(display(cash))===typed) && card.options.some(o=>o.value===cash)) return {type:"gift",value:cash};
@@ -191,7 +191,7 @@ export function manageTurn(input,q,card,place) {
     if(intents.some(intent=>!card.options.some(option=>option.value===intent)))
       return {type:"guide",text:sentence("This form can’t add that kind of gift here. “{0}” lets you save the request as notes. It won’t put the gift in a will.", optionWording(card,adviceOption))};
     if(intents.length>1) return {type:"guide",text:sentence("You can add both. Start with one item or one amount of money. After you name who gets it, I’ll ask “{0}”.", wording(moreGiftsTitle))};
-    if(intents.length===1) return {type:"gift",value:intents[0],cue:intents[0]===item&&/\b(?:car|truck|van|vehicle)\b/i.test(s)?"vehicle":intents[0]===item?"item":"money"};
+    if(intents.length===1) return {type:"gift",value:intents[0],cue:intents[0]!==item?"money":/^(?:(?:my|our|the|a) )?car$/.test(s)?"vehicle":"item"};
     if(/^(?:(?:leave|add|write) (?:a |some )?)?(?:personal )?(?:notes?|messages?)$/.test(s) && q.values.includes(personal)) return {type:"answer",value:personal};
     if(/(?:my |a |an |the )\S/.test(s) && !qualifications.test(s) && q.values.includes(item))
       return {type:"guide",text:sentence("Do you mean a physical item you own? Choose “{0}” and I’ll ask what it is and who should get it.", optionWording(card,item))};
@@ -228,7 +228,7 @@ export function manageTurn(input,q,card,place) {
 export function currentHelp(q,card) {
   if(card.tip) return card.tip;
   if(q.id==="eligible") return "Answer for yourself. If a statement doesn’t fit, I’ll show you what to do next without putting anything in a will.";
-  if(q.giftField==="extraFit" && /own.*outright/.test(card.title)) return "For example, a car you’ve finished paying for and own by yourself fits this step. A leased car, one you share ownership of, or one with a loan doesn’t.";
+  if(q.giftField==="extraFit" && /own.*outright/.test(card.title)) return "For example, you can choose a car you own alone if it’s fully paid for and any loan to buy it has been repaid. A leased or jointly owned car, or one that secures a debt, doesn’t qualify.";
   if(q.giftMenu) return "A gift says exactly what goes to whom. A message leaves instructions or memories for your family, without changing who inherits.";
   if(q.giftField==="extraFit") return sentence("This is what would happen to this gift. Choose “{0}” only if that’s what you want. Otherwise choose different instructions.", optionWording(card,"Yes, that fits"));
   if(q.giftField==="extraRecipient") return q.kind==="charity"?"Use the name on the charity’s official registration.":"For example, type the person’s name, such as “Jordan Chen”, instead of just “my sister”.";
@@ -251,4 +251,16 @@ export function responseHint(q,card) {
   if(card.yesPass!==undefined) return "You can answer yes, no or “I’m not sure”.";
   if(card.options.length) return sentence("Which is closest: {0}?", wording(translatedList(card.options.map(o=>o.label)," / ")));
   return currentHelp(q,card);
+}
+
+// Only the two exact examples shown on this menu can start a gift here.
+// The next questions still collect its description or amount and recipient.
+function giftMenuExample(typed,card) {
+  if (![item,cash].every(value=>card.options.some(o=>o.value===value))) return;
+  const line = card.lines?.find(line=>line === "For example, “my car” or “money for my brother”.");
+  if (!line) return;
+  const examples = Array.from(display(line).matchAll(/["„“«]([^"“”»]+)["“”»]/gu), match=>norm(match[1]));
+  if (examples.length !== 2 || !typed || examples[0] === examples[1]) return;
+  if (typed === examples[0]) return {type:"gift",value:item,cue:"vehicle"};
+  if (typed === examples[1]) return {type:"gift",value:cash,cue:"money"};
 }

@@ -1,4 +1,5 @@
 // The shared WillForFree interview, with account and reporting code removed by the source exporter.
+import { adviceFor, resourceFor, funeralSource, funeralLabel, trustAdvice, trustLabel, livingTrustUrl } from "./estate-planning.js";
 import { warning, goOn, skipped, reviewDetail, skipEffect, noteAction, notePrivacy, noteEffect, saveNote, setReviewNote,
 blankAdvice, careEntries, deferred } from "./planning.js";
 import { disclosesPressure, representsSomeoneElse } from "./local-wording.js";
@@ -11,7 +12,7 @@ import { QUESTION_LIMIT, replyLimit, setupLengthHint, shortHelp } from "./chat-l
 import { setupConnectionInfo } from "./connection-info.js";
 import { navigationLanded } from "./navigation-feedback.js";
 import { setUpInformationNavigation } from "./information-nav.js";
-import { YES, STOP, interviewCards, coveredLater, friendlyValue, reviewLabel, reviewQuestionTitle, mattersForReview } from "./interview-copy.js";
+import { YES, STOP, interviewCards, courtFormLines, coveredLater, friendlyValue, reviewLabel, reviewQuestionTitle, mattersForReview } from "./interview-copy.js";
 import { manageTurn, currentHelp, responseHint, chooseLocalTopic, canSkipQuestion } from "./conversation.js";
 import { directSubject, guidance, helpFor, helpMenu, isGeneralTopicRequest, isTopicChoice } from "./interview-help.js";
 import { interviewProgress } from "./progress.js";
@@ -26,13 +27,18 @@ import { setupSponsorDownload } from "./sponsor-download.js";
 import { trafficEvent } from "./traffic.js";
 import { downloadAgreement } from "./download-notice.js";
 import { completionSummary } from "./legal-locations.js";
-import { hasMaineCourtReferral, maineAuthoredFit, maineOriginal, maineProbateCourts, mainePublisher, maineSpouseAmount, texasGuardianGuidance } from "./procedures.js";
+import { hasMaineCourtReferral, maineAuthoredFit, maineOriginal, maineProbateCourts, mainePublisher, maineSpouseAmount, texasGuardianGuidance,
+texasInformalMarriage } from "./procedures.js";
 import {
   questions,
+  texasAlternates,
   readAnswer,
   amountRangeHint,
   preserveAsNotes,
   recordedCard,
+  confirmedOrganizationGift,
+  recordsPlanningChoice,
+  recheckEarlierRecipients,
   withdrawAnswer,
   planningEntries,
   usesEarlierChoicesNotice,
@@ -68,6 +74,11 @@ function loadKitTools() {
 }
 const openingLength = setupLengthHint($("opening"), $("opening-length")), replyLength = setupLengthHint(reply, $("reply-\
 length"));
+function freshChatName() {
+  return "wff-chat-" + crypto.randomUUID();
+}
+for (const field of [$("opening"), reply])
+  field.name = freshChatName(), field.form.addEventListener("formdata", (event) => event.formData.delete(field.name));
 let remoteRetryAt = 0;
 const sponsorDialog = $("sponsor-dialog"), downloadTerms = $("download-terms"), acceptTerms = $("accept-download-terms"),
 agreementText = $("download-responsibility"), saveZip = $("save-zip"), downloadConsentDialog = $("download-consent-dialo\
@@ -117,7 +128,8 @@ function message(who, value) {
   const b = el("div", void 0, "bubble");
   b.append(
     el("strong", who === "assistant" ? "WillForFree: " : "You: ", "message-speaker"),
-    who === "user" && value !== "[Private information hidden]" ? verbatim("span", value) : document.createTextNode(value)
+    who === "assistant" ? assistantText(value) : value === "[Private information hidden]" ? document.createTextNode(value) :
+    verbatim("span", value)
   ), row.append(b), feed.append(row);
   const delay = who === "assistant" && row.previousElementSibling?.classList.contains("user") ? 45 : 0;
   for (const child of row.children) arrive(child, delay);
@@ -299,27 +311,31 @@ function renderHelpRoute(reason, { returnable = !1, choice = "", pressure = !1, 
   const was = active, at = part, card = shown, draft = composeNote ? reply.value : "", businessCheck = was?.id === "busi\
 nessTransfer" || was?.id === "businessWishes", selected = choice === deferred || card?.options?.some((option) => option.
   label === choice), question = card && was ? reviewQuestionTitle(was, card, current, data.answers) : "", reportedChoice = choice ?
-  sentence("Answer: {0}.", selected ? wording(choice) : choice) : "", rawIssue = pressure ? display("You said someone ma\
-y be pressuring you.") : card ? display(question) + (reportedChoice ? " " + display(reportedChoice) : "") : display(reason),
+  sentence("Answer: {0}.", selected ? wording(choice) : choice) : "", topic = returnable && !composeNote && !pressure &&
+  selected ? card?.topic : void 0, advice = adviceFor(current, topic), rawIssue = pressure ? display("You said someone m\
+ay be pressuring you.") : card ? display(question) + (reportedChoice ? " " + display(reportedChoice) : "") : display(reason),
   pausedCards = card && selected && !pressure ? [
     ...pendingCheck?.id === was.id ? pendingCheck.cards.slice(0, at) : [],
-    recordedCard(question, reportedChoice, visibleCheckLines)
+    recordedCard(question, reportedChoice, [...visibleCheckLines, ...advice])
   ] : [], maineChoice = was?.id === "mainePaperChoice" && !pressure, issue = rawIssue.replace(/[\p{Cc}\p{Cf}]+/gu, " ").
   replace(/\s+/gu, " ").trim().slice(0, 1e3);
   stage = "helper", formVisible(!1), done.hidden = !0, review.hidden = !1, review.className = "helper-card";
   const title = composeNote ? noteAction : pressure ? "Your will needs to be your choice" : returnable ? "Let\u2019s pause on\
  this question" : "Before you continue", explanation = el("p", reason);
-  if (explanation.id = "pause-explanation", review.replaceChildren(el("p", current.label, "helper-place"), el("h2", title),
-  explanation), returnable && card) {
+  explanation.id = "pause-explanation", review.replaceChildren(el("p", current.label, "helper-place"), el("h2", title), explanation);
+  for (const line of advice.slice(1)) review.append(el("p", line));
+  const resource = resourceFor(current, topic);
+  if (resource && review.append(link(...resource, "help-link")), returnable && card) {
     const context = el("p", composeNote ? question : sentence("The question was: {0}", wording(question)), "paused-quest\
 ion");
     context.id = "pause-question", review.append(context);
   }
   const noteLabel = el("label", reviewDetail, "review-detail-label"), note = el("textarea"), noteStatus = el("p", void 0,
   "helper-status"), privacy = el("p", notePrivacy);
-  privacy.id = "note-privacy", noteLabel.htmlFor = note.id = "pause-detail", note.maxLength = 600, note.rows = composeNote ?
-  4 : 2, noteStatus.id = "pause-detail-status", noteStatus.setAttribute("role", "status"), note.setAttribute("aria-descr\
-ibedby", [returnable && card ? "pause-question" : "", explanation.id, privacy.id, noteStatus.id].filter(Boolean).join(" "));
+  privacy.id = "note-privacy", noteLabel.htmlFor = note.id = "pause-detail", note.name = freshChatName(), note.autocomplete =
+  "off", note.spellcheck = !0, note.setAttribute("autocorrect", "on"), note.maxLength = 600, note.rows = composeNote ? 4 :
+  2, noteStatus.id = "pause-detail-status", noteStatus.setAttribute("role", "status"), note.setAttribute("aria-described\
+by", [returnable && card ? "pause-question" : "", explanation.id, privacy.id, noteStatus.id].filter(Boolean).join(" "));
   const saved = data.reviewNotes?.find((n) => n.id === was?.id && n.part === at), oldGiftNote = composeNote && was?.id.startsWith(
   "orgTerms") && data.answers[was.id] === deferred && data.answers[was.id.replace("Terms", "Request")], previousIssue = data.
   issues?.[was?.id || "opening"];
@@ -433,7 +449,8 @@ iser?"), el("p", "Add the questions or wishes you\u2019d like to discuss, then d
   }
   if (returnable || actions.append(button("Go to the start", confirmReset, "text-btn")), review.append(actions), !pressure &&
   returnable && ["businessOwnership", "businessTransfer", "businessWishes"].includes(was?.id) && review.append(link("Rea\
-d the guide for business owners", "/why-do-i-need-a-will/#business", "help-link")), returnable && card?.tip) {
+d the guide for business owners", "/why-do-i-need-a-will/#business", "help-link")), returnable && card?.tip && card.tip !==
+  reason) {
     const more = el("details", void 0, "other-options");
     more.append(el("summary", "Why this matters"), el("p", card.tip)), review.append(more);
   }
@@ -447,8 +464,44 @@ ates"].includes(was?.id) && section.append(link("Estate services for First Natio
   historyAt(review, !!feed.lastElementChild?.classList.contains("user")), stageTitle(current.label), paintStage(), startOf(
   review);
 }
+function courtCopy() {
+  if (current?.route !== "official") return null;
+  const language = documentLanguage(), place = { ...current, documentLanguage: language }, finish2 = courtFormLines(place),
+  text = { edition: helpFor("edition", place), finishHelp: shortHelp(translatedList(finish2, " ")) }, lines = { finish: finish2 };
+  return place.key === "US-TX" && (lines.guardian = texasGuardianGuidance(language), text.guardianHelp = helpFor("guardi\
+an", place, { descendants: "I have children or grandchildren" }), text.guardianCheck = shortHelp(translatedList(lines.guardian,
+  " ")), text.alternates = texasAlternates(language).prompt, text.alternateIntro = sentence("You\u2019re in the right place. \
+{0}", wording(text.alternates)), text.alternateReminder = sentence("Here\u2019s the next thing I need from you: {0}", wording(
+  text.alternates))), { lines, text };
+}
+function courtTextKey(value) {
+  const copy = courtCopy();
+  return copy && Object.keys(copy.text).find((key) => copy.text[key] === value);
+}
+function assistantText(value) {
+  const key = courtTextKey(value);
+  if (!key) return document.createTextNode(value);
+  const node = el("span", value);
+  return node.dataset.courtText = key, node;
+}
+function refreshCourtCopy() {
+  const copy = courtCopy();
+  if (copy) {
+    for (const list of panel.querySelectorAll("[data-court-lines]")) {
+      const lines = copy.lines[list.dataset.courtLines];
+      lines && list.replaceChildren(...lines.map((line) => el("li", line)));
+    }
+    for (const node of panel.querySelectorAll("[data-court-text]")) {
+      const value = copy.text[node.dataset.courtText];
+      value && (node.textContent = value);
+    }
+    stage !== "chat" || !active || !lastQuestion?.querySelector("[data-court-lines],[data-court-text=alternates]") || (active.
+    id === "txAlternates" && (active = texasAlternates(documentLanguage())), cards = copyFor(active, questions(current, data.
+    answers)), shown = cards[part], visibleCheckTitle = shown.title, visibleCheckLines = shown.lines);
+  }
+}
 document.addEventListener("wff:language", () => {
-  if (current && displayDocumentUse(), stage === "review") {
+  if (current && (displayDocumentUse(), refreshCourtCopy()), stage === "review") {
     const saved = review.querySelector(".recorded-wishes");
     saved && paintEarlierChoices(saved), showReviewWarning(review, ["planning", "appointment"].includes(outputProfile().
     use));
@@ -458,12 +511,8 @@ document.addEventListener("wff:language", () => {
     result && showReviewWarning(result, ["planning", "appointment"].includes(outputProfile().use)), setDownloadTermsLink(),
     acceptTerms.checked = !1, updateDownloadConsent();
   }
-  if (stage === "chat" && active?.id === "extraRequest" && pendingGiftRequest?.shown === reply.value && (pendingGiftRequest.
-  shown = display(restoreWording(pendingGiftRequest.format)), reply.value = pendingGiftRequest.shown), stage === "chat" &&
-  current?.key === "US-TX" && ["txAlternates", "care", "familyGuardian", "txGuardianScope"].includes(active?.id)) {
-    const draft = reply.value, id = active.id;
-    lastQuestion?.remove(), ask(id), reply.value = draft;
-  }
+  stage === "chat" && active?.id === "extraRequest" && pendingGiftRequest?.shown === reply.value && (pendingGiftRequest.
+  shown = display(restoreWording(pendingGiftRequest.format)), reply.value = pendingGiftRequest.shown);
 });
 function displayDocumentUse() {
   const notice = current.key === "US-TX" && current.use === "official" ? "This software is not a substitute for the advi\
@@ -497,6 +546,8 @@ elp-topic-list"), answer = el("p");
   stage === "chat" && canSkipQuestion(active, shown) && list.append(skipFieldButton);
   for (const [subject, label] of helpMenu) list.append(button(label, () => {
     answer.textContent = prepared(subject, maineChoice);
+    const key = courtTextKey(answer.textContent);
+    key ? answer.dataset.courtText = key : delete answer.dataset.courtText;
     const source2 = guidanceLink(answer.textContent);
     resource.replaceChildren(...source2 ? [source2] : []), answer.scrollIntoView({ block: "nearest" });
   }, "text-btn"));
@@ -511,7 +562,8 @@ $("browse-help").addEventListener("click", () => {
 });
 function showExplanation(answer, maineChoice = !1) {
   const bubble = message("assistant", answer).querySelector(".bubble");
-  if (answer === guidance.unknown) browseHelp(bubble, maineChoice);
+  if (current.country === "US" && (answer === guidance.lifetime || answer === guidance.international) && bubble.append(el(
+  "p", trustAdvice), link(trustLabel, livingTrustUrl, "help-link")), answer === guidance.unknown) browseHelp(bubble, maineChoice);
   else if ([guidance.expenses, guidance.tax, guidance.debt, guidance.probate, guidance.familyRights, guidance.international,
   guidance.capacity, guidance.danishWillChallenge].includes(answer)) {
     const resource = guidanceLink(answer);
@@ -610,15 +662,18 @@ cle";
     describedItem && bubble.append(verbatim("p", describedItem));
   }
   if (lines.length) {
-    const list = el("ul", void 0, "prompt-detail");
+    const list = el("ul", void 0, "prompt-detail"), copy = courtCopy(), key = copy && Object.keys(copy.lines).find((key2) => copy.
+    lines[key2].length === lines.length && lines.every((line, i) => line === copy.lines[key2][i]));
+    key && (list.dataset.courtLines = key);
     for (const line of lines) list.append(el("li", line));
     bubble.append(list);
   }
-  $("reply-hint").textContent = shown.options.length ? "Answer below or type your own" : "", reply.placeholder = active.
+  active.id === "funeral" && funeralSource(current) && bubble.append(link(funeralLabel, funeralSource(current), "help-li\
+nk")), $("reply-hint").textContent = shown.options.length ? "Answer below or type your own" : "", reply.placeholder = active.
   kind === "names" ? "Full names, separated by commas\u2026" : active.giftField === "extraItem" ? vehicleItem ? "e.g. My\
  blue 2018 Honda Civic" : "e.g. My gold ring engraved June 1984" : active.kind === "amount" ? "e.g. 500" : active.kind ===
-  "notes" ? "Write your message\u2026" : active.kind === "name" ? "Full name\u2026" : "Type your answer\u2026", reply.value =
-  "", reply.maxLength = replyLimit(active), replyLength.reset(), choices.replaceChildren(
+  "notes" ? "Write your message\u2026" : active.kind === "name" ? "Full name\u2026" : "Type your answer\u2026", reply.name =
+  freshChatName(), reply.value = "", reply.maxLength = replyLimit(active), replyLength.reset(), choices.replaceChildren(
     ...shown.options.map((o) => {
       const b = button(o.label, () => submit(o.value, { source: "choice", label: o.label }));
       return b.dataset.value = o.value, b;
@@ -803,11 +858,11 @@ tes, or were you asking me? Nothing has been added yet."), saveNote2 = button("S
   }
   const choice = turn.value;
   if (source === "choice" && stamp(label), shown.yesPass !== void 0 && choice === STOP) {
-    const reason = active.id === "eligible" && shown.title === "Are you making this will for yourself?" || ["businessTra\
-nsfer", "businessWishes"].includes(active.id) ? shown.tip : active.id === "localLaw" ? sentence("This will covers proper\
-ty that follows the usual rules in {0}. If other rules might apply, check them before using this form.", wording(current.
-    name)) : "This will is for a simpler situation. Check the local guidance before using this will for the situation yo\
-u described.";
+    const reason = active.id === "eligible" && shown.title === "Are you making this will for yourself?" || shown.topic ||
+    ["businessTransfer", "businessWishes", "estateScope"].includes(active.id) ? shown.tip : active.id === "localLaw" ? sentence(
+    "This will covers property that follows the usual rules in {0}. If other rules might apply, check them before using \
+this form.", wording(current.name)) : "This will is for a simpler situation. Check the local guidance before using this \
+will for the situation you described.";
     showHelpRoute(reason, { returnable: !0, choice: turn.label || label || v });
     return;
   }
@@ -820,8 +875,9 @@ u described.";
     showHelpRoute(skipEffect, { returnable: !0, choice: turn.label || label || v });
     return;
   }
-  const result = usingPageLanguage(() => readAnswer(active, choice, data.answers));
-  if (result.value === YES || active.giftField === "extraFit" && result.value === "Yes, that fits") {
+  const result = usingPageLanguage(() => readAnswer(active, choice, data.answers)), acceptedTerms = confirmedOrganizationGift(
+  active.id, result.value, data.answers) || recordsPlanningChoice(active.id, result.value);
+  if (result.value === YES || active.giftField === "extraFit" && result.value === "Yes, that fits" || acceptedTerms) {
     const accepted = shown.options.find((o) => o.value === result.value);
     part === 0 && (pendingCheck = { id: active.id, cards: [] }), accepted && pendingCheck?.id === active.id && pendingCheck.
     cards.length >= part && pendingCheck.cards.splice(part, 1 / 0, usingPageLanguage(() => recordedCard(visibleCheckTitle,
@@ -896,8 +952,8 @@ eep your answers to use later.", { returnable: !0, choice: turn.label || label |
   replacement && (data.answers[giftKey("extraWho", pendingGiftWho.n)] = pendingGiftWho.who);
   const stableGiftField = ["extraAmount", "extraItem", "extraRecipient", "extraWho"].includes(active.giftField), appendingGift = active.
   giftMenu && [doneGifts, noExtra].includes(data.answers[id]) && [item, cash].includes(result.value);
-  if (editing && !active.planStep && !appendingGift && Object.hasOwn(data.answers, id) && result.value !== data.answers[id] &&
-  !stableGiftField && result.value !== adviceOption) {
+  if (editing && !active.planStep && !active.independentCheck && !appendingGift && Object.hasOwn(data.answers, id) && result.
+  value !== data.answers[id] && !stableGiftField && result.value !== adviceOption) {
     const list = questions(current, data.answers), idx = list.findIndex((q) => q.id === id);
     if (idx >= 0 && list.slice(idx + 1).some((q) => Object.hasOwn(data.answers, q.id) && (q.giftField === "extraRecipien\
 t" || /^(?:noteText|pet(?:Carer|Care|Names)|funeralDetails|orgName)/.test(q.id)))) {
@@ -929,11 +985,11 @@ g later gifts or notes. Keep them, or continue if you intend to replace those la
       }
       active.giftField === "extraWho" && delete data.answers[giftKey("extraRecipient", active.giftNumber)], active.giftField ===
       "extraItem" && (withdrawAnswer(current, data, giftKey("extraFit", active.giftNumber)), giftCue = null);
-    } else if (active.planStep) {
+    } else if (active.planStep || active.independentCheck) {
       if (id === "priorWill" && delete data.answers.priorContinue, ["petCarer", "petBackup"].includes(id) && delete data.
       answers.petPlan, /^org(?:Gift|Name|Item|Amount)\d+$/.test(id)) {
         const n = Number(id.match(/\d+$/)[0]);
-        delete data.answers["orgTerms" + n], delete data.answers["orgRequest" + n];
+        withdrawAnswer(current, data, "orgTerms" + n), delete data.answers["orgRequest" + n];
         for (const k of Object.keys(data.answers)) /^orgTotal\d+$/.test(k) && Number(k.slice(8)) >= n && delete data.answers[k];
       }
     } else if (appendingGift) {
@@ -944,10 +1000,10 @@ g later gifts or notes. Keep them, or continue if you intend to replace those la
   if (editing && !stableGiftField && receipts.clear(), data.answers[id] = result.value, id === "adviceFor" && delete data.
   adviceForFormat, id === "extraRequest" && (pendingGiftRequest?.shown === v ? data.extraRequestFormat = pendingGiftRequest.
   format : delete data.extraRequestFormat, pendingGiftRequest = null), deliberate.push({ id, part }), pendingCheck?.id ===
-  id && pendingCheck.cards.length === cards.length && (result.value === YES || result.value === "Yes, that fits") ? (data.
-  confirmedChecks ||= {})[id] = pendingCheck.cards : data.confirmedChecks && delete data.confirmedChecks[id], pendingCheck =
+  id && pendingCheck.cards.length === cards.length && (result.value === YES || result.value === "Yes, that fits" || acceptedTerms) ?
+  (data.confirmedChecks ||= {})[id] = pendingCheck.cards : data.confirmedChecks && delete data.confirmedChecks[id], pendingCheck =
   null, result.value === YES) for (const key of coveredLater(id, current, data.answers)) receipts.set(key, id);
-  if (pendingGiftWho = null, editing) {
+  if (pendingGiftWho = null, editing || id === "funeral" && Object.hasOwn(data.answers, "funeralDetails")) {
     const sorted = {};
     for (const q of questions(current, data.answers)) Object.hasOwn(data.answers, q.id) && (sorted[q.id] = data.answers[q.
     id]);
@@ -1052,7 +1108,8 @@ xtraTotal"].includes(q.giftField)) continue;
     let answer;
     if (value === skipped ? answer = el("dd", "For professional review") : savedFormat ? answer = el("dd", restoreWording(
     savedFormat)) : authored ? answer = el("dd", value === YES ? "Confirmed" : friendlyValue(value, current)) : answer =
-    verbatim("dd", formatValue(value)), row.append(el("dt", label), answer, b), data.answers[q.id] === YES) {
+    verbatim("dd", formatValue(value)), row.append(el("dt", label), answer, b), current.key === "US-TX" && q.id === "mar\
+riage" && value !== skipped && row.append(el("dd", texasInformalMarriage, "review-guidance")), data.answers[q.id] === YES) {
       const description = el("ul", void 0, "review-conditions");
       for (const c of copyFor(q, all)) {
         const accepted = c.options.find((o) => o.value === YES)?.label || "Confirmed", li = el("li", translatedList([c.title,

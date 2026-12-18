@@ -8,8 +8,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-CA-CAD-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 357154,
-    "sha256": "5cd21f24bb6c0b5bbc08ceee6ba112d0b09fdf3c035bb47e0943ed7a87b33ee6",
+    "bytes": 357177,
+    "sha256": "f38b67f50a1c41009279d38491a8ea4c48f529e8410950a0414768a85bd09a6e",
     "pdfs": [
       {
         "filename": "WillForFree-CA-CAD-English.pdf",
@@ -17,7 +17,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-CA-CAD-French.pdf",
-        "sha256": "56c537899e2e1ca96b962e080e2602612241b9247ecc61b08b81122d157b03a2"
+        "sha256": "86e6d041483f37efefe8c3425cd3f64c0e0ff4904aff4904338df6e45d44aab4"
       }
     ]
   },
@@ -82,8 +82,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-NL-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 356821,
-    "sha256": "695ebc4ae482d8ac7d7cb6a99edfa5d9b6dfd9ee9480f152f52ea0d453012c95",
+    "bytes": 356746,
+    "sha256": "4ceb1b129250f85bd45965b8855ba7412d9ab985e5788dd7bdac184529f3bd92",
     "pdfs": [
       {
         "filename": "WillForFree-NL-EUR-English.pdf",
@@ -91,7 +91,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-NL-EUR-Dutch.pdf",
-        "sha256": "42d970758310a25881be1e84fb5fa4df854b9ef73f7ff5479e4192ec969233f1"
+        "sha256": "26b1b07108bdb3719e0258e42a9e53c401732ed34ce0f4a7ab9f31683c56dbf2"
       }
     ]
   },
@@ -103,8 +103,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-DK-DKK-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 357208,
-    "sha256": "09bcdb906d36372945bd8bf2fa1a6e57473802ddf9467be265ce8f347c40b3c6",
+    "bytes": 357248,
+    "sha256": "1029822c03529c9fa5cab77b55a301097237f9e68026d930a1b351ad765c821c",
     "pdfs": [
       {
         "filename": "WillForFree-DK-DKK-English.pdf",
@@ -112,7 +112,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-DK-DKK-Danish.pdf",
-        "sha256": "efa10e3392fff42313308f3835f7b5ee228e77d9163857c2efcc9ee3141b5c3f"
+        "sha256": "9f23afb2bd9bdc9d0a1e1770801d752e5497a4b68ffb0b1e4b9ba5e816c6d33b"
       }
     ]
   },
@@ -124,8 +124,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-SE-SEK-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 356233,
-    "sha256": "15b3cccca30a93847ffaa14540b748042ae8ba00722e98920c05b6ef0d17247e",
+    "bytes": 356267,
+    "sha256": "c9c241a2c5f10243cbc613776188164dd485a528972ef0651330e7d03e6a0f65",
     "pdfs": [
       {
         "filename": "WillForFree-SE-SEK-English.pdf",
@@ -133,7 +133,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-SE-SEK-Swedish.pdf",
-        "sha256": "be629bb46550a9083e209477d5de4243c3fee7510eb32c23bf4ec706b525754f"
+        "sha256": "0a6131a4d20868c598ae53eaa28ec0fdbfc690c4c844fedab3715c54ad559bef"
       }
     ]
   },
@@ -145,8 +145,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-NO-NOK-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 356591,
-    "sha256": "1f32c197f2a42b1a3adf061c5b73a76199a29c9942265f850583ceeb54e6a3b4",
+    "bytes": 356607,
+    "sha256": "11c3a04b463f06daad9967512f52abc6c6c8902a5387f0f612f362539771e643",
     "pdfs": [
       {
         "filename": "WillForFree-NO-NOK-English.pdf",
@@ -154,7 +154,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-NO-NOK-Norwegian.pdf",
-        "sha256": "30e2f3b3d77328fa93bfd092a35a9d5288e8c05d7cb40c3f1b4d386de04f7831"
+        "sha256": "cecfe0d1a5ae17112a841db992bf0f7ea9fd06b152ed1aca0a0543c64e5a17a7"
       }
     ]
   },
@@ -167,8 +167,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-FI-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 535959,
-    "sha256": "d0acb7796e32e9a68197e93404b433f306dd118eb954d9f73fa66ee2295f34b2",
+    "bytes": 536007,
+    "sha256": "4fd5de6708ac287832c4b196640cbedd739c9e8e5da2e34d139cbc90814678c3",
     "pdfs": [
       {
         "filename": "WillForFree-FI-EUR-English.pdf",
@@ -176,11 +176,11 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-FI-EUR-Finnish.pdf",
-        "sha256": "724fb3e9cd03cf1f8455e534142035cc49ac89c8de37f9906ba79f9fb28c3b6c"
+        "sha256": "58c9c146246b5c57d9e5c6dad6091e81e2400ff73c9d80e032a30e74afdedba8"
       },
       {
         "filename": "WillForFree-FI-EUR-Swedish.pdf",
-        "sha256": "7967cb84ebf5bc6f21b4535cd2109cb4688342d5671344a269e304e79184c0a3"
+        "sha256": "4f2890ae7868180297fc2ca8de9e3d96b1b106de89427ca89efe84cb84eba29f"
       }
     ]
   },
@@ -192,8 +192,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-DE-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 357490,
-    "sha256": "ad2fd0ff5098ba2d455070c524461c3e5d2822e0061fd6507114632a53fc0994",
+    "bytes": 357491,
+    "sha256": "6961117c37e6a1e9fc389571e14b51f9dc2df2f5cc87452d1b73ab7242713ea9",
     "pdfs": [
       {
         "filename": "WillForFree-DE-EUR-English.pdf",
@@ -201,7 +201,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-DE-EUR-German.pdf",
-        "sha256": "3111c1ea1c731d51e8e9fdb907b8900f0e620da6f7db63f8e8787b41fa358962"
+        "sha256": "c46071373eb504368b332ccecf342c96160ca4d7bb870bb97e7e2743fdb6293f"
       }
     ]
   },
@@ -213,8 +213,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-AT-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 357501,
-    "sha256": "09ae52fbafe89612d5bc9eafc324772fcbb58e0ef9b7806811feee8ae24ce792",
+    "bytes": 357506,
+    "sha256": "a7cd2fa58ad38a6517e4d1d6ab48119ab16a50cbacd4a56609942635e109d867",
     "pdfs": [
       {
         "filename": "WillForFree-AT-EUR-English.pdf",
@@ -222,7 +222,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-AT-EUR-German.pdf",
-        "sha256": "fd0b873635cfe7620a95320540d3e999784a13eea51a354dcd92bcdadd1ee71f"
+        "sha256": "1899fd5adeaefdf318884baff8ee1792cbbde6c14f8323fc74fd4aec7db3f5fe"
       }
     ]
   },
@@ -236,8 +236,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-CH-CHF-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 714488,
-    "sha256": "d588c357ca7b2d838f13a3c6a1ad3e84e75fb66bc287850a28f7c08c97d2e77a",
+    "bytes": 714503,
+    "sha256": "a780f5ec914bd486cff6d046c1bcfee22d242d9e5e80d5b82f9fd26471c1117b",
     "pdfs": [
       {
         "filename": "WillForFree-CH-CHF-English.pdf",
@@ -245,15 +245,15 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-CH-CHF-German.pdf",
-        "sha256": "a05ac50212397ba9663b527fa4b60345553fc805b812dd6d3e1ea3eb66b18969"
+        "sha256": "dfd1d3cc370e3a8ede152a0de5d381da8a93dd4ee5647f671bf0710d2f1dfae6"
       },
       {
         "filename": "WillForFree-CH-CHF-French.pdf",
-        "sha256": "9a66bae77595c7a29e8d216201553cc8a421711087eace777db4a72b29a29654"
+        "sha256": "aacc09402fcfdb0de6db8b45f7aefc92c9a2581d67c52afac7b628ac7bf9917f"
       },
       {
         "filename": "WillForFree-CH-CHF-Italian.pdf",
-        "sha256": "298a77585e9833e796183b8f42788499dcb6fe693a76a0a27363b6951ba38043"
+        "sha256": "ea557728211fadacba6b003b27a18a880d00f5feca0b6e6872c86f9f6393bf77"
       }
     ]
   },
@@ -267,8 +267,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-BE-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 716143,
-    "sha256": "ebf1ce2c1e071abb73eb1d4c6f543cdf36e1d05036fcaef57706626968e55907",
+    "bytes": 716108,
+    "sha256": "d5f4870a058e2642e358433542346c37a1266f357f2294b0e63e6c1eb3d3cbad",
     "pdfs": [
       {
         "filename": "WillForFree-BE-EUR-English.pdf",
@@ -276,15 +276,15 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-BE-EUR-Dutch.pdf",
-        "sha256": "2efc0f679e01ab2d583058edc9d2db91895b4d1724c50b01e9118593b2a82472"
+        "sha256": "d40add43791ea8dce6a9c21afb016ce1a8ca9b6c2f1c7f041c08708ac4ee3c6d"
       },
       {
         "filename": "WillForFree-BE-EUR-French.pdf",
-        "sha256": "04a03456f4bea869a80e79166aeae255a145a85cb9632c3ddf22b0b8139b2e40"
+        "sha256": "06c34a959f3eaac1e58e5d753581b1fcdb409b4a24f9a6ef6330c09b08a3f242"
       },
       {
         "filename": "WillForFree-BE-EUR-German.pdf",
-        "sha256": "404dcfc64cbc56630a999ea9dbd6fcc5da9530f51cb063e9d89de677aa9c15fa"
+        "sha256": "62d29221b3c8b82812e30201daea5892439e26e78b82f69c7a7157d1c4f69245"
       }
     ]
   },
@@ -297,8 +297,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-LU-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 537388,
-    "sha256": "65d3197a0b1b52b1d0a87509f02865d1ff05474a41c93532eb4fb8952cfdf49e",
+    "bytes": 537401,
+    "sha256": "11d153afb87ac22e2a508edf9b9caee5478b7f93aa27689892428c65355895ad",
     "pdfs": [
       {
         "filename": "WillForFree-LU-EUR-English.pdf",
@@ -306,11 +306,11 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-LU-EUR-French.pdf",
-        "sha256": "459486b3ddbb946ce4807286191d7608ae4ffbc02918555e82ed40d1c8700bfa"
+        "sha256": "a78941784223f607f80858d418fbb481dac5c28b4fa29c1bce71fcd9ead793e4"
       },
       {
         "filename": "WillForFree-LU-EUR-German.pdf",
-        "sha256": "7fbb3c028db2190debec25fdd9fe3af65c7cbe51b9e06dba376a489c2a7d7395"
+        "sha256": "06883dad23c5cd01becac3c4866b3fd102413666983598ca05e3b17ae3504fe5"
       }
     ]
   },
@@ -322,8 +322,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-IS-ISK-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 358260,
-    "sha256": "328dae11f01c6b127aac9c6721d35630023c42f55a619b7bcdddb286a0a308dc",
+    "bytes": 358278,
+    "sha256": "bd9827b25152476eed2dc78aa968a0e0f84d7b90f9abff0c13ae58922f5730ed",
     "pdfs": [
       {
         "filename": "WillForFree-IS-ISK-English.pdf",
@@ -331,7 +331,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-IS-ISK-Icelandic.pdf",
-        "sha256": "a7f3cc62c16305fde6a957cf75a02e1e06f929cc256933df77e8c38320baea51"
+        "sha256": "96b7853d4742eedc158dd558a247c118394fed189325531d699ca06a8cbc37af"
       }
     ]
   },
@@ -343,8 +343,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-MT-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 357803,
-    "sha256": "3b7fd7963a5307f61f12eb1a1a8ac2d5d5a61b482a338609cb6d2b6b559160c1",
+    "bytes": 357807,
+    "sha256": "12c322363c74055ec5bd73477498147dbcee8bcfa6841da9bb4c35970968f497",
     "pdfs": [
       {
         "filename": "WillForFree-MT-EUR-English.pdf",
@@ -352,7 +352,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-MT-EUR-Maltese.pdf",
-        "sha256": "900268759be46cf1a406bea7253099c130386a1b8ffde0b0e6629c43e8863839"
+        "sha256": "773eacb0ca64c944af59401e68e2f92e184db1ac632b0da846572254cfa09222"
       }
     ]
   },
@@ -364,8 +364,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-PT-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 358015,
-    "sha256": "4d0ce03aeeefd2d47b95c7dcdd34ae518af1d4ba90dfb3c7ee226b4e89eeb117",
+    "bytes": 357999,
+    "sha256": "c8bc2fcd0f80f3c61e37390c1ad743181ce28ec740ace09735a2cbe1440dc445",
     "pdfs": [
       {
         "filename": "WillForFree-PT-EUR-English.pdf",
@@ -373,7 +373,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-PT-EUR-Portuguese.pdf",
-        "sha256": "e45601365a18a3b8841c7477f30b71fc1d873f48ca508eff0312f62be960e4d3"
+        "sha256": "bd66854595305c4263dabb609db5800aab29ef39977cd75e97701317e26e15eb"
       }
     ]
   },
@@ -385,8 +385,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-EE-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 357290,
-    "sha256": "8a7ed6bc73fd1d1f40c9133fa1fc40f03c0fa8bd554283b43394c17c8fe83bb5",
+    "bytes": 357299,
+    "sha256": "ce0c465212dffcf184786675dbb27b79baffa3c04479d15cf55a5dc25d2d3d04",
     "pdfs": [
       {
         "filename": "WillForFree-EE-EUR-English.pdf",
@@ -394,7 +394,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-EE-EUR-Estonian.pdf",
-        "sha256": "3baf4f61f6e7f3d3529220d40da00240fd69142b9f9cc5bb7f69f92a9d4cbe18"
+        "sha256": "0254449d386289fe40150258cedecce9c851b04b0cdd28d0aa5965b597ccc6af"
       }
     ]
   },
@@ -406,8 +406,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-CZ-CZK-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 358612,
-    "sha256": "d13cfe08f6afd89bab6770f98cd9128d886be4b06b996d9652bf8fc4a00f65e5",
+    "bytes": 358650,
+    "sha256": "e95d0cccf2edb87e4cb10017ba4bfddef3a5be3d0439100e98627084e3dfda5d",
     "pdfs": [
       {
         "filename": "WillForFree-CZ-CZK-English.pdf",
@@ -415,7 +415,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-CZ-CZK-Czech.pdf",
-        "sha256": "5cce24bdf668d88f38f1cff35a20f4c0c9555f8fbcb961a4fa50e50e46c6b539"
+        "sha256": "c9a47a1303b882df39ed24f9cf3034374bafdb06334d28095ccedf8153df2d71"
       }
     ]
   },
@@ -427,8 +427,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-PL-PLN-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 357766,
-    "sha256": "72d45f04681900742b9c51fb0b76df10b6e3488fbe3d487669d6e2ebd4a26283",
+    "bytes": 357769,
+    "sha256": "a5aa38e05e5ed66804cc347c42e60280f3f20100f0ed9b0a4c87e8e7a9e11433",
     "pdfs": [
       {
         "filename": "WillForFree-PL-PLN-English.pdf",
@@ -436,7 +436,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-PL-PLN-Polish.pdf",
-        "sha256": "3a09d39802ce4a542c0f90614cec2adce431a13ba1ef07d84a49f6753c5e8cfa"
+        "sha256": "a3dffcf70533f126a16010b5be00a14b268828e389fa532da0c069e0a5a7fc4f"
       }
     ]
   },
@@ -448,8 +448,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-HR-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 357658,
-    "sha256": "86d9d57cea242a769aab7328e93625adb896df53d188744c84a0c5c7ecdde159",
+    "bytes": 357681,
+    "sha256": "337f2aff1cfdb9b6e03a89a8d8b4a6b39200854050ad71992116faba1caad88f",
     "pdfs": [
       {
         "filename": "WillForFree-HR-EUR-English.pdf",
@@ -457,7 +457,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-HR-EUR-Croatian.pdf",
-        "sha256": "edf6b71f22afbf77b4c16d7596ae7c7848faa76cb4e337079656b7fe13d757ba"
+        "sha256": "e6cb03f112d2030be81e1d14fd4bac7336499be8c284ae726f03091847bda02c"
       }
     ]
   },
@@ -469,8 +469,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-SK-EUR-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 359376,
-    "sha256": "10cc0fb7aa1c5b581fdc4a30c1b85add4e0493cd1ad43e7d16b44fb8bce6114b",
+    "bytes": 359399,
+    "sha256": "f1acf238797694ddb4a50956c0b5bf74f19ee0d1b4bbc2517c46d391df71fc69",
     "pdfs": [
       {
         "filename": "WillForFree-SK-EUR-English.pdf",
@@ -478,7 +478,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-SK-EUR-Slovak.pdf",
-        "sha256": "a8d11b94c526df7e16dfc8211d04fdbbf5deca12edc56c865e47de09a4cbae72"
+        "sha256": "d89b2c2d826b429d1a4d9019fceaccc6b113efb64514718851612d302584e3d4"
       }
     ]
   },
@@ -522,8 +522,8 @@ export const sponsorBrochures = {
     ],
     "href": "/downloads/sponsors/WillForFree-SG-SGD-Sponsorship-Guide.zip",
     "format": "zip",
-    "bytes": 545860,
-    "sha256": "84190e251722d3b2a454a600891e766de0a773b87b846b9358540cd4128133fa",
+    "bytes": 544386,
+    "sha256": "664a2b6b2847d961293965a87d2b13133df1f2455c13aa1b5327e46026fe24f9",
     "pdfs": [
       {
         "filename": "WillForFree-SG-SGD-English.pdf",
@@ -531,7 +531,7 @@ export const sponsorBrochures = {
       },
       {
         "filename": "WillForFree-SG-SGD-Chinese-Simplified.pdf",
-        "sha256": "873fafad7a6cb6a1faf4337e0861703ec5d94db8d9a6204fe61d61ec95d8bad4"
+        "sha256": "f3578a7a4998e4e71aa7f97204532792de2997f4b4e3e78ea6e072ceb9d156e9"
       }
     ]
   }

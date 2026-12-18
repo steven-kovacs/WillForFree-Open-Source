@@ -95,6 +95,8 @@ test("notes can go between gifts; court deferrals, old single-gift saves and rep
  [tx,{...ring,extraAfter:finishForm,formNotes:personal,noteTopic1:"Pet care",noteText1:"Mira knows the vet.",noteTopic2:finishNotes,afterCourt:cash}]]){
   const s=fixture(place,over);assert.deepEqual(validateState(s,true),s);assert.equal(giftList(s.answers).length,2);assert.equal(notesEntries(s.answers).length,1);
   const early=structuredClone(s);for(const k of Object.keys(early.answers).slice(Object.keys(early.answers).indexOf("extraAmount2")+1))delete early.answers[k];
+  // A partial interview cannot have confirmations for questions it has not reached.
+  for(const id of Object.keys(early.confirmedChecks))if(!(id in early.answers))delete early.confirmedChecks[id];
   assert.deepEqual(validateState(early),early);assert.throws(()=>validateState(early,true));
  }
  const old=fixture(on,{extra:cash,extraAmount:"100",extraRecipient:"Jane Sage"});old.answers.extraAfter=finishNotes;
@@ -102,6 +104,7 @@ test("notes can go between gifts; court deferrals, old single-gift saves and rep
  const menu=questions(profile(on),old.answers).find(q=>q.id==="extraAfter");
  for(const phrase of ["done","I'm done","I’m done","no more gifts","nothing else"])assert.equal(readAnswer(menu,phrase).value,doneGifts);
  const charity=fixture(cal,{extra:cash,extraWho:"A charity",extraRecipient:"Example Foundation",extraAmount:"500",extraAfter:personal,noteTopic1:finishNotes});delete charity.answers.afterPersonal;let past=false;for(const k of Object.keys(charity.answers)){past ||= k==="firstInstrument";if(past)delete charity.answers[k];}
+ for (const id of Object.keys(charity.confirmedChecks)) if (!(id in charity.answers)) delete charity.confirmedChecks[id];
  assert.deepEqual(validateState(charity),charity);assert.throws(()=>validateState(charity,true));
 });
 test("full official rows stop without truncating: an extra request keeps all slots in an advice-only kit",()=>{

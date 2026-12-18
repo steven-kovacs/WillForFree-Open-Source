@@ -1,6 +1,7 @@
 // These choices are also available alongside unchanged publisher forms. Only the
 // explicitly supported transfers below may enter an instrument. Other details stay local.
 import {captureWording, currentLanguage, display, hasCopy, restoreWording, sentence, sourcePattern, wholeNumber, wording} from './locale.js';
+import {ctFuneral} from './estate-planning.js';
 export const deferred = 'For professional review';
 export const skipped = 'Review this question'; // Internal answer marker; never substitutes for consent or a name.
 export const goOn = 'Continue anyway';
@@ -15,6 +16,7 @@ export const warning = 'Do not sign or use this kit as a will until a qualified 
 export const previousAdvice = 'Keep your existing will and any signed changes safe. This interview does not change them. Signing a new will could cancel earlier instructions, including ones made abroad. Have the documents checked together before signing.';
 export const petAdvice = 'Ask the people you name if they can help. Share the care plan now so someone can act right away.';
 export const funeralAdvice = 'Share this preference now with the person likely to arrange your funeral. This sheet is not a formal direction; check locally if you want it to be binding.';
+export const funeralInstructions = p => p.key==="US-CT" ? ctFuneral : funeralAdvice;
 export const civilGiftScope = 'This kit is for gifts that leave most of the estate to your heir after paying debts and making all these gifts.';
 export const orgAdvice = 'Check the exact legal name and that the organization can accept this gift for its general purposes.';
 export const forReview = 'This gift will be recorded for professional review. It will not be made by this form.';
@@ -23,7 +25,7 @@ export const alaskaOrganizationGift = 'Any part of this gift that the organizati
 export const orgTitle = 'Gifts to organizations';
 export const orgItem = 'Give an item', orgCash = 'Give money';
 export const practical = 'Care plan only', transfer = 'Transfer ownership of all my pets', customPet = 'I want another arrangement';
-export const petTerms = 'This gives all pets you own outright at death to your first carer, or your backup if the first cannot take them. No money is set aside. If neither takes them, the pets stay in your estate.';
+export const petTerms = 'All pets that belong only to you when you die go to your first carer, or to your backup if the first cannot take them. No money is set aside. If neither takes them, the pets stay in your estate. Get local legal advice if you share ownership of a pet, the seller still owns it, it serves as security for a loan or you are unsure who owns it.';
 export const petReview = 'A transfer or funds for care need professional review with this form. Your care plan will still be in your kit.';
 export const priorPrompt = 'Have you already made a will or signed a change to one?';
 export const priorExamples = 'Include handwritten wills and wills made in another country.';
@@ -31,7 +33,7 @@ export const blankAdvice = 'Your planning answers stay separate from the blank f
 export const orgGiftHelp = 'You can record gifts of money or items to organizations. The interview tells you whether the gift goes in this will or needs professional review.';
 export const orgName = 'What is the organization’s full legal name?';
 export const orgFit = 'Have you checked the recipient and do these terms match your wishes?';
-export const orgTerms = 'The gift is an unrestricted, fixed sum or one item that belongs to you alone and is free of any loan or security interest. If the item is no longer yours, there is no replacement except as required by law.';
+export const orgTerms = 'The gift is a fixed sum with no restrictions on its use or one item you own alone. Any loan used to buy the item must be fully repaid and the item must be free of security interests. If the item is no longer yours, there is no replacement except as required by law.';
 export const maineCharity = 'On the blank Maine form, enter each charity’s name and amount in section 2.3 and sign its line. No gift is made if you do not sign or if the charity no longer exists or declines the gift.';
 export const questionToDiscuss = 'Question to discuss';
 export function localizeRecordedWording(source,original=source,format) {
@@ -84,8 +86,11 @@ export function careQuestions(p,a) {
       q('petPlan','Pet care','What should the kit do for your pets?', [practical,transfer,customPet],{lines:[petAdvice,canTransferPets(p) && hasCareAnswer(a.petCarer) ? petTerms : petReview]}));
     if(a.petPlan===customPet)list.push(field('petRequest','For local advice','What arrangement would you like for your pets?','notes'));
   }
-  list.push(q('funeral','Funeral or memorial','Do you have a preference for your funeral or remains?', ['No preference','Burial','Cremation','Other arrangements'],{lines:[funeralAdvice]}));
-  if(['Burial','Cremation','Other arrangements'].includes(a.funeral))list.push(field('funeralDetails','Funeral or memorial','What should people know about your wishes or any arrangements already made?','notes',true));
+  list.push(q('funeral','Funeral or memorial','Do you have a preference for your funeral or remains?', ['No preference','Burial','Cremation','Other arrangements'],{lines:[funeralInstructions(p)]}));
+  // Keep an existing detail editable when the earlier choice has reopened.
+  // A new interview still asks for details only after a preference is chosen.
+  if(['Burial','Cremation','Other arrangements'].includes(a.funeral) ||
+    (!Object.hasOwn(a,'funeral') && Object.hasOwn(a,'funeralDetails')))list.push(field('funeralDetails','Funeral or memorial','What should people know about your wishes or any arrangements already made?','notes',true));
   return list;
 }
 export function careEntries(a) {

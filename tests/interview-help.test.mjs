@@ -761,6 +761,78 @@ test("a keepsake borrowed from somebody stays out of the will in every edition",
   }
 }));
 
+test("ownership denials and rental descriptions stay with the keepsake across language changes",()=>withCatalogs(async()=>{
+  const examples={
+    en:["the guitar that isn't mine","a rented piano","the violin that does not belong to me","my own blue guitar"],
+    cs:["kytara která není má","pronajaté piano","housle které nejsou moje","moje vlastní modrá kytara"],
+    da:["guitaren som ikke er min","det lejede klaver","violinen tilhører ikke mig","min egen blå guitar"],
+    de:["die Gitarre die nicht mir gehört","ein gemietetes Klavier","die Geige die mir nicht gehört","meine eigene blaue Gitarre"],
+    es:["La guitarra que no es mía","El piano rentado","Las tijeras que no son mías","Mi propia guitarra azul"],
+    et:["kitarr mis ei ole minu oma","renditud klaver","viiul mis ei kuulu mulle","minu enda sinine kitarr"],
+    fi:["kitara joka ei ole minun","vuokrattu piano","viulu joka ei kuulu minulle","oma sininen kitarani"],
+    fr:["la guitare qui n’est pas à moi","un piano loué","le violon qui ne m’appartient pas","ma propre guitare bleue"],
+    hr:["gitara koja nije moja","unajmljeni klavir","violina koja mi ne pripada","moja vlastita plava gitara"],
+    is:["gítarinn sem er ekki minn","leigða píanóið","fiðlan sem er ekki mín","minn eigin blái gítar"],
+    it:["la chitarra che non è mia","il pianoforte a noleggio","il violino che non mi appartiene","la mia chitarra blu"],
+    mt:["il-kitarra li mhix tiegħi","il-pjanu mikri","il-vjolin li ma jappartjenix lili","il-kitarra blu tiegħi"],
+    nb:["gitaren som ikke er min","det leide pianoet","fiolinen tilhører ikke meg","min egen blå gitar"],
+    nl:["de gitaar die niet van mij is","de gehuurde piano","de viool die mij niet toebehoort","mijn eigen blauwe gitaar"],
+    pl:["Gitara która nie jest moja","Wynajmowana gitara","Skrzypce które nie należą do mnie","Moja własna niebieska gitara"],
+    pt:["a guitarra que não é minha","o piano alugado","o violino que não me pertence","a minha própria guitarra azul"],
+    sk:["gitara ktorá nie je moja","prenajatý klavír","husle ktoré mi nepatria","moja vlastná modrá gitara"],
+    sv:["gitarren som inte är min","det hyrda pianot","fiolen tillhör inte mig","min egen blå gitarr"],
+    "zh-Hans":["不是我的吉他","我租来的钢琴","不属于我的小提琴","我自己的蓝色吉他"],
+  };
+  assert.deepEqual(Object.keys(examples).sort(),Object.keys(languages).sort());
+  const state=fixture({country:"CA",region:"ON"},{extra:item,extraItem:"a silver brooch",extraRecipient:"Emil Alder"});
+  const field=questions(on,state.answers).find(q=>q.id==="extraItem");
+  for(const [language,[denied,rented,other,owned]] of Object.entries(examples)){
+    const disputed=[denied,rented,other];
+    if(language==="es")disputed.push("La bicicleta rentada","Los relojes que no son míos","El reloj que no es mío");
+    if(language==="pl")disputed.push("Wynajmowane pianino","Wynajmowany rower","Wynajmowaną gitarę");
+    for(const edition of [language,language==="en"?"fr":"en"]){
+      await setLanguage(edition,{remember:false});
+      for(const value of disputed){
+        const reply=readAnswer(field,value,state.answers);
+        assert.equal(reply.value,undefined,value);
+        assert.equal(reply.advice,value,value);
+        assert.match(reply.error,/^This sounds like an item with a loan/,value);
+        const saved={...state,answers:{...state.answers,extraItem:value}};
+        assert.throws(()=>validateState(saved,true),{answerId:"extraItem"},value);
+      }
+      assert.equal(readAnswer(field,owned,state.answers).value,owned,owned);
+    }
+  }
+}));
+
+test("a keepsake's ownership checks work across catalogs without changing who owns it",()=>withCatalogs(async()=>{
+  const keepsake={id:"extraItem",kind:"item",giftField:"extraItem"};
+  const terms=["leased","rented","financed","mortgaged","jointly owned","co-owned","on loan","belongs to my company","not mine"];
+  const descriptions=new Set([
+    "Husle, ktoré patria mojej sestre", "Kõrvarõngad kuuluvad mu õele",
+    "Korvakorut kuuluvat siskolleni", "Gli orecchini appartengono a mia sorella",
+  ]);
+  for(const language of Object.keys(languages)){
+    await setLanguage(language,{remember:false});
+    for(const term of terms)descriptions.add("Stradivarius "+display(term));
+  }
+  for(const language of Object.keys(languages)){
+    await setLanguage(language,{remember:false});
+    for(const value of descriptions){
+      const answer=readAnswer(keepsake,value);
+      assert.equal(answer.advice,value,language+" / "+value);
+      assert.match(answer.error,/^This sounds like an item with a loan/,language+" / "+value);
+    }
+    for (const value of [
+      "Husle patria mne","Kõrvarõngad kuuluvad mulle",
+      "Korvakorut kuuluvat minulle","Gli orecchini appartengono a me",
+      "brochen tilhører kun mig","brosjen tilhører bare meg","brosjen tilhører kun meg",
+      "mi foto enmarcada de mi empresa","this brooch belongs to me alone","这枚胸针只属于我"]){
+      assert.equal(readAnswer(keepsake,value).value,value,language+" / "+value);
+    }
+  }
+}));
+
 test("localized field responses distinguish clear names and owned keepsakes from unsafe or unresolved choices",async()=>withCatalogs(async()=>{
   const beneficiary={id:"recipient",kind:"name"};
   const keepsake={id:"extraItem",kind:"item"};

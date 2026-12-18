@@ -1,4 +1,4 @@
-import {previousAdvice,orgGiftHelp,petAdvice,funeralAdvice,maineCharity} from "./planning.js";
+import {previousAdvice,orgGiftHelp,petAdvice,funeralInstructions,maineCharity} from "./planning.js";
 import {help} from "./flow.js";
 import {fold, questionSubjects} from "./help-language.js";
 import {propertyPlaceForms} from "./help-terms.js";
@@ -9,11 +9,12 @@ import {survivalHelp} from "./survival.js";
 import {businessHelp, businessWords} from "./business.js";
 import {personalNotesChoice, separateGiftAdvice, supportsGifts} from "./extras.js";
 import {markets,regions} from "./markets.js";
+import {executorResidence} from "./executor-residence.js";
 import {appointmentRequest, californiaCustodianScope, dutchWitnessEligibility, executorAgeInstruction, malteseCourt, malteseNotary, portugueseWitnesses, texasGuardianGuidance, texasCustody, maineAuthoredFit, maineSpouseAmount, maineSpouseRights, maineWitnesses, texasFamilyHome} from "./procedures.js";
 
 export const guidance = {
   giftDefinition:"A gift in a will is an instruction for a person or organization to receive money or property from your estate after you die. The form you choose determines which separate gifts it can make.",
-  keepsakeDefinition:"A keepsake is a personal item such as a watch, painting or piece of jewellery. For a separate keepsake gift, identify one item that you own outright.",
+  keepsakeDefinition:"A keepsake is a personal item such as a watch, painting or piece of jewellery. For a separate gift, identify one item you own alone. Any loan used to buy it must be fully repaid, and the item must not secure any debt.",
   handwriting:"A handwritten will is one you write yourself by hand. Local law determines whether you can use this method and which signing steps are required.",
   locationRules:"Choose your permanent home to see the rules and signing instructions for that location.",
   blankEdition:"The blank will is in English. The signing guide is in your chosen language. Use the form only if you understand the entire will.",
@@ -23,7 +24,7 @@ export const guidance = {
   tax:"This kit doesn’t calculate taxes. What the estate or a beneficiary might owe depends on the property and the tax rules that apply. A local tax authority or a tax professional can help you check before you distribute anything.",
   debt:"Make a list of what the estate owns and owes. If there may be too little to pay everyone, ask a local estates professional about the order of payment before paying creditors or giving anything to beneficiaries.",
   probate:"After a death, a court or another local authority may need to confirm the will or who can handle the estate. A signed will alone doesn’t settle that question. The process depends on the location and the property involved.",
-  familyRights:"Local law can protect a spouse, children or other dependants even if the will leaves them nothing. If you want to leave someone out, have a blended family, or a gift could affect benefits, get advice about that situation before signing.",
+  familyRights:"Local law can protect a spouse, children or other dependants even if the will leaves them nothing. If you want to leave someone out, have a blended family, or a gift could affect benefits someone receives now or may need later, get advice about that situation before signing.",
   limitedFamily:"This version leaves the remainder of your estate to one adult. It has no place to appoint a guardian or set aside money for a child. If you need either, choose a form that covers your family or get local advice.",
   capacity:"A will records the maker’s own choices. If someone needs help understanding the will or signing it, or you’re helping another person make theirs, ask a local estates professional about the options before using this kit.",
   international:"If you have property or a permanent home in more than one place, a single location choice may miss rules that affect your estate. Get advice covering each place before signing. Bring details of any existing will.",
@@ -107,13 +108,13 @@ export function helpFor(subject,p,{execution,household,descendants,maineChoice=f
   if(subject==="outside")return translatedList(["A surviving joint owner may receive jointly owned property outside your will. A named beneficiary may receive money directly from an account, pension plan or insurance policy. Property held in a trust may also pass separately.",guidance.outside]," ");
   if(subject==="notesAdd")return sentence("Choose “{0}” when the interview asks if you want to add anything else. For a message to your family, choose “{1}”. These notes go in a separate PDF and do not change who inherits.",wording(personalNotesChoice),wording("A message or another wish"));
   if(subject==="pet")return petAdvice;
-  if(subject==="funeral")return funeralAdvice;
+  if(subject==="funeral")return funeralInstructions(p);
   if(subject==="personalNotes")return guidance.personal;
-  if(subject==="personal")return translatedList([petAdvice,funeralAdvice]," ");
+  if(subject==="personal")return translatedList([petAdvice,funeralInstructions(p)]," ");
   if(subject==="process")return notes?"This path lets you write down your plans and download them to take to an appointment.":help.process;
   if(subject==="business")return businessHelp;
-  if(subject==="executorFit" && !notes && executorAgeInstruction(p))
-    return translatedList([executorAgeInstruction(p),guidance.executorFit]," ");
+  if(subject==="executorFit" && !notes)
+    return translatedList([executorResidence(p),executorAgeInstruction(p),guidance.executorFit].filter(Boolean)," ");
   if(subject==="age")return translatedList([sentence("Is {0} your permanent home, and are you at least {1}?",wording(p.name),p.minimum),"Use the place you consider your permanent home, even if you’re visiting somewhere else. The age shown is the minimum for this service."]," ");
   if(subject==="individualGifts") {
     if(notes)return "This kit records plans, including gifts you want to discuss locally.";
@@ -458,7 +459,13 @@ export function directSubject(value,place) {
   if(found.has("edit"))return "edit";
   if(found.has("aiHelp") || /\b(?:AI|IA|KI)\b/u.test(value) || /\b(?:uses?|involve|involves|using|ask|ask the|does|is) ai\b/u.test(s))return "ai";
   if(found.has("official") && (found.has("cost") || /\b(?:how much|combien|cuanto|wie viel|quanto|hoeveel|hvor meget|hur mycket|hvor mye|paljonko|hvad kostar|kui palju|kolik|ile|koliko|kolko|kemm)\b|多少钱/u.test(s)))return "cost";
-  if(found.has("executor") && /\b(?:executor\b.*\b(?:lives? abroad|lives? (?:in another|overseas)|nonresident)|nonresident executor)\b/u.test(s))return "executorFit";
+  if(found.has("executor")){
+    // A nominee living abroad and an asset abroad call for different advice.
+    const residence = /\b(?:non ?resident|out of state|residency|(?:executor|liquidator|estate trustee)s? (?:have to |need to |who )?(?:live|lives|reside|resides) (?:in|here|abroad|elsewhere|outside|overseas))\b/u.test(s);
+    const livingAbroad = found.has("international") &&
+      (/(?:^| )(?:live|lives|living|reside|resides|vivre|habiter|resider|vivir|residir|wohnen|leben|vivere|abitare|wonen|bo|asua|bua|viver|morar|elada|zit|bydlet|mieszkac|zivjeti|byvat|jghix)(?: |$)|居住|住在/u.test(s));
+    if((residence || livingAbroad) && !found.has("home") && !found.has("outside") && !found.has("business"))return "executorFit";
+  }
   if(/\b(?:forces? me|makes? me sign|coercion|coerced into signing)\b/u.test(s))return "capacity";
   for(const key of ["capacity","lifetime","familyRights","international","debt","probate","custody","survival","outside","notesAdd"])if(found.has(key))return key;
   if(found.has("pet") && found.has("funeral"))return "personal";

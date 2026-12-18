@@ -47,14 +47,6 @@ export function renderLocalRules(result, p) {
     for (const [label, url] of appointmentContacts[p.country]) appointment.append(" ", external(label, url));
     result.append(appointment);
   }
-  if (p.handOption) {
-    const hand = executionProfile(p, { execution: copyByHand });
-    const alternative = document.createElement("p");
-    alternative.append(p.key === "CA-NU" ? hand.rule :
-      "Handwriting is also available. Write the entire will yourself, then follow the dating and signing steps for this method.");
-    if (hand.legalSource !== p.legalSource) alternative.append(" ", external("Rules for a handwritten will", hand.legalSource), ".");
-    result.append(alternative);
-  }
   if (p.key === "US-ME") {
     const alternative = document.createElement("p");
     alternative.append("You may also choose the ", external("Maine statutory family will", maineOriginal), " and complete it yourself.");
@@ -63,13 +55,24 @@ export function renderLocalRules(result, p) {
   if (p.rule && p.route === "paper" && !["CA-ON", "EE", "GB-SCT", "US-PA"].includes(p.key)) {
     const rule = document.createElement("details");
     const title = document.createElement("summary");
-    title.textContent = sentence("Signing rule for {0}", wording(p.name));
+    const location = sentence("Signing rule for {0}", wording(p.name));
+    title.textContent = p.handOption
+      ? translatedList([location, "Print and sign with two witnesses"], " · ")
+      : location;
     const text = document.createElement("p");
     text.textContent = p.rule;
     const note = document.createElement("p");
     note.textContent = "Use the method in your kit if the law also allows other ways to make a will.";
     rule.append(title, text, note);
     result.append(rule);
+  }
+  if (p.handOption) {
+    const hand = executionProfile(p, { execution: copyByHand });
+    const alternative = document.createElement("p");
+    alternative.append(p.key === "CA-NU" ? hand.rule :
+      "Handwriting is also available. Write the entire will yourself, then follow the dating and signing steps for this method.");
+    if (hand.legalSource !== p.legalSource) alternative.append(" ", external("Rules for a handwritten will", hand.legalSource), ".");
+    result.append(alternative);
   }
   result.append(external(sentence("Read the source for {0}", wording(p.name)), p.legalSource));
 }

@@ -4,7 +4,20 @@ import {markets, regions, profile} from "../public/markets.js";
 import {guideResources} from "../public/guide-sources.js";
 import {afterCareExample, afterWillReading} from "../public/after-will-sources.js";
 
-test("a closing signing-guide line fits above the footer and the next paragraph moves to page two", async t => {
+test("Chinese will and guide line breaks keep punctuation with its text without changing names or graphemes", async () => {
+  const {chineseLineUnits} = await import("../public/companion-pdf.js");
+  const words = ["《", "继承法", "》", "第", "57", "条", "，", "由", "Renée Morgan", "（", "本人", "）", "。"];
+  assert.deepEqual(chineseLineUnits(words), ["《继承法》", "第", "57", "条，", "由", "Renée Morgan", "（本人）。"]);
+  const letters = ["甲", "乙", "“", "e\u0301", "！", "”", "丙", "。"];
+  assert.deepEqual(chineseLineUnits(letters), ["甲", "乙", "“e\u0301！”", "丙。"]);
+  assert.equal(chineseLineUnits(["甲", "，乙", "（", "丙）"], " ").join(" "), "甲 ，乙 （ 丙）");
+  const marks = ["字", ...Array(24).fill("！")];
+  const runs = chineseLineUnits(marks, "", s => s.length <= 5);
+  assert.ok(runs.every(s => s.length <= 5));
+  assert.equal(runs.join(""), marks.join(""));
+});
+
+test("a closing line fits above the guide footer and moves with the next paragraph if it would be stranded", async t => {
   const pdf = await import("pdf-lib");
   const {renderCompanion} = await import("../public/companion-pdf.js");
   const original = Object.getOwnPropertyDescriptor(globalThis, "document");
@@ -15,19 +28,38 @@ test("a closing signing-guide line fits above the footer and the next paragraph 
     if (original) Object.defineProperty(globalThis, "document", original);
     else delete globalThis.document;
   });
-  const doc = await pdf.PDFDocument.create();
-  const regular = await doc.embedFont(pdf.StandardFonts.Helvetica);
-  const bold = await doc.embedFont(pdf.StandardFonts.HelveticaBold);
   const paragraph = Array(18).fill("Signing guide text.").join("\n");
-  await renderCompanion({pdf, doc, regular, bold}, {country:"CA", label:"Alberta"}, "Signing and next steps", ({body}) => {
-    body(paragraph);
-    body(paragraph);
-    // The next baseline is at 73 pt, above the footer rule at 43 pt.
-    body("Find the official sources in 00-Start-here.pdf.");
-    assert.equal(doc.getPageCount(), 1);
-    body("This paragraph belongs on the next page.");
-    assert.equal(doc.getPageCount(), 2);
-  });
+  const closing = "Find the official sources in 00-Start-here.pdf.";
+  const next = "This paragraph belongs on the next page.";
+  for (const extra of [false, true]) {
+    const doc = await pdf.PDFDocument.create();
+    const regular = await doc.embedFont(pdf.StandardFonts.Helvetica);
+    const bold = await doc.embedFont(pdf.StandardFonts.HelveticaBold);
+    const drawn = [];
+    const addPage = doc.addPage.bind(doc);
+    t.mock.method(doc, "addPage", (...args) => {
+      const page = addPage(...args);
+      const drawText = page.drawText.bind(page);
+      t.mock.method(page, "drawText", (value, options) => {
+        drawn.push({value, y:options.y, page:doc.getPageCount()});
+        return drawText(value, options);
+      });
+      return page;
+    });
+    await renderCompanion({pdf, doc, regular, bold}, {country:"CA", label:"Alberta"}, "Signing and next steps", ({body}) => {
+      body(paragraph);
+      body(paragraph);
+      body(closing);
+      if (extra) body(next);
+    });
+    // Companion blocks are laid out after the callback, once the final lines are known.
+    assert.equal(doc.getPageCount(), extra ? 2 : 1);
+    const lines = drawn.filter(row => row.value === closing || row.value === next);
+    assert.deepEqual(lines.map(row => [row.value, row.page]), extra ? [[closing, 2], [next, 2]] : [[closing, 1]]);
+    if (!extra) assert.equal(lines[0].y, 73);
+    assert.equal(drawn.filter(row => row.value === "Signing guide text.").length, 36);
+    assert.ok(drawn.filter(row => row.y !== 27).every(row => row.y >= 61));
+  }
 });
 
 test("after-will sources cover all 97 homes and never assign a different place to match a language", () => {

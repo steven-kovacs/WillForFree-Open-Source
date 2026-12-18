@@ -9,7 +9,7 @@ export const preferenceKey = "wff-language";
 export const startupLanguageRecovery = Object.freeze({
   en: ["This language could not be loaded. Please try again.", "Try again"],
   fr: ["Impossible de charger cette langue. Veuillez réessayer.", "Réessayer"],
-  es: ["No se pudo cargar este idioma. Por favor, inténtalo de nuevo.", "Reintentar"],
+  es: ["No se pudo cargar este idioma. Vuelva a intentarlo.", "Reintentar"],
   de: ["Diese Sprache konnte nicht geladen werden. Bitte versuchen Sie es erneut.", "Erneut versuchen"],
   it: ["Questa lingua non è stata caricata. Riprova.", "Riprova"],
   nl: ["Deze taal kon niet worden geladen. Probeer het opnieuw.", "Opnieuw proberen"],
@@ -42,7 +42,7 @@ export function detectLanguage(preferences = []) {
 const catalogCache = new Map();
 const catalogControls = ["Language", "Loading…", "Try again", startupLanguageRecovery.en[0]];
 // Later releases can add messages while an existing tab still uses this bundle.
-const minimumCatalogEntries = 2741;
+const minimumCatalogEntries = 2800;
 let catalog = {}, locale = "en", choice = "", revision = 0, generating = 0;
 let kitLocale = null, kitTail = Promise.resolve();
 function catalogFor(language) {
@@ -132,9 +132,12 @@ const marker = Symbol("localize authored substitution");
 export const wording = value => ({[marker]:true, value});
 // The English spelling is part of saved cash confirmations. Localize only their displayed amount.
 export const wholeNumber = number => ({[marker]:true, value:number.toLocaleString("en"), number});
-const fill = (pattern, pick) => pattern.replace(/\{(\d+)\}([.。])?/g, (_, index, period = "") => {
+const fill = (pattern, pick, source = pattern) => pattern.replace(/\{(\d+)\}([.。])?/g, (_, index, period = "") => {
   const text = String(pick(Number(index)));
-  return period && text.endsWith(period) ? text : text + period;
+  // This saved key inserts a menu title, sometimes prefixed by the gift number.
+  // Keep the title’s question mark and any surrounding localized quotation marks.
+  const menuQuestion = source === "Reconsider the previously recorded choices at {0}." && /[?？]$/u.test(text);
+  return period && (text.endsWith(period) || menuQuestion) ? text : text + period;
 });
 export function sentence(pattern,...values) {
   // Keep canonical choices and identifiers intact. Only the view resolves these messages.
@@ -164,6 +167,22 @@ export function translatedList(words, separator) {
 }
 // Earlier planning records retain the authored keys that were current when saved.
 const earlierCopy = new Map([
+  [
+    "Check your first choice and any backup for the person who will administer your estate under Maryland Estates and Trusts section 5-105. U.S. citizens and people with U.S. permanent resident status meet the citizenship or immigration condition. Anyone else must be domiciled in the United States (have their permanent home there) and must be your spouse, ancestor, descendant or sibling. A nominee who is not a Maryland resident must file an irrevocable designation with the register naming a Maryland resident to receive legal papers. Age, capacity, serious criminal convictions and some court offices can also affect appointment.",
+    "Check your first choice and any backup for the person who will administer your estate under Maryland Estates and Trusts section 5-105. U.S. citizens and people with U.S. permanent resident status meet the citizenship or immigration condition. Anyone else must be domiciled in the United States (have their permanent home there) and must be your spouse, ancestor, descendant or sibling. A nominee who is not a Maryland resident must file an irrevocable designation with the Register of Wills naming a Maryland resident to accept formal service of legal papers on the nominee’s behalf. Age, capacity, serious criminal convictions and some court offices can also affect appointment.",
+  ],
+  [
+    "Should each person have to live 30 days after you to inherit?",
+    "Should each individual have to outlive you by at least 30 days to receive a gift under this will?",
+  ],
+  [
+    "This will asks that each person receiving a gift live at least 30 days after you.",
+    "This will requires each individual receiving a gift to outlive you by at least 30 days. This condition does not apply to organizations.",
+  ],
+  [
+    "Oklahoma guardianship or conservatorship",
+    "Oklahoma rules on guardianship or conservatorship",
+  ],
   ["Your partner’s gift", "What you leave to your partner"],
   [
     "If someone is helping you read the screen, that is different from someone choosing your answers. This form needs to be your own decision.",
@@ -228,7 +247,7 @@ export function displayWithKitFileNames(value, filename, depth=0) {
       if (!part?.[marker]) return part;
       return typeof part.number === "number" ? part.number.toLocaleString(locale) : displayWithKitFileNames(part.value,filename,depth+1);
     };
-    return fill(fileReferences(pattern ? edgeSpaces(record.pattern,pattern) : record.pattern,filename),replace);
+    return fill(fileReferences(pattern ? edgeSpaces(record.pattern,pattern) : record.pattern,filename),replace,record.pattern);
   }
   if(Object.hasOwn(kitFiles,value))return filename(value);
   const trimmed=tidy(value);

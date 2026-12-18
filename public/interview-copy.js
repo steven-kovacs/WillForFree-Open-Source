@@ -1,11 +1,13 @@
 import {orgGiftHelp, earlierQuestions, hasPrior, deferred, transfer, customPet, canTransferPets, organizationEntries, canGiveToOrganization, forReview, skipped, civilGiftScope, questionToDiscuss, retainedCheckRows, localizeRecordedWording} from "./planning.js";
 import { currentLanguage, editionNotice, sentence, translatedList, wholeNumber, wording } from "./locale.js";
 import { executionLabel } from "./markets.js";
+import { eligibleAdultName, executorResidence } from "./executor-residence.js";
 import { californiaSpouseChoice, offersSurvival, partnerResidue, refusalToBackup, survivalHelp, texasResidueChoices } from "./survival.js";
 import {backupOnDeath, britishPosthumousBirth, independentDecisions, protectedFamily, ownChoicesHelp} from "./suitability.js";
 import {limitsAppointiveProperty,  appointmentInterpreter, appointmentRequest, californiaBond, californiaCommunityShare, californiaCustodianScope, californiaGuardianScope, executorAgeInstruction, maineRemainder, maineSpouseAmount, maineSpouseRights, texasFamilyHome, texasGuardianGuidance, texasUnsignedChoice, texasInformalMarriage, estatePropertyGuide } from "./procedures.js";
 import { businessHelp, ownsBusiness } from "./business.js";
-import { item, cash, ordinaryGifts, giftList, giftText, personal, personalNotesChoice, adviceOption, adviceChoice, finishForm, finishNotes, differentTerms, giftCurrency, keepForAdvice, cancelAdvice, combinedGiftHint, giftEntryLimit, moreGiftsTitle } from "./extras.js";
+import { adviceFor, estateConcerns, noDetails, propertyExamples } from "./estate-planning.js";
+import { businessItemAdvice, workGiftsForReview, item, cash, ordinaryGifts, giftList, giftText, personal, personalNotesChoice, adviceOption, adviceChoice, finishForm, finishNotes, differentTerms, giftCurrency, keepForAdvice, cancelAdvice, combinedGiftHint, giftEntryLimit, moreGiftsTitle } from "./extras.js";
 
 export const YES = "Yes, all apply", STOP = "No or unsure";
 const option = (value, label = value) => ({ value, label });
@@ -18,6 +20,10 @@ const check = (title, lines, pass = "Yes", fail = "No", tip = "", yesPass = true
 });
 const exception = (title, lines, tip, pass="None of these", fail="At least one applies") =>
   check(title, lines, pass, fail, tip, false);
+function riskCheck(p, topic, title, lines) {
+  const advice = adviceFor(p,topic);
+  return {...exception(title,lines,advice[0],"No","Yes"),topic};
+}
 const simpleLabels = {
   "1 · Registered spouse or partner, then descendants":californiaSpouseChoice,
   "One adult beneficiary":"One adult", "Another situation":"A different arrangement",
@@ -41,17 +47,20 @@ const rest = "What’s left means your money and property after debts, expenses 
 const federal = "Federal estate rules may apply if you usually live on a First Nations reserve or on Crown land and are registered or eligible to register under Canada’s Indian Act. Indigenous identity alone does not determine whether those rules apply.";
 const careRole = "A guardian looks after a child; the person managing the child's money can be someone else.";
 const fallback = "If nobody you name can inherit what’s left, local law decides who gets it.";
-const timing = p => offersSurvival(p) ? "This will asks that each person receiving a gift live at least 30 days after you." :
+const timing = p => offersSurvival(p) ? "This will requires each individual receiving a gift to outlive you by at least 30 days. This condition does not apply to organizations." :
   p.civil || p.country === "GB" || p.key === "CA-ON" ? "Local rules apply if it isn’t clear who died first." : "Local rules can require someone to live a minimum time after you to receive a gift.";
 const notes = p => ["planning","professional"].includes(p.route);
 const one = (...vs) => [regular(...vs)];
+export function courtFormLines(p) {
+  return [editionNotice(p),"You can make choices here or fill in the remaining optional sections yourself on the form."].filter(Boolean);
+}
 export function interviewCards(q,p,a={}, legacyChecks=[]) {
   const family = ["Children first","Partner, then children"].includes(a.household);
   const partner = a.household==="Partner, then children";
   if(q.id==="orgGift1")return [card(q.prompt,q.lines,q.values.map((v,i)=>option(v,i===0?"No":v)))];
   if (q.giftField==="extraTotal" || /^orgTotal\d+$/.test(q.id)) return one(q,q.prompt,[combinedGiftHint]);
   if(q.id==="mainePaperChoice")return [card(q.prompt,[maineSpouseAmount,maineRemainder,maineSpouseRights],q.values.map(v=>option(v,v===STOP?"Make a notes kit":v)))];
-  if (q.planStep) return one(q,q.prompt,q.lines || []);
+  if (q.planStep && !q.independentCheck) return one(q,q.prompt,q.lines || []);
   if (q.giftMenu) {
     const addItem=q.values.includes(item), addCash=q.values.includes(cash);
     const limitReached=p.route==="official" && !addItem && !addCash && q.id!=="extra";
@@ -64,7 +73,7 @@ export function interviewCards(q,p,a={}, legacyChecks=[]) {
     const isItem=a[q.giftStart]===item, ca=p.key==="US-CA", tx=p.key==="US-TX";
     const lines=[];
     const first=card(isItem?"Do you own the item outright?":"Are you giving a set amount of money?",[
-      isItem?"It’s one physical item you own by yourself, with no loan against it.":sentence("The gift will be a specific amount in {0}.", giftCurrency(p)),
+      isItem?"It’s one physical item you own alone. Any loan used to buy it has been repaid, and the item doesn’t secure any debt.":sentence("The gift will be a specific amount in {0}.", giftCurrency(p)),
       ...(isItem && a.businessOwnership===ownsBusiness ? ["Choose a personal keepsake here. Your business interest follows the rest of your estate."] : [])
     ],[option("Yes, that fits","Yes"),option(differentTerms,"I need a different arrangement")]);
     if(ca) lines.push("One adult or one charity can receive this gift. A person generally must survive you by at least five days. Check the charity’s registered name if applicable. Sign the box beside each gift you are making.");
@@ -107,8 +116,13 @@ export function interviewCards(q,p,a={}, legacyChecks=[]) {
       "If you want a different person to inherit it, want to keep it out of this will, or need the will to say who runs or buys the business, choose “I want a different plan”."
     ],"Yes, the same people","I want a different plan","Leaving a business unnamed doesn’t keep it out of the will. A plan for a different owner or a second will needs to fit with your personal will before you sign.")];
     case "estateScope": return [
-      exception(sentence("Do you own any assets outside {0}?", wording(p.name)),["For example, count money in a bank account, a share in a business or land in another jurisdiction."],"This form covers an estate in one place. Property elsewhere can involve more than one set of inheritance rules.","No","Yes"),
-      exception("Do any of these apply to your plans?",["There is an agreement with someone else about who inherits.","There’s a disagreement about who you must support.","A gift in this will could affect someone’s benefits, or someone else needs to sign the will for you."],"For example, an inheritance can change payments someone gets because of a disability. If any of these fit, this form can’t account for it.")];
+      riskCheck(p,"property",sentence("Do you own any assets outside {0}?", wording(p.name)),[propertyExamples]),
+      exception("Do any of these apply to your plans?",estateConcerns,"This form cannot resolve inheritance agreements, support disputes or signing for someone else.")];
+    case "blankAssets": return [riskCheck(p,"property",q.prompt,[propertyExamples])];
+    case "benefitCheck": return [riskCheck(p,"benefits",q.prompt,[noDetails])];
+    case "giftSupport": return [riskCheck(p,"management",q.prompt,[])];
+    case "ctBond": case "ctSale": case "ctKind": case "ctDigital":
+      return one(q,q.prompt,q.lines);
     case "localLaw":
       if(p.country==="CA") return [exception("Could special rules apply to anything you own?",[sentence("For example: rights to land on a First Nations reserve, or property that follows different inheritance rules from the rest of {0}.", wording(p.name)),federal],federal,"No, just the usual rules","Yes, special rules may apply")];
       if(p.country==="US") return [exception("Does anything you own follow special inheritance rules?",[sentence("For example, land the United States holds in trust for a Tribe or an individual Native American, or other property whose inheritance is not governed by the law of this state ({0}).", wording(p.name))],"Different inheritance rules can apply to land the United States holds in trust for a Tribe or an individual Native American. If you are unsure which inheritance rules apply to any asset you own, check before using this form.","No, only this state’s inheritance rules","Yes, special rules may apply")];
@@ -118,12 +132,18 @@ export function interviewCards(q,p,a={}, legacyChecks=[]) {
     case "familyFit":
       if(family) return [check(partner ? "Does this describe your family today?" : "Does this describe your family?",[
         partner ? (p.country==="GB" ? "You’re together with your spouse or registered civil partner. All your children are living and are children of both of you." : "You and your partner are together. All your children are living and are children of both of you.") : "You have no spouse or partner and all your children are living.",
-        partner && p.country!=="GB" ? "There’s no former partner, other dependant or competing claim for support." : partner ? "There are no competing claims for support or property." : "Nobody else depends on you for support, and there are no unresolved support duties or family disputes."],"Yes, that’s my family","My situation is different","If a child has died, a past partner may have a claim, or someone else depends on you, this family option may not fit.")];
+        partner && p.country!=="GB" ? "You have no former partner and no one else depends on you for support. No claim for support conflicts with this plan or with another claim." : partner ? "No claim for support or property conflicts with this plan or with another claim." : "Nobody else depends on you for support, and there are no unresolved support duties or family disputes."],"Yes, that’s my family","My situation is different","If a child has died, a past partner may have a claim, or someone else depends on you, this family option may not fit.")];
       return [exception("Do you have any of these family ties?",["A spouse or partner, children, grandchildren or later generations.",...(p.civil?["A living parent, grandparent or other ancestor."]:[]),"Someone who depends on you or is owed support."],"This option leaves what’s left to one adult. Your permanent home and the property covered must both be here.")];
     case "maker": return one(q,notes(p) ? "What name would you like on your notes?" : "What’s your full legal name?",notes(p)?[]:["Write it the way you want it to appear on your will."]);
     case "town": return one(q,"What town or city do you live in?",["Just the place name. No street address needed."]);
-    case "executor": return one(q,"Who would you trust to handle the paperwork after you die?",[sentence("{0} This person pays bills and carries out your will.", wording(p.key==="CA-QC"?"In Québec this person is called a liquidator.":"This person is called your executor.")),p.route==="official"?"Enter their full legal name.":sentence("Enter the full legal name of an eligible adult who lives in {0}.", wording(p.name)),...[executorAgeInstruction(p)].filter(Boolean)]);
-    case "alternate": return one(q,"Who could do that job if your first choice can’t?",["Enter a different adult’s full name, or skip this."]);
+    case "executor": return one(q,"Who would you trust to handle the paperwork after you die?",[
+      sentence("{0} This person pays bills and carries out your will.", wording(p.key==="CA-QC"?"In Québec this person is called a liquidator.":"This person is called your executor.")),
+      p.route==="official" ? "Enter their full legal name." : eligibleAdultName,
+      executorResidence(p),executorAgeInstruction(p)
+    ].filter(Boolean));
+    case "alternate": return one(q,"Who could do that job if your first choice can’t?",[
+      "Enter a different adult’s full name, or skip this.",executorResidence(p),executorAgeInstruction(p)
+    ].filter(Boolean));
     case "partner": case "spouse": return one(q,q.prompt);
     case "children": case "formChildren": return one(q,"What are the full names of your living children?",["Include adopted children. Put one name on each line or separate the names with commas."]);
     case "care": case "familyGuardian":
@@ -186,7 +206,7 @@ export function interviewCards(q,p,a={}, legacyChecks=[]) {
     case "okCourtOrder": return [check(q.prompt, [])];
     case "australianClaims": return [check("Do both statements describe your situation?",[
       sentence("Your entire estate is governed by the law of the selected jurisdiction ({0}).", wording(p.name)),
-      "There’s no claim involving a former or separated partner, stepchild, household member, someone who depended on you or someone you had a close personal relationship with."
+      "There’s no claim involving a former partner, a partner you’re separated from (even on a trial basis), a stepchild, a household member, someone who depended on you or someone you had a close personal relationship with."
     ],YES,"No")];
     case "australianParents":
     case "austrianCare":
@@ -200,7 +220,7 @@ export function interviewCards(q,p,a={}, legacyChecks=[]) {
       : [check(q.prompt,[survivalHelp(p)],"Yes","No")];
     case "protectedShares": return [check("Are you free to leave what you own to the two adults you named?",[protectedFamily,backupOnDeath],"Yes","No")];
     case "nzParentsPromises": return [exception("Do either of these apply to you?",["You have a living parent.","You promised, even informally, to leave someone something for work, services or care."],"In New Zealand, a parent who is still alive may sometimes claim financial support from your estate, even if you never supported them.","Neither applies")];
-    case "surviveThirty": return [check("Should each person have to live 30 days after you to inherit?",["This includes your backup. For example, if someone dies two days after you, the will treats them as having died first.","Their separate gift goes back into what’s left. Your backup gets what’s left only if they also live 30 days after you."],"Yes, use 30 days","I want different timing")];
+    case "surviveThirty": return [check("Should each individual have to outlive you by at least 30 days to receive a gift under this will?",["This includes your backup. For example, if someone dies two days after you, the will treats them as having died first.","Their separate gift goes back into what’s left. Your backup gets what’s left only if they also live 30 days after you."],"Yes, use 30 days","I want different timing")];
     case "marriage": return one(q,"Which describes your relationship status today?",[
       texasInformalMarriage,
       sentence("Choose “{0}” if you are unsure whether you are legally married.", wording(friendlyValue("None of these",p))),
@@ -214,7 +234,7 @@ export function interviewCards(q,p,a={}, legacyChecks=[]) {
     case "custodian": return one(q,q.prompt,[californiaCustodianScope]);
     case "custodyAge": return one(q,q.label,["Choose any age from 18 through 25.",californiaCustodianScope]);
     case "txLiving": return one(q,"Are all your children living, and do you have between one and seven children?",["If so, you can list them here. Otherwise, fill in the family details on the court form."]);
-    case "formFinish": return [check("Will you read the whole court form and follow its signing instructions?",[editionNotice(p),"You can make choices here or fill in the remaining optional sections yourself on the form."].filter(Boolean),"Yes","No")];
+    case "formFinish": return [check("Will you read the whole court form and follow its signing instructions?",courtFormLines(p),"Yes","No")];
     case "caExtras": return one(q,"Would you like to fill in any other gift boxes on the printed form?",["For now, your home, personal belongings and money can go to the people you already chose. You can still add up to five cash gifts in this chat."]);
     case "txSpecific": return one(q,"Would you like to fill in other gift boxes on the Texas form?",["You can use your choice in section 2 for everything. You can still add up to eight gifts here."]);
     case "caBond": return one(q,"Do you want your executor to be excused from posting a bond?",["A bond is a financial safeguard. To waive it, you sign the box in paragraph 9. If you don’t want to waive it, leave that box unsigned.",californiaBond]);
@@ -270,6 +290,7 @@ export function mattersForReview(p,a,issues={},all=[],record=[],reviewNotes=[],c
   const savedMatters=cards=>retainedCheckRows(cards).map(([title,detail])=>[title,detail,true,undefined,true]);
   const rows=record.filter(([label])=>label===questionToDiscuss).flatMap(([label,value,saved])=>
     Array.isArray(saved) ? savedMatters(saved.slice(-1)) : [[label,value,true]]);
+  for (const gift of workGiftsForReview(a)) rows.push([businessItemAdvice,gift.description,true]);
   if(hasPrior(a))rows.push([earlierQuestions(a)[0].prompt,a.priorWill,false]);
   const questionAt=(id,part)=>{
     const q=all.find(q=>q.id===id);
@@ -281,7 +302,7 @@ export function mattersForReview(p,a,issues={},all=[],record=[],reviewNotes=[],c
     if (Array.isArray(checks[id])) rows.push(...savedMatters(checks[id]));
     else {
       const {card,title:question}=questionAt(id,part);
-      const title=card?translatedList([question,...card.lines]," · "):question;
+      const title=card?translatedList([question,...card.lines,...adviceFor(p,card.topic)]," · "):question;
       rows.push([title,answer,!(card?.options.some(o=>o.label===answer) || [deferred,"You said someone may be pressuring you.","The publisher’s form is unavailable here."].includes(answer))]);
     }
     if(note)rows.push(["For local advice",note,true]);

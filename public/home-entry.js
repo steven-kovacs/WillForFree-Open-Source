@@ -12,7 +12,7 @@
   const loadingCopy = {
     en: ["Loading the will chat…", "Read the guide while you wait"],
     fr: ["Chargement du chat testamentaire…", "Lisez le guide pendant que vous attendez"],
-    es: ["Cargando el chat del testamento…", "Lee la guía mientras esperas"],
+    es: ["Cargando el chat del testamento…", "Lea la guía mientras espera"],
     de: ["Lade den Testament-Chat…", "Lesen Sie den Leitfaden, während Sie warten"],
     it: ["Caricamento della chat del testamento…", "Leggi la guida mentre aspetti"],
     nl: ["De testamentenchat wordt geladen…", "Lees de gids terwijl u wacht"],
@@ -22,7 +22,7 @@
     fi: ["Ladataan testamenttikeskustelua…", "Lue opas odottaessasi"],
     is: ["Hleður erfðaskrárspjallið…", "Lestu leiðbeininguna meðan þú bíður"],
     pt: ["A carregar o chat do testamento…", "Leia o guia enquanto espera"],
-    et: ["Testamendi vestluse laadimine…", "Loe juhendit oodates"],
+    et: ["Testamendi vestluse laadimine…", "Oodates lugege juhendit"],
     cs: ["Načítá se chat o závěti…", "Přečtěte si průvodce, zatímco čekáte"],
     pl: ["Ładowanie czatu testamentowego…", "Przeczytaj przewodnik podczas oczekiwania"],
     hr: ["Učitavanje razgovora o testamentu…", "Pročitajte vodič dok čekate"],

@@ -1,3 +1,5 @@
+import { ownsBusiness } from "./business.js";
+import { describesWorkEquipment } from "./local-wording.js";
 import { currentLanguage, sentence, translatedList, wholeNumber, wording } from "./locale.js";
 import {organizationEntries, planningReview, skipped} from "./planning.js";
 import {survivalHelp} from "./survival.js";
@@ -68,6 +70,15 @@ function* itinerary(a) {
     } else { yield {...stop,kind:"end"}; return; }
   }
 }
+// The terms can be answered before an item has a description or recipient.
+// Follow the same menu sequence as the interview, including notes and court forms.
+export function itemConfirmationIds(answers) {
+  const ids = new Set();
+  for (const step of itinerary(answers)) {
+    if (step.kind === "gift" && step.value === item) ids.add(giftKey("extraFit",step.n));
+  }
+  return ids;
+}
 const giftAt = (a,step) => ({ n:step.n, type:step.value, start:step.slot,
   description:a[giftKey("extraItem",step.n)], amount:a[giftKey("extraAmount",step.n)],
   recipient:a[giftKey("extraRecipient",step.n)], who:a[giftKey("extraWho",step.n)],
@@ -127,7 +138,10 @@ export const itemIdentity = v => giftIdentity(v).replace(/^(?:(?:my|the|a|an) )+
 // Identify only the kind of gift in ordinary conversation. Never infer a binding amount, recipient or description.
 // An outright item gift cannot contradict its own ownership confirmation.
 export function itemOwnershipIssue(text) {
-  return /(?<![\p{L}\p{M}\p{N}_])(?:leased|lease|leasing|financed|financing|rented|rental|borrowed|on loan|lien|mortgaged|encumbered|loan|owing|owe|co[ -]?own(?:ed|s)?|joint(?:ly)?[ -]owned|shared ownership|not (?:mine|solely mine)|(?:does|do) not belong to (?:me|us)|on behalf of|for the account of|(?:has|have) lent (?:it )?to me|(?:lent|loaned) to (?:me|us)|(?:lent|loaned|lends|loans) (?:me|us)|(?:i|we) (?:have|need) to return (?:it )?to|(?:do not|don['’]t|only partly|partially) own|own (?:together|jointly|with)|(?:i|we) (?:(?:am|are) )?(?:still )?paying (?:off|for)|(?:on|in) instal{1,2}ments|(?:i|we) (?:(?:currently|still) )?(?:rent|lease|owe on)|not (?:yet |fully )?paid off|belongs to (?:my|our|another|someone)|owned by (?:my|our|someone))(?![\p{L}\p{M}\p{N}_])/iu.test(text);
+  // Do not treat an explicit no-loan or fully repaid description as current
+  // borrowing. Keep checking the rest for any conflicting ownership terms.
+  const description = text.replace(/(?<!\bnot )\b(?:without a loan|with (?:the |my )?loan (?:fully repaid|paid (?:off|in full)))[.!]?$/iu, "");
+  return purchaseInProgress(description) || /(?<![\p{L}\p{M}\p{N}_])(?:leased|lease|leasing|financed|financing|rented|rental|borrowed|on loan|lien|mortgaged|encumbered|loan|owing|owe|co[ -]?own(?:ed|s)?|joint(?:ly)?[ -]owned|shared ownership|not (?:mine|solely mine)|(?:does|do) not belong to (?:me|us)|on behalf of|for the account of|(?:has|have) lent (?:it )?to me|(?:lent|loaned) to (?:me|us)|(?:lent|loaned|lends|loans) (?:me|us)|(?:i|we) (?:have|need) to return (?:it )?to|(?:do not|don['’]t|only partly|partially) own|own (?:together|jointly|with)|(?:i|we) (?:(?:am|are) )?(?:still )?paying (?:off|for)|(?:on|in) instal{1,2}ments|(?:i|we) (?:(?:currently|still) )?(?:rent|lease|owe on)|not (?:yet |fully )?paid off|belongs to (?:my|our|another|someone)|owned by (?:my|our|someone))(?![\p{L}\p{M}\p{N}_])/iu.test(description);
 }
 export function giftIntents(v) {
   const types=[];
@@ -136,8 +150,15 @@ export function giftIntents(v) {
   return types;
 }
 export const giftText = (p,g) => g.type === item ? g.description : giftCurrency(p)+" "+Number(g.amount).toLocaleString(currentLanguage());
+export const businessItemAdvice = "You chose to leave your interest in the business with the rest of your estate. Choose a personal keepsake here. If you want a business asset to go to someone else, save that request for separate advice.";
+// An older draft may already contain work equipment. Keep the gift in the
+// answers and explain why it needs review before issuing a will.
+export function workGiftsForReview(answers) {
+  if (answers.businessOwnership !== ownsBusiness) return [];
+  return giftList(answers).filter(g => g.type === item && describesWorkEquipment(g.description));
+}
 export function wishesProfile(p, a, issues={}) {
-  return (needsAdvice(a) || Object.keys(issues).length || planningReview(p,a,ordinaryGifts(a).length)) && !["planning","professional"].includes(p.route)
+  return (needsAdvice(a) || Object.keys(issues).length || workGiftsForReview(a).length || planningReview(p,a,ordinaryGifts(a).length)) && !["planning","professional"].includes(p.route)
     ? { ...p, route: "planning", use: "planning" } : p;
 }
 export function notesEntries(a) {
@@ -192,14 +213,20 @@ export function extraQuestions(p, a) {
     const add=(stem,q) => list.push({ ...q, id:giftKey(stem,n), label:sentence("Gift {0} · {1}", n, wording(q.label)), giftNumber:n, giftStart:slot, giftField:stem, giftMenu:stem==="extraAfter" });
     const opt=(stem,label,prompt,values) => add(stem,choice("",label,prompt,values));
     const input=(stem,label,prompt,kind) => add(stem,field("",label,prompt,kind));
-    const fit = p.civil ? (sentence("Do you want your heir to {0} to one independent adult, only if they survive you? If they die first, nobody takes this gift in their place and it remains with the rest of the estate. All these gifts together must leave most of the estate for the heir after debts.{1}{2}{3}", wording(g.type===item ? "deliver one specific, solely owned, unencumbered keepsake, with no replacement if it is no longer yours" : "pay a fixed estate gift in " + currency), wording(p.country==="CZ" ? " An heir may claim reduction to keep a quarter of their inheritance free of legacies." : ""), wording(p.country==="NO" ? " This chooses a different outcome from Norway’s usual substitution of the recipient’s descendants." : ""), wording(p.country==="PL" ? " This is a direction to your heir to perform the gift; ownership does not pass automatically to the recipient." : "")))
+    const fit = p.civil ? (sentence("Do you want your heir to {0} to one independent adult, only if they survive you? If they die first, nobody takes this gift in their place and it remains with the rest of the estate. All these gifts together must leave most of the estate for the heir after debts.{1}{2}{3}", wording(g.type===item ? "deliver one specific, solely owned, unencumbered keepsake, with no replacement if it is no longer yours" : sentence("pay a fixed estate gift in {0}", currency)), wording(p.country==="CZ" ? " An heir may claim reduction to keep a quarter of their inheritance free of legacies." : ""), wording(p.country==="NO" ? " This chooses a different outcome from Norway’s usual substitution of the recipient’s descendants." : ""), wording(p.country==="PL" ? " This is a direction to your heir to perform the gift; ownership does not pass automatically to the recipient." : "")))
       : p.key === "US-TX"
       ? sentence("Is this {0} for one adult under the Texas form’s section 3.3? Its survival rule requires the recipient to be living 30 days after your death. The printed form governs if the gift cannot take effect. For a condition, a different survival period or a different fallback, choose local advice.", wording(g.type === item ? "one physical keepsake you own outright" : "one fixed amount in US dollars"))
       : g.type === item
         ? "Is this one physical keepsake you own outright, free of any loan or security interest, for one adult who survives you? If you no longer own it at death, there is no replacement gift except any proceeds protected by law. If they die first, the item follows the rest of your estate. For joint property, a pet, land or different terms, choose local advice."
         : ca ? "Is this one fixed US-dollar gift to one adult or one charity on the California form’s terms? An individual generally must live at least 120 hours (five days) after your death. For a charity, verify its full legal name. You will sign the box beside each gift."
         : sentence("Is this a fixed cash gift in {0} for one adult who survives you? Cash gifts are paid before the residue and may be reduced if the estate is short. If they die first, the gift follows the residue. For a charity, conditions or another arrangement, choose local advice.", currency);
-    opt("extraFit","Terms",fit + (p.route==="official" ? "" : " " + survivalHelp(p)) + (p.country==="GB" && ["Partner, then children","Children first"].includes(a.household) ? " Even if this recipient is your child, the recipient’s descendants will not take this separate gift if the recipient dies before you." : ""),["Yes, that fits",differentTerms]);
+    // Keep the full question translatable when an earlier record uses the
+    // combined text instead of the short cards shown in the interview.
+    const terms = [fit];
+    if (p.route!=="official") terms.push(survivalHelp(p));
+    if (p.country==="GB" && ["Partner, then children","Children first"].includes(a.household))
+      terms.push("Even if this recipient is your child, the recipient’s descendants will not take this separate gift if the recipient dies before you.");
+    opt("extraFit","Terms",translatedList(terms," "),["Yes, that fits",differentTerms]);
     if ([bespoke,differentTerms].includes(a[giftKey("extraFit",n)])) break;
     if (g.type===item) input("extraItem","Keepsake","Which item? Give a short, identifying description, for example “gold wedding ring engraved June 1984”. Each keepsake should be distinguishable from the others.","item");
     else input("extraAmount",sentence("Fixed sum ({0})", currency),sentence("How much in {0} for this gift? Enter a whole amount from 1 to 999,999, for example 500.", currency),"amount");
@@ -224,4 +251,12 @@ export function extraQuestions(p, a) {
   }
   if (needsAdvice(a)) list.push(field("extraRequest","For local advice","What gift, condition or instruction do you want to discuss? This download will be a planning or appointment kit, with your answers and this request. It won’t include a will to sign. Do not enter passwords or account details.","notes"));
   return list;
+}
+
+// A present purchase arrangement conflicts with the outright ownership check.
+// Keep a subject such as "my book on finance" separate from a financed item.
+function purchaseInProgress(description) {
+  const text = description.normalize("NFKC").replace(/[\p{Pd}\s]+/gu, " ")
+    .replace(/\b(?:on finance|on (?:a )?hire purchase) now (?:fully )?paid (?:off|in full)[.!]?$/iu, "");
+  return /(?<![\p{L}\p{M}\p{N}_])(?:(?:still|currently) on (?:finance|credit)|(?:on|under) (?:a )?hire purchase|(?:on|under) (?:(?:an? )?(?:active |current )?)finance agreement|(?:with )?finance (?:still )?outstanding|outstanding finance|(?:still )?being paid off|(?:car|vehicle|van|motorcycle|motorbike|truck|watch|ring|bicycle|bike|piano|guitar|camera) (?:is )?on finance)(?![\p{L}\p{M}\p{N}_])/iu.test(text);
 }

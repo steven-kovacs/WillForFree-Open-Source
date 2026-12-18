@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fixture} from "./fixtures.mjs";
 import {copyByHand,executionProfile,planDescription,profile,markets,regions} from "../public/markets.js";
-import {questions,readAnswer,validateState,preserveAsNotes} from "../public/will.js";
+import {questions,readAnswer,validateState,preserveAsNotes,texasAlternates,recordedCard} from "../public/will.js";
 import {after,sections,signing} from "../public/document.js";
-import {interviewCards} from "../public/interview-copy.js";
+import {interviewCards,courtFormLines} from "../public/interview-copy.js";
+import {renderLocalRules} from "../public/legal-locations.js";
 import {helpFor} from "../public/interview-help.js";
 import {canadianGiftClause, courtOutrightChoice, survivalHelp, texasChildlessSpouseGift} from "../public/survival.js";
 import {languages,setLanguage} from "../public/locale.js";
@@ -14,6 +15,56 @@ import {documentUse} from "../public/release.js";
 import {readFile} from "node:fs/promises";
 import {appointmentContacts, appointmentInterpreter, appointmentPapers, appointmentRequest, depositCustody, dutchWitnesses, europeanNetherlands, procedures} from "../public/procedures.js";
 const home=(country,region="")=>({country,region});
+test("Canadian signing rules stay with the printed option before any handwriting alternative",()=>{
+  const original=globalThis.document;
+  const element=tag=>({
+    tag, children:[],
+    append(...items){this.children.push(...items);},
+    replaceChildren(...items){this.children=items;},
+  });
+  globalThis.document={createElement:element};
+  try {
+    const printed=[];
+    for(const region of Object.keys(regions.CA)){
+      const p=profile(home("CA",region)),root=element("section");
+      renderLocalRules(root,p);
+      const details=root.children.find(node=>node.tag==="details");
+      if(region==="ON"){
+        assert.equal(details,undefined);
+        assert.match(root.children[1].textContent,/printed will/);
+        continue;
+      }
+      assert.equal(details.children[1].textContent,p.rule);
+      const location="Signing rule for "+p.name;
+      if(!p.handOption){
+        assert.equal(details.children[0].textContent,location);
+        continue;
+      }
+      printed.push(region);
+      assert.equal(root.children[2],details);
+      assert.equal(details.children[0].textContent,location+" · Print and sign with two witnesses");
+      const hand=root.children[3].children[0];
+      if(region==="NU")assert.equal(hand,p.handRule);
+      else assert.match(hand,/^Handwriting is also available/);
+    }
+    assert.equal(printed.length,10);
+  } finally {
+    if(original===undefined)delete globalThis.document;
+    else globalThis.document=original;
+  }
+});
+
+test("the family fallback depends on all descendants and any prior gift to a surviving partner",()=>{
+  for (const place of [home("CA","ON"),home("GB","ENG"),home("GB","WLS")]) {
+    for (const household of ["Children first","Partner, then children"]) {
+      const {answers}=fixture(place,{household});
+      const [,gift]=sections(profile(place),answers).find(([name])=>name==="Gifts of my remaining estate");
+      const priority=household==="Partner, then children" ? "my spouse or partner does not survive me and " : "";
+      assert.ok(gift.includes("If "+priority+"none of my descendants survives me under these rules, I give the residue to "+answers.backup+" if they survive me."));
+      assert.equal(gift.includes("my spouse or partner does not survive me"),Boolean(priority));
+    }
+  }
+});
 test("Ontario family branches and minor trusts use the same survival rule for a later-born descendant",()=>{
   for(const execution of ["Print and sign with two witnesses",copyByHand]){
     const place=home("CA","ON"),state=fixture(place,{execution,household:"Children first"});
@@ -21,7 +72,11 @@ test("Ontario family branches and minor trusts use the same survival rule for a 
     assert.match(will,/conceived before my death and born alive after my death as surviving me/);
     assert.match(will,/conceived and born alive after my death.*section 1.1/);
     assert.match(will,/share vests upon live birth and satisfaction of any applicable statutory conditions/);
-    assert.match(after(p,state.answers).join(" "),/six months.*third anniversary.*court declaration/);
+    const guide=after(p,state.answers).find(line=>line.includes("Estate Registrar for Ontario"));
+    assert.match(guide,/married to you or living with you as a couple outside marriage at your death/);
+    assert.match(guide,/written notice to the Estate Registrar for Ontario on the required form within six months of your death/);
+    assert.match(guide,/born alive by the third anniversary of your death unless the Superior Court extends that deadline/);
+    assert.match(guide,/court must declare you the child’s parent under section 12 of the Children’s Law Reform Act/);
     const q=questions(p,state.answers).find(q=>q.id==="ontarioLaterBirth");
     assert.equal(readAnswer(q,"No or unsure").stop,true);
     delete state.answers.ontarioLaterBirth;
@@ -44,7 +99,7 @@ test("a widow, an undivided estate and a vulnerable stepchild cannot be cleared 
   for(const [place,id,term] of [
     [home("DE"),"germanBindingWill",/joint will with a spouse who has since died/],
     ...["FI","SE"].map(c=>[home(c),"priorSpouseHeirs",/unable to leave their heirs’ share/]),
-    ...["DK","IS","NO"].map(c=>[home(c),"undividedEstate",/undivided with their heirs/]),
+    ...["DK","IS","NO"].map(c=>[home(c),"undividedEstate",/division with their heirs is postponed/]),
     [home("AU","SA"),"saVulnerableStepchild",/former spouse or domestic partner/],
   ]) {
     const p=profile(place),state=fixture(place),q=questions(p,state.answers).find(x=>x.id===id);
@@ -525,6 +580,47 @@ test("the court-form reading confirmation identifies the current signed language
     await setLanguage("es",{remember:false});
     assert.match(courtCard("TX")[0],/bilingual in English and Spanish/);
     assert.match(courtCard("CA")[0],/official form is in English/);
+  } finally {
+    await setLanguage("en",{remember:false});
+  }
+});
+
+test("court form guidance follows the Guest edition and the saved Client edition independently of the chat",async t=>{
+  t.mock.method(globalThis,"fetch",async path=>Response.json(JSON.parse(await readFile(new URL("../public"+path,import.meta.url),"utf8"))));
+  const tx=profile(home("US","TX")),ca=profile(home("US","CA"));
+  const children={descendants:"I have children or grandchildren"};
+  const noChildren={descendants:"No children or grandchildren",marriage:"Married, spouse living"};
+  try {
+    await setLanguage("es",{remember:false});
+    const receipt=recordedCard("Completing the form","Yes",courtFormLines(tx));
+    const original=structuredClone(receipt);
+    for(const page of ["hr","es","en",...Object.keys(languages)]) {
+      await setLanguage(page,{remember:false});
+      for(const documentLanguage of [undefined,"es","en","hr"]) {
+        const edition=documentLanguage||page;
+        for(const region of [tx,ca]) {
+          const p={...region,documentLanguage};
+          const bilingual=region===tx && edition==="es";
+          const finish=questions(p,children).find(q=>q.id==="formFinish");
+          const lines=interviewCards(finish,p,children)[0].lines;
+          assert.deepEqual(lines,courtFormLines(p));
+          assert.equal(lines.length,edition==="en"?1:2);
+          if(edition!=="en") {
+            assert.match(lines[0],bilingual?/bilingual in English and Spanish/:/official form is in English/);
+            assert.equal(helpFor("edition",p),lines[0]);
+          }
+          if(region!==tx)continue;
+          const guardian=questions(p,children).find(q=>q.id==="familyGuardian");
+          assert.equal(interviewCards(guardian,p,children)[0].lines.length,bilingual?2:1);
+          assert.equal(helpFor("guardian",p,children).includes("The bilingual form"),bilingual);
+          const alternates=questions(p,noChildren).find(q=>q.id==="txAlternates");
+          assert.deepEqual(alternates,texasAlternates(edition));
+          assert.equal(alternates.max,bilingual?8:10);
+          assert.ok(alternates.prompt.includes("up to "+alternates.max+" full names"));
+        }
+      }
+      assert.deepEqual(receipt,original);
+    }
   } finally {
     await setLanguage("en",{remember:false});
   }

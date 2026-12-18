@@ -86,9 +86,13 @@ test("IP suggestions are approximate, cannot invent a region, and only return co
 test("saved progress is portable, ordered and cannot revive another family branch or excluded case", () => {
   const full = fixture(on, { household: "Partner, then children" });
   const partial = {
-    ...full,
+    version: full.version, place: full.place,
     answers: Object.fromEntries(Object.entries(full.answers).slice(0, 5)),
   };
+  const {estateScope, ...retained} = partial.answers;
+  assert.equal(estateScope, "Yes, all apply");
+  assert.deepEqual(validateState(partial), {...partial,answers:retained});
+  partial.confirmedChecks = {estateScope:full.confirmedChecks.estateScope};
   assert.deepEqual(validateState(partial), partial);
   assert.throws(() => validateState(partial, true));
   assert.throws(() => validateState({ ...full, place: place("NL") }, true));

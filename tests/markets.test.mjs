@@ -19,6 +19,8 @@ function withoutNewChecks(state) {
   const old=structuredClone(state);
   let remove=false;
   for(const k of Object.keys(old.answers)){remove ||= k==="firstInstrument"; if(remove) delete old.answers[k];}
+  for(const id of Object.keys(old.confirmedChecks || {})) if(!(id in old.answers)) delete old.confirmedChecks[id];
+  if(!Object.keys(old.confirmedChecks || {}).length) delete old.confirmedChecks;
   return old;
 }
 
@@ -215,7 +217,14 @@ test("old affirmative answers need explicit current eligibility consent while pr
     ));
     old.version = 1;
     delete old.answers.extra;
-    if (where.country === "NZ") delete old.answers.localLaw;
+    if (where.country === "NZ") {
+      // The earlier interview had neither the question nor its displayed card.
+      delete old.answers.localLaw;
+      assert.ok(old.confirmedChecks.localLaw);
+      const orphaned = structuredClone(old);
+      delete old.confirmedChecks.localLaw;
+      assert.deepEqual(validateState(orphaned), old);
+    }
     if (where.country === "CA") {
       delete old.answers.execution;
       delete old.answers.partnerOutright;
@@ -233,6 +242,9 @@ test("old affirmative answers need explicit current eligibility consent while pr
     assert.equal(readAnswer(confirmation, "No or unsure").stop, true);
     for (const q of next)
       if (!Object.hasOwn(old.answers, q.id)) old.answers[q.id] = q.values[0];
+    const fresh = fixture(where,where.country === "CA" ? { household: "Partner, then children" } : {});
+    for (const [id,cards] of Object.entries(fresh.confirmedChecks || {}))
+      if (id in old.answers) (old.confirmedChecks ||= {})[id] = cards;
     assert.deepEqual(validateState(old, true), old);
   }
 });

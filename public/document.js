@@ -1,6 +1,7 @@
 import { usWillGuidance } from "./us-sources.js";
 import {hasPrior,alaskaOrganizationGift,transfer,canTransferPets,canGiveToOrganization} from "./planning.js";
-import { sentence, wording } from "./locale.js";
+import { sentence, translatedList, wording } from "./locale.js";
+import { ctAssetRule, ctChoices, ctProof, norwayWitness, optionalProof } from "./estate-planning.js";
 import { separateRefusalPlaces, separateRefusalText, canadianGiftClause, disclaimerGiftGuide, englandWales, expressSubstitution, offersSurvival, periodClause, periodGuide, residueRefusalKey, residueRefusalText, refusalToBackup, survivalHelp } from "./survival.js";
 import {appointmentPowerGuide, limitsAppointiveProperty, ownEstateClause, publisherPowerGuides, singaporeFlat, tasmanianPower, courtVenue, depositCustody, jointWillRules, estonianRevival, ontarioPartnerChange, englishPartnerChange, mainePrint, maineProperty, maineRemainder, maineSignatures, maineSpouseAmount, maineSpouseRights, maineWitnesses, territorialChildShare, procedures, texasInformalMarriage, estatePropertyGuide } from "./procedures.js";
 import { formatValue, hasFamilyGift } from "./will.js";
@@ -42,12 +43,12 @@ function willClauses(p, a, currency, gifts) {
         " instead.";
     clauses.push([
       "Administration",
-      text +
+      p.key==="US-CT" ? text : text +
         " My representative may collect and sell estate assets, pay my enforceable debts, taxes and reasonable funeral and administration expenses, and distribute the remaining estate assets as directed below, subject to applicable law.",
     ]);
   }
   if(a.petPlan===transfer && canTransferPets(p) && a.petCarer && a.petCarer!=="Leave open") {
-    const first="I give all companion animals that I own outright at my death to "+a.petCarer+" if this person survives me and is willing and able to take them.";
+    const first="I give all companion animals that belong solely to me at my death to "+a.petCarer+" if this person survives me and is willing and able to take them.";
     const backup=a.petBackup && a.petBackup!=="Leave open" ? " Otherwise, I give them to "+a.petBackup+" if this person survives me and is willing and able to take them." : "";
     // Separate sentences allow the same translations to serve both arrangements.
     clauses.push(["Pet care",first],...(backup?[["Pet care",backup.trim()]]:[]),["Pet care","If no named carer takes my animals under these directions, they form part of the residue of my estate. No one takes the animals in a carer’s place solely because they are related to that carer."]);
@@ -89,7 +90,10 @@ function willClauses(p, a, currency, gifts) {
           ", if they survive me. If they do not, I give that residue "
         : "I give the residue of my estate ") +
         "in equal shares to my children who survive me and the branches of any of my children who die before me leaving living descendants. Those descendants take their parent’s share by representation. My children include " +
-        formatValue(a.children) + childrenIncluded + " If no such descendant survives me, I give the residue to " +
+        formatValue(a.children) + childrenIncluded +
+        (a.household === "Partner, then children"
+          ? " If my spouse or partner does not survive me and none of my descendants survives me under these rules, I give the residue to "
+          : " If none of my descendants survives me under these rules, I give the residue to ") +
         a.backup +
         " if they survive me. If none of those gifts takes effect, the residue passes under the applicable law of intestacy.",
     ]);
@@ -162,7 +166,11 @@ export function sections(p, a, gifts = instrumentGifts(p,a)) {
   }
   return clauses.map(([title,body]) => [
     title.startsWith("Separate gift ") ? sentence("Separate gift {0}", title.slice(14)) : title,
-    resolve(body)
+    p.key==="US-CT" && title==="Administration"
+      ? translatedList([resolve(body),
+          "My executor may collect estate assets, sell personal property, pay my enforceable debts, taxes and reasonable funeral and administration expenses, and distribute the rest as this will directs, subject to applicable law.",
+          ctAssetRule, ...ctChoices.filter(q=>a[q.id]==="Yes").map(q=>q.clause)]," ")
+      : resolve(body)
   ]);
 }
 export const ordinaryWitnesses =
@@ -205,7 +213,7 @@ export function signing(p) {
   if (p.route === "planning")
     return [
       "Keep these private notes for a future will. There is no will to sign in this kit.",
-      "When you arrange a will, confirm the applicable law, language, document form and execution steps with a qualified local professional. Mention other countries where you have a permanent home, nationality, family interests or property.",
+      "Ask a local estates professional which rules and signing steps apply. Mention every state, province, territory or country connected to your home, citizenship, family or property.",
     ];
   if (p.route === "professional") {
     const procedures = {
@@ -298,6 +306,8 @@ export function signing(p) {
     stateWitnessDirections[p.key] || ordinaryWitnesses,
     witnessedSigningOrder,
   ];
+  if (p.key === "US-CT") steps.push(ctProof);
+  if (["US-NY","US-WA","CA-AB"].includes(p.key)) steps.push(optionalProof);
   if (p.key === "CA-QC")
     steps.push(
       "Québec: expressly declare this document to be your will in front of both witnesses. You and both witnesses must also sign or initial every page of this computer-prepared will. A witnessed will ordinarily requires verification after death.",
@@ -317,7 +327,7 @@ export function signing(p) {
     );
   if (p.country === "EE")
     steps.push(
-      "Estonia: a domestic will expires six months after it is made if you are still living. Enter the full date, and make arrangements for a notarial will or timely re-execution.",
+      "Estonia: a domestic will expires six months after it is made if you are still living. Enter the full date. Before the six months end, make a notarial will or a new will with the required formalities.",
     );
   if (p.country === "IS")
     steps.push(
@@ -327,12 +337,12 @@ export function signing(p) {
   if (
     p.country === "SE" ||
     p.country === "FI" ||
-    p.country === "NO" ||
     p.country === "DK"
   )
     steps.push(
       "Everyone taking part should know this is a will. Ask each witness to fill in the witness fields on the will with their full name, residential address, occupation, and the date and place of signing. In their statement on the will, they should also confirm what they observed during the signing ceremony.",
     );
+  if (p.country === "NO") steps.push(norwayWitness);
   if (p.country === "FI" || p.country === "SE" || p.country === "NO" || p.country === "DK") steps.push("Use independent witnesses with no family, financial, management, guardianship or representative connection to a recipient, and no interest in a gift. Neither witness should be someone whose spouse, cohabitant or close relative receives a gift.");
   if (p.country === "IS" || p.country === "NO") steps.push("Choose witnesses who do not work for anyone with a financial interest in this will, including a beneficiary or an organization receiving a gift.");
   if (p.country === "DK") steps.push("Ask both witnesses specifically to witness your will. Both must sign the will immediately after you sign or acknowledge it, during the same sitting. They should record the exact time and place and their relationship, if any, to you.");
@@ -422,7 +432,7 @@ export function after(p, a = {}) {
     ...(p.key === "DK" ? ["The central wills register does not receive a copy of this privately witnessed will. Tell someone where to find the original for the probate court. If the will is challenged, the person relying on it must establish valid execution. The signed witness statement is evidence of the section 64(1) ceremony unless there is a special reason to doubt it."] : []),
     originalCustody(p),
     ...[estatePropertyGuide(p), uncertainDeaths[p.key]].filter(Boolean),
-    ...(p.key === "CA-ON" && hasFamilyGift(a) ? ["A descendant conceived before you die and born alive after your death can take their family share. For a child conceived after your death, section 1.1 requires your surviving spouse’s written notice to the Estate Registrar for Ontario within six months, a live birth by the third anniversary of death unless the Superior Court extends the time, and a court declaration of parentage under section 12 of the Children’s Law Reform Act. Tell your estate trustee promptly if this may apply before distributing the estate."] : []),
+    ...(p.key === "CA-ON" && hasFamilyGift(a) ? ["A descendant conceived before you die and born alive after your death can take their family share. For a child conceived after your death, section 1.1 requires the person who was married to you or living with you as a couple outside marriage at your death to give written notice to the Estate Registrar for Ontario on the required form within six months of your death. The child must be born alive by the third anniversary of your death unless the Superior Court extends that deadline. A court must declare you the child’s parent under section 12 of the Children’s Law Reform Act. If this may apply, tell your estate trustee promptly, before the estate is distributed."] : []),
     ...(p.key === "CZ" && giftList(a).length ? ["If the estate shrinks, the heir can ask to reduce the separate gifts proportionately to preserve one quarter of the value of their inheritance free of legacies. Under section 1633, if no heir takes under the will or by statutory succession, legatees can themselves become heirs in proportion to the value of their legacies."] : []),
     ...(p.key === "CA-QC" || p.key === "PL" ? ["The first heir takes or renounces the entire inheritance offered to them as residuary heir under this will. If the first heir renounces it, it passes to your named backup provided your backup outlived you. A separate entitlement that local law allows the beneficiary to accept independently has its own rules."] : []),
     ...(notice ? [notice] : []),
@@ -434,7 +444,7 @@ export function after(p, a = {}) {
     ...(["GB-ENG","GB-WLS"].includes(p.key) ? ["Revisit your will before marrying or forming a civil partnership. Those events normally revoke an existing will in England and Wales, with limited exceptions."] : []),
     ...(["GB-ENG","GB-WLS"].includes(p.key) ? ["If you appointed a guardian, the appointment normally takes effect only when no parent with parental responsibility survives under the circumstances covered here. A trustee separately manages the property the child inherits."] : []),
     ...(p.key === "CA-ON" ? ["A surviving married spouse may have the right to choose equalization of the spouses’ net family property. An unmarried common-law partner can receive a gift expressly left to them in your will, but does not inherit automatically if you die without a will in Ontario. For a support claim under Ontario’s Succession Law Reform Act, a spouse, parent, child or sibling as defined in section 57 qualifies as a dependant if, immediately before your death, you were supporting that person or had a legal duty to support them. If you do not make adequate provision for that person’s support, they may apply for support from your estate under section 58."] : []),
-    ...(p.key === "EE" ? ["If you are still alive, this domestic will expires six months after it is made. Record the date. Make a new will in time with the required formalities, or arrange a notarial will. Keeping this download does not extend that period."] : []),
+    ...(p.key === "EE" ? ["If you are still alive, this domestic will expires six months after it is made. Record the date. Before the six months end, make a new will with the required formalities or a notarial will. Keeping this download does not extend that period."] : []),
     ...(p.key === "BE" ? ["Belgium: after your death, the person holding your handwritten will must present the original to a notary before its provisions are carried out. Tell a trusted person where the original is kept."] : []),
     ...(p.key === "CA-QC"
       ? [

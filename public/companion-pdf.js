@@ -1,4 +1,24 @@
 import {currentLanguage, display} from "./locale.js";
+// Keep a closing mark with the text before it and an opening mark with the
+// text after it. Only a very long run of marks may need a forced break.
+export function chineseLineUnits(parts, separator = "", fits = () => true) {
+  const units = [];
+  for (const part of parts) {
+    if (!part) continue;
+    const last = units.length - 1;
+    if (last >= 0 && (/^[，。！？；：、）》〉】〕」』”’…％),.!?;:%\]]/u.test(part) ||
+        /[（《〈【〔「『“‘(\[]$/u.test(units[last]))) {
+      const together = units[last] + separator + part;
+      if (fits(together)) {
+        units[last] = together;
+        continue;
+      }
+    }
+    units.push(part);
+  }
+  return units;
+}
+
 // The will and publisher forms have their own layout. This layout is for the kit's reading copies.
 export async function renderCompanion({pdf, doc, regular, bold, wordmark}, place, title, build) {
   title=display(title);
@@ -19,7 +39,7 @@ export async function renderCompanion({pdf, doc, regular, bold, wordmark}, place
     page.drawLine({start:{x:margin,y:height-54},end:{x:width-margin,y:height-54},thickness:1,color:pale});
     y=height-88;
   }
-  function room(n){if(y-n<bottom)newPage();}
+  function room(n){if(y-n<bottom && y<height-88)newPage();}
   function linkArea(url,x,base,w,size){
     if(!url || !url.startsWith("https://"))return;
     const annot=doc.context.obj({Type:"Annot",Subtype:"Link",Rect:[x,base-2,x+w,base+size],Border:[0,0,0],
@@ -27,58 +47,103 @@ export async function renderCompanion({pdf, doc, regular, bold, wordmark}, place
     page.node.addAnnot(doc.context.register(annot));
   }
   function lines(value,font,size,leading,color,url){
+    const rows=[];
+    // A personal answer can contain Chinese text in any edition.
+    const chinese=!url && (currentLanguage()==="zh-Hans" || /\p{Script=Han}/u.test(value));
     const fontDescent=font.heightAtSize(size)-font.heightAtSize(size,{descender:false});
     for(const paragraph of String(value).split(/\r\n|[\r\n]/u)){
       const native=[...paragraph].some(ch=>!supported.has(ch.codePointAt(0)));
       nativeContext.font=nativeFont(size);
       const measure=native ? s=>nativeContext.measureText(s).width : s=>font.widthOfTextAtSize(s,size);
-      const draw=line=>{
+      const collect=line=>{
         // y is the baseline. Only descenders and the link rectangle extend below it.
-        const descent=native ? nativeContext.measureText(line).actualBoundingBoxDescent ?? fontDescent : fontDescent;
-        room(Math.max(2,descent));
-        if(native){
-          // Let the device shape scripts missing from Reddit Sans. No glyph or answer leaves the browser.
-          const target=page, baseline=y, drawnWidth=measure(line);
-          const scale=3, canvas=document.createElement("canvas");
-          canvas.width=Math.ceil((drawnWidth+4)*scale);canvas.height=Math.ceil((size*2+4)*scale);
-          const c=canvas.getContext("2d");c.scale(scale,scale);c.font=nativeFont(size);
-          c.fillStyle="#142959";c.textAlign="left";c.fillText(line,2,size*1.4);
-          images.push(doc.embedPng(canvas.toDataURL("image/png")).then(image=>{
-            target.drawImage(image,{x:margin-2,y:baseline+size*1.4-canvas.height/scale,width:canvas.width/scale,height:canvas.height/scale});
-          }));
-          fallback.draw(page,line,margin,y,drawnWidth,size);
-        }else page.drawText(line,{x:margin,y,font,size,color});
-        linkArea(url,margin,y,measure(line),size);
-        y-=leading;
+        const descent=Math.max(2,native ? nativeContext.measureText(line).actualBoundingBoxDescent ?? fontDescent : fontDescent);
+        rows.push({line,native,descent,drawnWidth:measure(line),font,size,color,url,leading});
       };
       let line="";
-      for(const word of paragraph.trim().split(/\s+/u)){
+      const words=paragraph.trim().split(/\s+/u);
+      for(const word of chinese ? chineseLineUnits(words," ") : words){
         if(!word)continue;
         const joined=line ? line+" "+word : word;
         if(measure(joined)<=usable){line=joined;continue;}
-        if(line)draw(line);
+        if(line)collect(line);
         line="";
         if(measure(word)<=usable){line=word;continue;}
         // A long URL or an unspaced script can wrap without dropping or changing characters.
         const clusters=typeof Intl.Segmenter==="function"
           ? [...new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(word)].map(s=>s.segment) : [...word];
-        for(const ch of clusters){
-          if(line && measure(line+ch)>usable){draw(line);line="";}
+        const breaks=chinese ? chineseLineUnits(clusters,"",s=>measure(s)<=usable) : clusters;
+        for(const ch of breaks){
+          if(line && measure(line+ch)>usable){collect(line);line="";}
           line+=ch;
         }
       }
-      if(line)draw(line);
+      if(line)collect(line);
     }
+    return rows;
   }
-  const body=(value,verbatim=false)=>{lines(verbatim?value:display(value),regular,11,15.5,navy);y-=6;};
-  const heading=(value,verbatim=false)=>{room(50);y-=4;lines(verbatim?value:display(value),bold,15,19,teal);y-=3;};
+  function draw({line,native,descent,drawnWidth,font,size,color,url,leading}){
+    room(descent);
+    if(native){
+      // Let the device shape scripts missing from Reddit Sans. No glyph or answer leaves the browser.
+      const target=page, baseline=y, scale=3, canvas=document.createElement("canvas");
+      canvas.width=Math.ceil((drawnWidth+4)*scale);canvas.height=Math.ceil((size*2+4)*scale);
+      const c=canvas.getContext("2d");c.scale(scale,scale);c.font=nativeFont(size);
+      c.fillStyle="#142959";c.textAlign="left";c.fillText(line,2,size*1.4);
+      images.push(doc.embedPng(canvas.toDataURL("image/png")).then(image=>{
+        target.drawImage(image,{x:margin-2,y:baseline+size*1.4-canvas.height/scale,width:canvas.width/scale,height:canvas.height/scale});
+      }));
+      fallback.draw(page,line,margin,y,drawnWidth,size);
+    }else page.drawText(line,{x:margin,y,font,size,color});
+    linkArea(url,margin,y,drawnWidth,size);
+    y-=leading;
+  }
+  // Delay a heading until we know how many lines its translated label and
+  // first answer need. Keep short entries and the complete URL together.
+  const advance=rows=>rows.reduce((n,row)=>n+row.leading,0);
+  const depth=rows=>rows.length?advance(rows.slice(0,-1))+rows.at(-1).descent:0;
+  const blocks=[];
+  let headings=[];
+  function block(labels,rows){
+    const headSpace=headings.reduce((n,group)=>n+7+advance(group),0);
+    const before=headSpace+advance(labels);
+    blocks.push({headings,labels,rows,before,step:before+advance(rows)+6});
+    headings=[];
+  }
+  function placeBlocks(){
+    // Keep the last few entries together. If a final reference or answer
+    // needs a new page, bring some context with it. Count the actual lines
+    // after translation, including headings and wrapped website addresses.
+    let start=blocks.length-1;
+    if (start<0) return;
+    const last=blocks[start];
+    let endSpace=last.before+depth(last.rows);
+    while(start>0 && blocks[start-1].step+endSpace<=148) endSpace+=blocks[--start].step;
+    blocks.forEach(({headings,labels,rows,before},index)=>{
+      const first=rows.length<=5 || rows[0]?.url ? rows : rows.slice(0,2);
+      room(index===start && endSpace<=148 ? endSpace : before+depth(first));
+      for(const group of headings){y-=4;group.forEach(draw);y-=3;}
+      labels.forEach(draw);
+      rows.forEach((row,i)=>{
+        // A long message may precede a short closing line. If it needs to
+        // split, move several lines with the following entry.
+        if(rows.length>=6 && i===rows.length-4){
+          if(index===blocks.length-1)room(depth(rows.slice(i)));
+          if(index===start-1 && endSpace<72)room(advance(rows.slice(i))+6+endSpace);
+        }
+        if(i===rows.length-2)room(row.leading+rows[i+1].descent);
+        draw(row);
+      });
+      y-=6;
+    });
+  }
+  const body=(value,verbatim=false)=>block([],lines(verbatim?value:display(value),regular,11,15.5,navy));
+  const heading=(value,verbatim=false)=>headings.push(lines(verbatim?value:display(value),bold,15,19,teal));
   const entry=(label,value,rawValue=false,rawLabel=false)=>{
-    room(35);lines(rawLabel?label:display(label),bold,10,13,teal);lines(rawValue?value:display(value),regular,11,15.5,navy);y-=6;
+    block(lines(rawLabel?label:display(label),bold,10,13,teal),lines(rawValue?value:display(value),regular,11,15.5,navy));
   };
   const link=(label,url)=>{
-    room(34);
-    if(label)lines(display(label),bold,10,13,teal);
-    lines(url,regular,10,14,teal,url);y-=6;
+    block(label?lines(display(label),bold,10,13,teal):[],lines(url,regular,10,14,teal,url));
   };
   function paragraph(value){
     const match=String(value).match(/^(.*?)\s*(https:\/\/\S+)$/u);
@@ -86,9 +151,11 @@ export async function renderCompanion({pdf, doc, regular, bold, wordmark}, place
   }
   doc.setTitle(title);doc.setCreator("WillForFree");doc.setAuthor("WillForFree");doc.setLanguage(currentLanguage());
   newPage();
-  lines(title,bold,27,32,navy);y-=2;
-  lines(display(place.label),regular,10.5,15,teal);y-=12;
+  lines(title,bold,27,32,navy).forEach(draw);y-=2;
+  lines(display(place.label),regular,10.5,15,teal).forEach(draw);y-=12;
   build({body,heading,entry,link,paragraph});
+  if(headings.length)block([],[]);
+  placeBlocks();
   await Promise.all(images);
   const pages=doc.getPages();
   pages.forEach((sheet,i)=>{

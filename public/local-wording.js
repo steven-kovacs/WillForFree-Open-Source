@@ -480,9 +480,12 @@ const variants = {
       "ishma tal-kumpanija", "kont mal-bank", "kont fil-bank", "fond tal-pensjoni", "polza ta’ assigurazzjoni", "polza ta' assigurazzjoni",
       "polza tal-assigurazzjoni", "ħlas tal-assigurazzjoni", "appartament", "appartamenti", "garaxx tiegħi"
     ],
+    // Both spellings describe a trust. Keep the earlier ambiguous
+    // expression in the safe rewording path for a proposed gift.
+    "trust": ["f’trust"],
     "condition": [
       "wara t-tmiem tal-iskola sekondarja", "wara t-tlestija tal-iskola sekondarja",
-      "tispiċċa l-istudji", "jispiċċa l-istudji", "wara li tiggradwa", "wara li jiggradwa", "fi trust", "f’trust",
+      "tispiċċa l-istudji", "jispiċċa l-istudji", "wara li tiggradwa", "wara li jiggradwa", "f’fiduċja",
       "fi fond fiduċjarju", "għal trust", "lil trust", "għan-nom ta'", "f'isem", "bħala rappreżentant ta'",
       "bħala rappreżentanta ta'", "meta tiggradwa", "meta jiggradwa", "minflok", "flok", "bi skambju għal",
       "f’isem", "għan-nom"
@@ -1021,6 +1024,11 @@ const variants = {
       "ainda não sei quem", "continuo sem saber quem", "ao meu pai", "à minha mãe", "ao meu filho", "à minha filha",
       "a minha nora", "o meu genro", "a minha cunhada", "o meu cunhado", "minha cunhada", "meu cunhado"
     ],
+    "trust": [
+      "em regime fiduciário", "em regime fiduciario", "sob regime fiduciário", "sob regime fiduciario",
+      "em administração fiduciária", "em administracao fiduciaria", "em fideicomisso", "em um fideicomisso",
+      "num fideicomisso", "em trust", "em fundo fiduciário", "em um fundo fiduciário"
+    ],
     "condition": [
       "depois de concluir o ensino secundário", "depois de concluir o ensino médio",
       "se", "desde que", "terminar o curso", "acabar o curso", "concluir os estudos", "depois de concluir o curso",
@@ -1341,18 +1349,18 @@ const ownership = {
   da: [/tilhører (?<owner>[^,.;!?]+)$/u, /^(?:(?:kun|alene|udelukkende) )?mig(?: alene| personligt)?$/u],
   de: [/gehör(?:t|en) (?!(?:zu|in) )(?<owner>[^,.;!?]+)$|(?<ownerBefore>mir und [^,.;!?]+|(?:meinem|meiner|meinen|unserer|unserem) [\p{L}\p{M}]+ und mir|ihm|ihr|ihnen|euch) gehör(?:t|en)$/u, /^(?:(?:nur|allein|ausschließlich) )?mir(?: allein| persönlich)?$/u],
   es: [/(?:pertenecen?|perteneciente) (?:(?:solo|solamente|únicamente|exclusivamente) )?(?:a|al) (?<owner>[^,.;!?]+)$/u, /^(?:(?:solo|solamente|únicamente|exclusivamente) )?mí(?: sol[oa]| solamente| únicamente)?$/u],
-  et: [/kuulub (?<owner>[^,.;!?]*le(?: [^,.;!?]+)?)$|^(?<ownerBefore>[^,.;!?]{1,46}?le) kuuluv(?:a[dt]?|aid)? (?=[\p{L}\p{M}])/u, /^(?:(?:vaid|ainult|üksnes|ainuüksi) )?(?:mulle|minule)(?: üksi| ainuüksi)?$/u],
-  fi: [/kuuluu (?<owner>[^,.;!?]*lle(?:ni|si|mme|nne|nsa|nsä)?(?: [^,.;!?]+)?)$/u, /^(?:(?:vain|ainoastaan|yksinomaan) )?minulle(?: yksin| henkilökohtaisesti)?$/u],
+  et: [/kuulu(?:b|vad) (?<owner>[^,.;!?]*le(?: [^,.;!?]+)?)$|^(?<ownerBefore>[^,.;!?]{1,46}?le) kuuluv(?:a[dt]?|aid)? (?=[\p{L}\p{M}])/u, /^(?:(?:vaid|ainult|üksnes|ainuüksi) )?(?:mulle|minule)(?: üksi| ainuüksi)?$/u],
+  fi: [/kuulu(?:u|vat) (?<owner>[^,.;!?]*lle(?:ni|si|mme|nne|nsa|nsä)?(?: [^,.;!?]+)?)$/u, /^(?:(?:vain|ainoastaan|yksinomaan) )?minulle(?: yksin| henkilökohtaisesti)?$/u],
   fr: [/(?:appartien(?:t|nent)|appartenant) (?:(?:seulement|exclusivement|uniquement) )?à (?<owner>[^,.;!?]+)$/u, /^(?:(?:seulement|exclusivement|uniquement) )?moi(?: seul[ea]?| personnellement)?$/u],
   hr: [/pripada(?:ju)? (?<owner>[^,.;!?]+)$/u, /^(?:(?:samo|jedino|isključivo) )?meni(?: osobno)?$/u],
   is: [/tilheyr(?:ir|a) (?<owner>[^,.;!?]+)$|(?:^| )sem (?<ownerBefore>[^,.;!?]+) á$|(?<![\p{L}\p{M}])í eigu (?<registeredOwner>[^,.;!?]+)$/u, /^(?:(?:aðeins|eingöngu|einungis) )?(?:mér(?: einum| einni| sjálfum| sjálfri)?|ég|minni)$/u],
-  it: [/appartien(?:e|gono) (?:(?:solo|soltanto|unicamente|esclusivamente) )?(?:(?:a|al|alla|allo|ai|agli|alle) |all')(?<owner>[^,.;!?]+)$/u, /^(?:(?:solo|soltanto|unicamente|esclusivamente) )?me(?: soltanto| stess[oa]| sol[oa])?$/u],
+  it: [/appart(?:iene|engono) (?:(?:solo|soltanto|unicamente|esclusivamente) )?(?:(?:a|al|alla|allo|ai|agli|alle) |all')(?<owner>[^,.;!?]+)$/u, /^(?:(?:solo|soltanto|unicamente|esclusivamente) )?me(?: soltanto| stess[oa]| sol[oa])?$/u],
   mt: [/(?:(?:[jt]appartjen[iu]|jappartjenu) (?:lil |lill-)|(?:huwa|hija|hi|hu|huma) tal-(?=(?:ġar|ġar[ai]|ġirien|omm|missier|oħt|ħu|ħabib|sieħeb|sid)))(?<owner>[^,.;!?]+)$|(?:^| )proprjetà (?:(?:ta' |t(?:al|ad|as|at|aċ|an|ar)-))?(?<ownerBefore>[^,.;!?]+)$/u, /^(?:lili|lili biss|biss lili|lili waħd[ia]|tiegħi(?: biss| waħd[ia])?)$/u],
   nb: [/(?:tilhører|eies av) (?<owner>[^,.;!?]+)$/u, /^(?:(?:bare|kun|utelukkende) )?meg(?: alene| personlig)?$/u],
   nl: [/(?:(?:behoort|behoren) toe aan |(?:is|zijn) van (?=(?:mij|mijn|m'n|onze|ons|zijn|haar|hun|jouw|uw|de buur|de eigenaar|iemand|een ander)\b))(?<owner>[^,.;!?]+)$|(?:^| )(?:die|dat) (?:(?:enkel|alleen|uitsluitend) )?(?:van|aan) (?<ownerBefore>[^,.;!?]+?) (?:is|zijn|toebehoort|toebehoren)$/u, /^(?:(?:alleen|uitsluitend|enkel) )?mij(?: alleen| persoonlijk)?$/u],
   pl: [/należ(?:y|ą) (?:(?:tylko|wyłącznie|jedynie) )?do (?<owner>[^,.;!?]+)$/u, /^(?:(?:tylko|wyłącznie|jedynie) )?mnie(?: samego| samej| osobiście)?$/u],
   pt: [/pertenc(?:em|e) (?:(?:só|somente|exclusivamente|unicamente) )?(?:a|à|ao|às|aos) (?<owner>[^,.;!?]+)$/u, /^(?:(?:só|somente|exclusivamente|unicamente) )?mim(?: apenas| somente| mesm[oa])?$/u],
-  sk: [/patrí (?!(?:k|ku|medzi|do) )(?<owner>[^,.;!?]+)$/u, /^(?:(?:len|iba|výlučne|výhradne) )?(?:mne|mi)(?: osobne)?$/u],
+  sk: [/patr(?:í|ia) (?!(?:k|ku|medzi|do) )(?<owner>[^,.;!?]+)$/u, /^(?:(?:len|iba|výlučne|výhradne) )?(?:mne|mi)(?: osobne)?$/u],
   sv: [/tillhör (?<owner>[^,.;!?]+)$/u, /^(?:(?:bara|endast|enbart|uteslutande) )?mig(?: ensam| personligen)?$/u],
   "zh-Hans": [/(?:(?:属于|归)(?<owner>[^，。；！？]+?)(?:所有)?$|是(?<namedOwner>(?:只属于)?(?:我(?:自己|一人)?|我们|邻居|我的邻居|别人|他人|房东|我(?:的)?(?:姐姐|妹妹|哥哥|弟弟|父母|父亲|母亲|妻子|丈夫)))的$|^(?<institution>酒店|旅馆|旅館|宾馆|賓館|公司|企业|企業|雇主|房东|房東|邻居|鄰居)所有的(?:那|这|這)?(?:一)?(?:枚|个|個|台|把)?(?:戒指|项链|項鏈|手表|手錶|相机|相機|小提琴|钢琴|鋼琴|吉他|花瓶|画|畫|手镯|手鐲|桌子|椅子)$)/u, /^(?:只|仅)?(?:有)?我(?:自己|一人|个人|单独)?$/u],
 };
@@ -1381,10 +1389,18 @@ const sharedKeepsakeInterest = {
   "zh-Hans": /(?:共有|共同所有|共同擁有|共同拥有)[^，。]{1,28}(?:份额|份額|一半)/u,
 };
 
-function belongsToSomeoneElse(description, language) {
-  const [predicate, soleOwner] = ownership[language];
-  const match = predicate.exec(description);
-  return Boolean(match && !soleOwner.test(match.groups.owner ?? match.groups.namedOwner ?? match.groups.ownerBefore ?? match.groups.registeredOwner ?? match.groups.institution));
+function belongsToSomeoneElse(description) {
+  // Danish and Norwegian both use tilhører. A sole-owner phrase valid in
+  // either language must stay valid when the user switches between them.
+  let found = false;
+  for (const [predicate, soleOwner] of Object.values(ownership)) {
+    const match = predicate.exec(description);
+    if (!match) continue;
+    const {owner, ownerBefore, namedOwner, registeredOwner, institution} = match.groups;
+    if (soleOwner.test(owner ?? namedOwner ?? ownerBefore ?? registeredOwner ?? institution)) return false;
+    found = true;
+  }
+  return found;
 }
 
 // Future purchases and a currently pledged item do not establish present outright ownership.
@@ -1400,6 +1416,62 @@ const incompleteKeepsakeOwnership = {
   hr: /(?<![\p{L}\p{M}])(?:založen[aeio]? (?:banci|vjerovniku|za (?:kredit|zajam))|u zalogu)(?![\p{L}\p{M}])/u,
   pt: /(?<![\p{L}\p{M}])(?:que (?:ainda )?(?:tenho|temos) de devolver (?:à|ao|a)|que (?:ainda )?precis(?:o|amos) devolver (?:à|ao|a))(?![\p{L}\p{M}])/u,
 };
+
+// The description keeps its original language when the user changes the screen
+// language or opens a saved gift. Check explicit denials, rentals and other ownership
+// terms in that description even if the current catalog is different.
+const disputedOwnership = {
+  en: /(?:isn't|aren't|not) (?:solely |entirely |fully )?mine|(?:doesn't|don't|does not|do not) belong to (?:me|us)/u,
+  cs: /(?:není|nejsou) (?:má|mé|můj|moje|moji|mojí|v mém vlastnictví)|(?:mi|mně) nepatří|nájemní|(?:pronajat|(?:vy|za)?půjčen)(?:ý|á|é|í|ou|ého|ému|ým|ých|ými)|v pronájmu|na leasing|financov(?:áno|an(?:ý|á|é|ou|ého|ým|ých|ými))|zatížen(?:o|ý|á|é|ou) hypotékou|spoluvlastnictví|spoluvlastněn(?:ý|á|é|ou|ého)|patří mé společnosti/u,
+  da: /ikke (?:er )?(?:min|mit|mine)|tilhører ikke mig|lejede|leasede|lejet|leaset|lånt|lånte|på lån|til låns|(?:jeg|vi) lejer|finansieret|finansierede|belånt|belånte|fællesejet|fællesejede|medejerskab|tilhører mit firma/u,
+  de: /nicht (?:allein )?mein(?:e|s|es)?(?: eigentum)?|(?:mir nicht|nicht mir) gehör(?:t|en)|gehör(?:t|en) (?:mir nicht|nicht mir)|ich nicht besitze|(?:gemietet|geleast|(?:aus)?geliehen|geborgt)(?:e[rmns]?)?|finanziert(?:e[rmns]?)?|mit einer hypothek belastet(?:e[rmns]?)?|im miteigentum|gehört meiner firma|meiner firma gehört/u,
+  es: /no (?:es|son) (?:solo |sólo |exclusivamente )?(?:m[ií][ao]s?|de mi propiedad)|no me pertenecen?|no (?:soy|somos) (?:el |la )?(?:propietari[oa]s?|dueñ[oa]s?)|(?:alquilad|arrendad|rentad|prestad)[ao]s?|en (?:préstamo|alquiler|arrendamiento)|que (?:alquilo|alquilamos|arriendo|arrendamos)|(?:financiad|hipotecad)[ao]s?|de propiedad conjunta|copropiedad|pertenecen? a mi (?:empresa|compañía)/u,
+  et: /(?:ei ole|pole) minu(?: oma)?|ei kuulu (?:mulle|minule)|(?:rend|üür)ile võetud|(?:rend|üür|liis)itud|laenatud|laenul|(?:ma|me) (?:rendin|rendime|üürin|üürime)|finantseeritud|hüpoteegiga koormatud|kaasomanikuna|kuulub minu ettevõttele/u,
+  fi: /ei (?:ole )?minun|ei kuulu minulle|en omista|(?:vuokra|laina)(?:ttu|tun|tut|ttua|amani|amamme)|vuokralla|lainassa|rahoite(?:ttu|tun|tut)|kiinnite(?:tty|tyn|tyt)|yhteisomistuksessa|kuuluu yritykselleni/u,
+  fr: /pas (?:à moi|le mien|la mienne|les mien(?:ne)?s)|(?:ne )?m'appartien(?:t|nent) pas|(?:lou|emprunt|prêt)é(?:es?|s)?|en (?:location|prêt|crédit-bail)|que (?:je loue|nous louons)|(?:financ|hypothéqu)é(?:es?|s)?|en copropriété|appartien(?:t|nent) à mon entreprise/u,
+  hr: /(?:nije|nisu) moj[aeio]?|mi ne pripada(?:ju)?|(?:iznajmljen|unajmljen|posuđen|pozajmljen)(?:a|e|i|o|u|og|oga|ih|im|om)?|na posudbi|(?:financiran|hipotekarno opterećen)[aeiou]?|u zajedničkom vlasništvu|pripada(?:ju)? mojoj tvrtki/u,
+  is: /ekki (?:minn|mín|mitt|mínir|mínar)|ég á (?:þetta |það |hana |hann )?ekki|tilheyrir mér ekki|leig(?:ður|ð|t|ði|ða|ðu|ðan|ðir|ðar)|að láni|ég leigi|fjármagn(?:að|aður|uð|aða|aðan)|veðsett(?:ur|a|an)?|sameign|tilheyrir fyrirtæki mínu/u,
+  it: /non (?:è|e'|sono) (?:solo )?(?:mi[aoei]|di mia proprietà)|non mi appart(?:iene|engono)|(?:noleggiat|affittat)[oaie]|in (?:leasing|affitto|prestito)|a noleggio|che (?:affitto|affittiamo|noleggio|noleggiamo)|(?:finanziat|ipotecat)[oaie]|in comproprietà|appart(?:iene|engono) alla mia azienda/u,
+  mt: /(?:mhux|mhix|mhumiex|m'huwiex|m'hijiex) tiegħi|ma [jt]appartjen(?:ix|ux) lili|mikri(?:ja|jin)?|misluf[ai]? lili|b'kera|fuq self|li (?:qed )?nikr(?:i|u)|finanzjat[ai]?|mgħobbi(?:ja)? b'ipoteka|fi sjieda konġunta|[jt]appartjen(?:i|u) lill-kumpanija tiegħi/u,
+  nb: /ikke (?:er )?(?:min|mi|mitt|mine)|tilhører ikke meg|leid(?:e)?|leiet|leaset|leasede|lånt|lånte|på lån|(?:jeg|vi) leier|finansierte?|pantsatte?|felles eid|sameide?|tilhører mitt selskap/u,
+  nl: /niet van mij|(?:mij niet|niet aan mij) toebeho(?:ort|ren)|(?:behoort|behoren) niet (?:aan mij toe|toe aan mij)|(?:gehuurd|geleend|geleased|geleaset)e?|in bruikleen|(?:ik huur|wij huren)|gefinancierde?|met een hypotheek bezwaarde?|gezamenlijk eigendom|behoort tot mijn bedrijf|tot mijn bedrijf behoort/u,
+  pl: /nie (?:jest|są) (?:mój|moja|moje|moi|moją własnością|moją wyłączną własnością)|nie należ(?:y|ą) do mnie|nie jestem (?:jej |jego |ich )?właściciel(?:em|ką)|(?:wynajęt|wynajmowan|(?:wy)?pożyczon|użyczon|leasingowan)(?:y|a|e|ą|ej|ego|emu|ych|ym|ymi)|w leasingu|na użyczeniu|któr[ąey] wynajmuję|finansowan(?:y|a|e|ą|ej|ego|emu|ych|ym|ymi)|obciążon[yaeą] hipoteką|współwłasność|należ(?:y|ą) do mojej firmy/u,
+  pt: /n[ãa]o (?:[ée]|s[ãa]o) (?:só )?(?:meus?|minhas?|da minha propriedade)|não me pertencem?|(?:alugad|arrendad|emprestad)[ao]s?|em (?:comodato|aluguer)|que (?:alugo|alugamos|arrendo|arrendamos)|(?:financiad|hipotecad)[ao]s?|propriedade conjunta|em copropriedade|pertencem? à minha empresa/u,
+  sk: /nie (?:je|sú) (?:môj|moja|moje|moji|v mojom vlastníctve)|mi nepatr(?:í|ia)|(?:prenajat|(?:vy)?požičan)(?:ý|á|é|í|ú|ého|ej|ému|ým|ých|ými)|v (?:prenájme|nájme)|si prenajímam(?:e)?|financovan[ýáéú]|zaťažen[ýáéú] hypotékou|v spoluvlastníctve|spoluvlastníck[yaeu]|patrí mojej spoločnosti/u,
+  sv: /inte (?:är )?(?:min|mitt|mina)|tillhör inte mig|hyr(?:d|da|t)|(?:leas|lån)(?:ad|ade|at)|på lån|(?:jag|vi) hyr|(?:finansier|belån)(?:ad|at|ade)|(?:gemensamt |del|sam)äg(?:d|t|da)|tillhör mitt företag/u,
+};
+const disputedKeepsake = new RegExp(
+  "(?<![\\p{L}\\p{M}\\p{N}_])(?:"+Object.values(disputedOwnership).map(re=>re.source).join("|")+")(?![\\p{L}\\p{M}\\p{N}_])", "u",
+);
+const chineseDisputedKeepsake = /不是我(?:自己)?的|不(?:属于|屬於)我|不(?:归|歸)(?:本人|我)所有|(?:非|不是)我所有|我没有所有权|(?:租用|租赁|租賃|租来|租來|租借来|租借來|借来|借來)的|借用中|已融资|已抵押|共同拥有|共有|属于我的公司|屬於我的公司/u;
+
+// Look for an outstanding purchase loan, including unsecured financing.
+// The item may have been described in any edition before a language switch.
+// Use phrases about active borrowing. A loan that is paid off is not enough.
+const outstandingLoans = {
+  en: /(?:on credit|on finance) (?:that |which )?(?:i|we) (?:am |are )?still (?:repay(?:ing)?|paying (?:off|for))|(?:i(?:'m| am)?|we(?:'re| are)?) still (?:repay(?:ing)?|making payments (?:on|for))/u,
+  cs: /(?:s |se )(?:dosud |ještě |stále )?nesplacen(?:ým úvěrem|ou půjčkou)|(?:ještě|stále) splácí(?:m|me) (?:půjčku|úvěr)/u,
+  da: /med (?:et )?(?:ubetalt|udestående) lån|(?:jeg|vi) (?:stadig|fortsat) betaler af på (?:et lån|lånet)/u,
+  de: /mit (?:einem )?(?:noch )?(?:laufenden|offenen) (?:kredit|darlehen)|(?:ich|wir) noch (?:einen kredit|ein darlehen|den kredit|das darlehen) (?:abbezahl|zurückzahl|abzahl)(?:e|en)/u,
+  es: /con (?:un )?(?:préstamo|crédito) (?:aún |todavía )?(?:pendiente|sin pagar)|(?:todavía|aún) (?:estoy |estamos )?pagando (?:un|el) (?:préstamo|crédito)|(?:sigo|seguimos) pagando (?:un|el) (?:préstamo|crédito)/u,
+  et: /(?:ostu)?laen on (?:veel )?tasumata|(?:ostu)?laenu (?:ma |me )?(?:ikka )?veel tagasi maksa(?:n|me)/u,
+  fi: /(?:on )?vielä (?:osto)?lainaa maksamatta|(?:osto)?lainaa maksa(?:n|mme) (?:edelleen|vielä) takaisin/u,
+  fr: /(?:avec|par) (?:un |le |mon |notre )?(?:prêt|crédit|emprunt)(?: personnel| bancaire| à la consommation)? (?:encore |toujours )?(?:en cours|à rembourser|non remboursé|non soldé)|(?:je rembourse|nous remboursons) (?:encore|toujours) (?:un|le|mon|notre) (?:prêt|crédit|emprunt)|dont (?:le |mon |notre )?(?:prêt|crédit|emprunt) (?:est (?:encore |toujours )?en cours|n'est pas (?:encore )?(?:remboursé|soldé))/u,
+  hr: /s(?:a)? (?:još )?neotplaćenim (?:kreditom|zajmom)|još otplaćuje(?:m|mo) (?:zajam|kredit)/u,
+  is: /(?:ógreitt|útistandandi) lán|(?:ég er|við erum) enn að (?:greiða|borga) af (?:láni|láninu)/u,
+  it: /con (?:un |il )?(?:prestito|finanziamento) (?:ancora )?(?:da rimborsare|in corso|da pagare)|(?:sto|stiamo) ancora pagando (?:le rate del |il |un )(?:prestito|finanziamento)/u,
+  mt: /self li għadu ma tħallasx(?: kollu)?|(?:għadni nħallas|għadna nħallsu) (?:is-)?self/u,
+  nb: /med (?:et )?(?:utestående|ubetalt) lån|(?:jeg|vi) (?:fortsatt|fremdeles) betaler (?:ned|på) (?:et lån|lånet)/u,
+  nl: /met (?:een )?(?:nog )?openstaande lening|(?:ik|wij|we) nog (?:een|de) lening (?:afbetaal|afbetalen|aflos|aflossen)/u,
+  pl: /z (?:jeszcze )?niespłacon(?:ym kredytem|ą pożyczką)|(?:nadal|wciąż|jeszcze) spłaca(?:m|my) (?:pożyczkę|kredyt)/u,
+  pt: /com (?:um )?(?:empréstimo|crédito) (?:ainda )?(?:por liquidar|em curso|por pagar)|ainda (?:estou|estamos) (?:a pagar|pagando) (?:um|o) (?:empréstimo|crédito)/u,
+  sk: /s (?:ešte |stále )?nesplaten(?:ým úverom|ou pôžičkou)|(?:ešte|stále) spláca(?:m|me) (?:pôžičku|úver)/u,
+  sv: /med (?:ett )?(?:obetalt|utestående) lån|(?:jag|vi) (?:fortfarande|alltjämt) betalar (?:av|på) (?:ett lån|lånet)/u,
+};
+const activePurchaseLoan = new RegExp(
+  "(?<![\\p{L}\\p{M}\\p{N}_])(?:" + Object.values(outstandingLoans).map(re => re.source).join("|") + ")(?![\\p{L}\\p{M}\\p{N}_])", "u",
+);
+const chinesePurchaseLoan = /(?:还在|仍在|尚在|正在)(?:偿还|归还|还)(?:购[表车物]|购买|个人|消费)?贷款|(?:贷款|借款)(?:尚未|还未|仍未|还没)(?:还清|结清|付清)/u;
 
 // Explicit loan clauses still disqualify the keepsake after an edition change
 // or when an earlier draft is validated by the account service.
@@ -1605,6 +1677,34 @@ export function keepsakeDescription(raw) {
   return {description, hasProvenance: description !== value};
 }
 
+// A person's tools can be personal or used for a business. Require a work
+// qualifier. Saved descriptions can be in a different language from the UI.
+const workEquipment = [
+  /pracovní (?:nářadí|nástroje?|vybavení)|firemní dodávka/u,
+  /arbejdsværktøj(?:et)?|arbejdsudstyr(?:et)?|firmavarebil(?:en)?/u,
+  /arbeitswerkzeuge?|arbeitsausrüstung|firmenwagen|beruflich genutzte[rs]? (?:werkzeug|lieferwagen)/u,
+  /(?:herramientas?|equipo|furgoneta) de trabajo|furgoneta que uso para trabajar/u,
+  /(?:töös|ettevõtluses) kasutatav(?:ad)? (?:tööriist(?:ad)?|seadmed|kaubik)|(?:tööriistad|kaubik),? mida kasutan (?:oma )?töös/u,
+  /(?:työssä|yrityksessä) käyttämäni (?:työkalut?|välineet|pakettiauto)|työkalut,? joita käytän työssäni/u,
+  /(?:outils?|matériel|équipement) de travail|fourgonnette (?:professionnelle|que j'utilise pour mon travail)/u,
+  /(?:alat|oprema|kombi)(?: koj[iu] koristim)? za (?:rad|posao)|radni alat|radna oprema/u,
+  /(?:verkfæri|sendibíll) sem ég (?:á og )?nota við vinnu|vinnutæki(?:ð)?/u,
+  /(?:attrezz[oi]|strument[oi]|attrezzatur[ae]|furgone) da lavoro|furgone che uso per lavoro/u,
+  /(?:għodda|għodod|tagħmir|vann) (?:tax-xogħol|(?:li huma tiegħi u )?li nuża għax-xogħol)/u,
+  /arbeidsverktøy(?:et|ene)?|arbeidsutstyr(?:et)?|firmabil(?:en)?|(?:verktøy|varebil) jeg (?:selv eier og )?bruker i jobben/u,
+  /bedrijfsgereedschap|werkgereedschap|bedrijfsbus(?:je)?|(?:gereedschap dat|bestelbus die) ik voor mijn werk gebruik/u,
+  /narzędzi[ae] (?:pracy|do pracy)|sprzęt do pracy|samochód (?:firmowy|służbowy)/u,
+  /(?:ferramentas?|equipamento|carrinha) de trabalho|carrinha que uso para trabalhar/u,
+  /pracovné (?:náradie|nástroje|vybavenie)|firemná dodávka/u,
+  /arbetsverktyg(?:et|en)?|arbetsutrustning(?:en)?|firmabil(?:en)?|(?:verktyg|skåpbil) som jag (?:själv äger och )?använder i jobbet/u,
+].map(pattern => new RegExp("(?<![\\p{L}\\p{M}\\p{N}_])(?:" + pattern.source + ")(?![\\p{L}\\p{M}\\p{N}_])", "u"));
+
+export function describesWorkEquipment(raw) {
+  const {description} = keepsakeDescription(raw);
+  return (/(?:工作|经营)(?:用的?|时使用的)?(?:工具|设备|厢式货车)|用于工作的工具/u.test(description) ||
+    workEquipment.some(pattern => pattern.test(description))) && !describesDepiction(raw);
+}
+
 const normalize = s => s.normalize("NFKC").toLowerCase().replace(/[’‘]/gu,"'").replace(/\s+/gu," ").trim();
 let previous, groups;
 function lexicon() {
@@ -1616,8 +1716,8 @@ function lexicon() {
   ]));
   return groups;
 }
-function includesTerm(value,term) {
-  if(currentLanguage()==="zh-Hans")return value.includes(term);
+function includesTerm(value,term,unsegmented=currentLanguage()==="zh-Hans") {
+  if(unsegmented)return value.includes(term);
   let at=value.indexOf(term);
   while(at!==-1){
     if(!/[\p{L}\p{M}]/u.test(value[at-1]||"") && !/[\p{L}\p{M}]/u.test(value[at+term.length]||""))return true;
@@ -1774,6 +1874,178 @@ const swedishRealProperty = /^(?:(?:min|mitt|vår|vårt|mina|våra|en|ett|den|de
 // A framed image can show the company without being owned by the company.
 const spanishCompanyPicture = /^(mi (?:propia )?(?:fotografía|foto|imagen) enmarcada) de (?:mi|nuestra) (?:empresa|compañía)(?: en [\p{L}\p{M}'\p{Pd}]{1,38})?$/u;
 
+// The same variant lists also apply when revalidating in an account service
+// without the visitor’s language catalog. Use the boundaries of the original
+// terms, since the current screen language need not be their language.
+const ownershipLanguages = Object.keys(ownership);
+const savedOwnershipTerms = [...new Set(Object.entries(variants)
+  .filter(([code]) => code !== "zh-Hans")
+  .flatMap(([,group]) => group.ownership.map(normalize)))];
+function disputedGift(description) {
+  const text = description.replace(spanishCompanyPicture, "$1");
+  return disputedKeepsake.test(text) || chineseDisputedKeepsake.test(text) ||
+    activePurchaseLoan.test(text) || chinesePurchaseLoan.test(text) ||
+    borrowedKeepsake.test(text) || chineseBorrowedKeepsake.test(text) ||
+    icelandicOwnership.some(pattern => pattern.test(text)) ||
+    belongsToSomeoneElse(text) ||
+    ownershipLanguages.some(code => sharedKeepsakeInterest[code].test(text) ||
+      incompleteKeepsakeOwnership[code]?.test(text)) ||
+    variants["zh-Hans"].ownership.some(term => text.includes(term)) ||
+    savedOwnershipTerms.some(term => includesTerm(text, term, false));
+}
+
+// A draft keeps the original description when the interview language changes.
+// Recognize explicit directions to divide a single gift even when rechecking a
+// saved answer without a catalog. Avoid isolated words such as "lige" or "lika"
+// that can also describe an object.
+const equalGiftShares = [
+  "in equal parts", "in equal portions", "in equal shares",
+  "rovným dílem", "stejným dílem", "rovnými díly",
+  "lige store dele", "lige store andele", "ligelig deling", "dele ligeligt", "deles ligeligt", "fordeles ligeligt",
+  "zu gleichen teilen", "zu gleichen anteilen", "gleichmäßig aufteilen",
+  "a partes iguales", "en partes iguales", "por igual",
+  "võrdsetes osades", "võrdselt jagamiseks", "võrdselt jagada", "jagada võrdselt",
+  "yhtä suurin osuuksin", "yhtä suuriin osiin", "yhtä suuret osuudet", "jaettavaksi tasan", "jaetaan tasan", "jakaa tasan",
+  "à parts égales", "en parts égales", "en portions égales",
+  "u jednakim dijelovima", "na jednake dijelove", "jednako dijeliti", "podijeliti jednako",
+  "í jöfnum hlutum", "til jafns", "skipt jafnt", "skipta jafnt",
+  "in parti uguali", "in quote uguali", "in parti eguali",
+  "ishma ndaqs", "ishma indaqs", "partijiet indaqs", "partijiet ndaqs", "b'mod ugwali",
+  "i like deler", "til lik fordeling", "dele likt", "deles likt", "fordeles likt",
+  "in gelijke delen", "voor gelijke delen", "gelijke aandelen", "gelijk verdelen", "gelijk delen",
+  "w równych częściach", "w równych udziałach", "do równego podziału", "po równo",
+  "em partes iguais", "em quotas iguais", "em parcelas iguais", "em quinhões iguais",
+  "rovnakým dielom", "rovným dielom", "rovnakými dielmi", "rovným podielom",
+  "i lika delar", "lika stora andelar", "dela lika", "delas lika", "fördelas lika",
+];
+// An adverb such as "lige" or "également" is ambiguous on its own.
+// Look for a distribution instruction in the same language as the modifier.
+// The two words can occur in either order, with a recipient between them.
+const divisionWords = {
+  en: ["share shared sharing divide divided dividing distribute distributed distributing split splitting", "equally evenly fairly"],
+  fr: ["partager partagé partagée partagés partagées partagent diviser divisé divisée divisés divisées répartir réparti répartie répartis réparties distribuer", "également équitablement"],
+  es: ["dividir dividirse dividido dividida repartir repartirse repartido repartida distribuir distribuirse distribuido distribuida compartir", "igualmente equitativamente"],
+  de: ["teilen aufteilen verteilen aufgeteilt verteilt teilung aufteilung verteilung aufzuteilen verteile", "gleichmäßig gleichmässig gerecht gleich"],
+  it: ["dividere dividersi diviso divisa divisi divise suddividere suddiviso suddivisa ripartire ripartito ripartita spartire distribuire", "equamente ugualmente"],
+  nl: ["delen verdelen verdeeld verdeling", "gelijk gelijkelijk eerlijk evenredig"],
+  da: ["dele deles opdele fordeles fordele fordelt delt ligedeling", "ligeligt lige ligelig jævnt"],
+  sv: ["dela delas fördela fördelas uppdelas fördelad", "lika jämnt rättvist"],
+  nb: ["dele deles fordeles fordele fordelt delt", "likt likelig rettferdig"],
+  fi: ["jaa jakaa jaetaan jaettavaksi jaettava jaettuna jakakaa", "tasan tasapuolisesti tasaisesti"],
+  is: ["skipta skipt deila deilt skiptist dreifa", "jafnt jafnan"],
+  pt: ["dividir dividido dividida dividam repartir repartido repartida partilhar partilhado partilhada distribuir distribuído distribuída", "igualmente equitativamente"],
+  et: ["jaga jagamiseks jagada jagatav jagataks jaotada jaotamiseks jagatuna jaotatud", "võrdselt ühtlaselt"],
+  cs: ["rozdělit rozdělen rozdělený rozdělte rozdělení rozděluje dělit", "stejně rovnoměrně rovnocenně spravedlivě"],
+  hr: ["podijeliti podjela podjelu podijeljen podijeljena razdijeliti raspodijeliti dijeliti podijelite podijele", "jednako podjednako ravnomjerno"],
+  pl: ["podzielić podzielony podzielona podzielcie dzielić podziału podział rozdzielić rozdzielony rozdzielona", "równo równomiernie sprawiedliwie"],
+  sk: ["rozdeliť rozdelený rozdelená rozdelenie rozdeľte deliť", "rovnako rovnomerne spravodlivo"],
+  mt: ["jaqsam jinqasam tinqasam jinqasmu nqassam jitqassam titqassam jitqassmu taqsam taqsamha", "indaqs ndaqs ugwalment ugwali"],
+};
+const divisionInstructions = Object.values(divisionWords).map(([verbs, modifiers]) => [
+  new Set(verbs.split(" ")), new Set(modifiers.split(" ")),
+]);
+function dividesKeepsake(text) {
+  if (/均分(?![数數值布])|(?<!水)平分|对半分|對半分|一人一半|各一半|(?:等份|等[额額]|公平)(?:分配|分给|分給|分割)/u.test(text) ||
+      equalGiftShares.some(term => includesTerm(text, term, false))) return true;
+  const words = text.match(/[\p{L}\p{M}]+/gu) || [];
+  return divisionInstructions.some(([verbs, modifiers]) =>
+    words.some(word => modifiers.has(word)) && words.some(word => verbs.has(word)));
+}
+
+// Some translations of "equally" also describe a finish, a shape or a
+// signature. Exclude only that use from the local condition check. Other
+// conditions in the same answer must still be checked.
+const descriptiveModifiers = {
+  da: /\blige (?=vej|linje|kant|side)/gu,
+  de: /\bgleichmä(?:ß|ss)ig (?=lackiert|bemalt|gefärbt|gewebt)/gu,
+  fr: /également (?=signé|daté|numéroté)/gu,
+  nl: /\bgelijk (?=licht|patroon|formaat)/gu,
+  pt: /\bigualmente (?=assinad|datad|numerad)/gu,
+  sv: /\blika (?=stor[at]? |lång[at]? |bred[at]? )/gu,
+  "zh-Hans": /均分(?=[数數值布])|(?<=水)平分/gu,
+};
+
+// The recorded answer can be used under a different display language or
+// validated on the server. Recognize whole replies only. Never search a
+// person's name for these words or apply this list to private messages.
+const uncertainReplies = new Set([
+  // cs
+  "nejsem si jistý", "nevím", "nerozhodnuto", "nemám jistotu", "nejsem si jistá",
+  "ještě nevím", "jsem nerozhodnutá", "jsem nerozhodnutý", "nerozhodnutý", "nerozhodnutá",
+  "zatím nevím", "ještě jsem se nerozhodl", "ještě jsem se nerozhodla",
+  // da
+  "ikke sikker", "jeg ved det ikke", "ubesluttet", "jeg er usikker", "jeg er ikke sikker",
+  "det ved jeg ikke", "jeg er i tvivl", "jeg har ikke besluttet mig", "jeg er i tvivl endnu", "jeg ved det ikke endnu",
+  // de
+  "nicht sicher", "ich weiß nicht", "unentschieden", "ich bin unsicher", "ich bin mir nicht sicher",
+  "ich bin nicht sicher", "ich weiß es noch nicht", "ich bin unentschlossen", "ich weiss nicht", "ich weiss es noch nicht",
+  "ich weiß es nicht", "ich weiss es nicht", "ich bin mir unsicher", "ich habe mich noch nicht entschieden",
+  // en
+  "i'm not sure", "i am not sure", "i don't know yet", "i am undecided", "i do not know",
+  "i do not know yet", "i'm undecided", "i haven't decided", "i haven't decided yet", "i am unsure",
+  "i'm unsure", "i'm not sure yet", "i'm not certain", "i'm still not sure", "i don't know",
+  "not sure", "undecided",
+  // es
+  "no estoy seguro", "no sé", "indeciso", "tengo dudas", "no estoy segura",
+  "no lo sé todavía", "estoy indecisa", "estoy indeciso", "indecisa", "aún no lo sé",
+  "no lo sé", "aún no sé", "no estoy segura todavía", "no estoy seguro todavía", "aún no he decidido",
+  // et
+  "pole kindel", "ma ei tea", "otsustamata", "ma ei ole kindel", "ma pole kindel",
+  "ma ei tea veel", "ma pole veel otsustanud", "ei tea", "ma pole otsustanud",
+  // fi
+  "en ole varma", "en tiedä", "päättämätön", "en ole vielä varma", "en tiedä vielä",
+  "en ole vielä päättänyt", "en vielä tiedä", "en vielä ole varma", "en osaa sanoa", "en ole päättänyt",
+  // fr
+  "pas sûr", "je ne sais pas", "indécis", "j'ai un doute", "pas sûre",
+  "je ne suis pas sûr", "je ne suis pas sûre", "indécise", "je suis indécis", "je suis indécise",
+  "je ne sais pas encore", "j'hésite", "je n'ai pas encore décidé", "je ne suis pas certain", "je ne suis pas certaine",
+  // hr
+  "nisam siguran", "ne znam", "neodlučno", "ne znam pouzdano", "nisam sigurna",
+  "nisam posve sigurna", "još nisam odlučila", "nisam posve siguran", "još nisam odlučio", "neodlučna sam",
+  "neodlučan sam", "nisam još odlučila", "nisam još odlučio", "ne znam još", "još ne znam",
+  "neodlučan", "neodlučna",
+  // is
+  "ekki viss", "ég veit ekki", "óákveðinn", "ég er óviss", "ég er ekki viss",
+  "ég er ekki viss ennþá", "ég veit það ekki", "ég er ekki viss enn", "ég veit það ekki enn", "ég veit ekki enn",
+  "óákveðin", "óákveðið", "ég er óákveðin", "ég er óákveðinn",
+  // it
+  "non sicuro", "non lo so", "indeciso", "ho dei dubbi", "non sono sicuro",
+  "non sono sicura", "non sicura", "sono indecisa", "sono indeciso", "indecisa",
+  "non lo so ancora", "non ho ancora deciso", "non sono certa", "non sono certo",
+  // mt
+  "mhux ċert", "ma nafx", "mhux deċiż", "jien mhux ċert", "ma nafx żgur",
+  "mhux ċerta", "m'iniex ċert", "m'iniex ċerta", "jien mhux ċerta", "mhux deċiża",
+  "m'iniex deċiża", "m'iniex deċiż", "għadni ma nafx", "għadni ma ddeċidejtx",
+  // nb
+  "ikke sikker", "jeg vet ikke", "ubestemt", "jeg er usikker", "jeg er ikke sikker",
+  "jeg vet ikke ennå", "jeg har ikke bestemt meg", "vet ikke", "vet ikke ennå", "det vet jeg ikke",
+  // nl
+  "niet zeker", "ik weet het niet", "onbeslist", "ik weet het niet zeker", "ik weet het nog niet",
+  "ik twijfel nog", "ik heb nog niet besloten", "ik weet het nog niet zeker", "ik ben er niet zeker van", "ik twijfel",
+  // pl
+  "nie jestem pewien", "nie wiem", "niezdecydowany", "nie mam pewności", "nie jestem pewny",
+  "nie jestem pewna", "jestem niezdecydowana", "jestem niezdecydowany", "niezdecydowana", "jeszcze nie wiem",
+  "nie wiem jeszcze", "jeszcze nie zdecydowałam", "jeszcze nie zdecydowałem",
+  // pt
+  "não tenho a certeza", "não sei", "indeciso", "não estou certo", "não estou certa",
+  "estou indecisa", "estou indeciso", "não estou seguro", "não estou segura", "indecisa",
+  "ainda não sei", "não sei ainda", "não tenho certeza", "ainda não decidi",
+  // sk
+  "nie som si istý", "neviem", "nerozhodnutý", "nemám istotu", "nie som si istá",
+  "som nerozhodnutá", "ešte neviem", "som nerozhodnutý", "nerozhodnutá", "ešte som sa nerozhodol",
+  "ešte som sa nerozhodla",
+  // sv
+  "osäker", "jag vet inte", "obestämd", "jag är osäker", "jag är inte säker",
+  "vet inte än", "jag har inte bestämt mig", "jag vet inte än", "jag har inte bestämt mig än", "vet inte",
+  "inte säker",
+  // zh-Hans
+  "不确定", "我不知道", "未决定", "我不确定", "我还不知道",
+  "我还没决定", "我还不确定", "我没想好", "我还没想好", "不知道",
+  "还不知道", "还没决定", "我还未决定", "我不清楚", "我不確定",
+  "還不知道", "我還不知道", "我還沒決定", "不確定",
+]);
+const expressesUncertainty = value => uncertainReplies.has(value.replace(/[.!?;,，。！？]+$/u,"").trim());
+
 export function recipientClarification(raw) {
   const language = currentLanguage();
   const value = normalize(raw).replace(/[.!?;,，。！？]+$/u, "").trim();
@@ -1781,9 +2053,21 @@ export function recipientClarification(raw) {
   const terms = lexicon();
   if (isRelationshipDescription(value, language) || terms.relationship.includes(description)) return "relationship";
   if (terms.unnamed.includes(description)) return "unnamed";
-  if (terms.uncertain.includes(description) || uncertainRecipient[language]?.test(value)) return "uncertain";
+  if (expressesUncertainty(value) || terms.uncertain.includes(description) || uncertainRecipient[language]?.test(value)) return "uncertain";
   return "";
 }
+
+// A saved gift can be reopened in another language. Match full trust
+// instructions regardless of the current edition, never the word "trust" alone.
+const trustInstructions = [
+  "in trust", "en fiducie", "en fideicomiso", "in treuhand", "i en trust",
+  "trustissa", "í fjárvörslu", "usaldusfondis", "ve svěřenském fondu",
+  "w ramach trustu", "u trustu", "v truste", "fi trust", "信托中",
+  ...Object.values(variants).flatMap(v => v.trust ?? []),
+  "num trust", "em um trust", "para um trust", "num fundo fiduciário", "para um fideicomisso"
+].map(normalize);
+const hasTrustInstruction = text =>
+  trustInstructions.some(term => includesTerm(text,term,term === "信托中"));
 
 export function localWordingIssue(raw,kind,{specific=false}={}) {
   if(disclosesPressure(raw))return "pressure";
@@ -1797,21 +2081,27 @@ export function localWordingIssue(raw,kind,{specific=false}={}) {
       (selfDenial && value.search(selfDenial) !== -1))) return "name";
   const description = value.replace(/[.!?;,，。]+$/u, "").trim();
   const itemIssue = reason => specific ? reason : "item";
+  if ((needsName || kind === "item") && hasTrustInstruction(value)) {
+    if (needsName) return specific ? "name-condition" : "name";
+    return itemIssue(describesDepiction(raw) ? "reword" : "ineligible");
+  }
   const terms = lexicon(), has = (key, text = value) => terms[key]?.some(term => includesTerm(text, term));
-  const hasCondition = () => has("condition") || has("trust") || has("representative") ||
+  const modifier = kind === "item" && descriptiveModifiers[language];
+  const hasCondition = () => has("condition", modifier ? value.replace(modifier, " ") : value) ||
+    has("trust") || has("representative") ||
     (language === "zh-Hans" && chineseGiftTiming.test(value));
   const nameIssue = () => specific && language !== "en" && hasCondition() ? "name-condition" : "name";
   const incompleteName = name => describesRelationship(name, language) || describesJoinedNames(name, language);
   if (kind === "name" && incompleteName(description)) return nameIssue();
   const individualNames = kind === "names" ? raw.split(/[,;，、；\n]+/u).map(normalize) : [];
   if (individualNames.some(incompleteName)) return "name";
-  const cannotName = name => uncertainRecipient[language]?.test(name) || voluntaryChoice[language]?.test(name);
+  const cannotName = name => expressesUncertainty(name) || uncertainRecipient[language]?.test(name) || voluntaryChoice[language]?.test(name);
   if (needsName && (cannotName(description) || individualNames.some(cannotName))) return "name";
   if (kind === "item") {
-    if (borrowedKeepsake.test(description) || chineseBorrowedKeepsake.test(description) ||
-        sharedKeepsakeInterest[language].test(description) || incompleteKeepsakeOwnership[language]?.test(description) ||
-        belongsToSomeoneElse(description, language)) return itemIssue("ownership");
-    if (describesSeveralItems(value, language)) return itemIssue("reword");
+    if (/(?<![\p{L}\p{M}])(?:pledged as (?:security|collateral)|used as collateral|(?:i am|i'm|we are|we're) (?:still )?(?:renting|leasing|borrowing))(?![\p{L}\p{M}])/u.test(value))
+      return itemIssue("ownership");
+    if (disputedGift(description)) return itemIssue("ownership");
+    if (dividesKeepsake(description) || describesSeveralItems(value, language)) return itemIssue("reword");
   }
   const depiction = kind === "item" && describesDepiction(raw);
   if (kind === "item" && !depiction) {
@@ -1828,9 +2118,6 @@ export function localWordingIssue(raw,kind,{specific=false}={}) {
   if (language === "en") {
     if (kind === "item" &&
         /(?<![\p{L}\p{M}])(?:he|she|they|the beneficiary) (?:has|have|is required|are required) to (?:keep|retain|preserve|hold|not sell)(?![\p{L}\p{M}])/u.test(value)) return itemIssue("reword");
-    if (kind === "item" &&
-        /(?<![\p{L}\p{M}])(?:pledged as (?:security|collateral)|used as collateral|(?:i am|i'm|we are|we're) (?:still )?(?:renting|leasing|borrowing))(?![\p{L}\p{M}])/u.test(value))
-      return itemIssue("ownership");
     return "";
   }
   const unresolved = [...(terms.unsure ?? []), ...terms.uncertain, ...terms.unnamed, ...terms.relationship];
@@ -1839,16 +2126,20 @@ export function localWordingIssue(raw,kind,{specific=false}={}) {
   if (needsName && unsure(description)) return "name";
   if (needsName && hasCondition()) return nameIssue();
   if (kind === "item") {
-    const icelandicOwner = language === "is" && icelandicOwnership.some(pattern => pattern.test(value));
     const declinedAsset = (language === "fi" && finnishAsset.test(value)) || lifeInsurance[language]?.test(value);
-    const ownershipText = language === "es" && depiction ? value.replace(spanishCompanyPicture, "$1") : value;
-    if (has("ownership", ownershipText) || icelandicOwner || has("representative")) return itemIssue("ownership");
+    const ownershipText = value.replace(spanishCompanyPicture, "$1");
+    if (has("ownership", ownershipText) || has("representative")) return itemIssue("ownership");
     if (!depiction) {
       if (has("land")) return itemIssue("identifying");
       if (declinedAsset || has("ineligible") || terms.asset.includes(description) || has("animal") || has("trust"))
         return itemIssue("ineligible");
     }
-    if (conditionalItem[language]?.test(value) || hasCondition()) return itemIssue("reword");
+    // In a Danish or Norwegian statement of sole ownership, kun means
+    // "only". It does not introduce a Finnish condition ("when").
+    const clause = language === "fi"
+      ? value.replace(/ (?:tilhører|eies av) kun (?:mig|meg)(?: alene| personligt?)?$/u, "")
+      : value;
+    if (conditionalItem[language]?.test(clause) || hasCondition()) return itemIssue("reword");
   }
   return "";
 }

@@ -1,5 +1,6 @@
 import { kitArchiveName, kitFileName, duringKit, currentLanguage, display, editionNotice, sentence, translatedList, wording } from "./locale.js";
 import { usWillGuidance } from "./us-sources.js";
+import { connecticutService, executorResidenceGuide } from "./executor-residence.js";
 import { invalidateTexasForms, loadMaineForm, loadTexasForms, unavailableKitFile } from "./publisher-forms.js";
 import {ownEstateClause, jointWillRules, priorDesignationGuide, priorDesignationSources, appointmentContacts, appointmentPapers, appointmentRequest, californiaBond, californiaCommunityShare, californiaCustodianScope, californiaDefaultHeirs, californiaDescendantShares, californiaGuardianScope, custodySources, executorAgeInstruction, procedureTitle, extraSources, hasMaineCourtReferral, maineProbateCourts, mainePublisher, maineSpouseAmount, maineStatuteNotice, texasCustody, texasFamilyHome, texasGuardianGuidance, texasUnsignedChoice, superannuationSource } from "./procedures.js";
 import { executionProfile, nunavutWritingInstructions } from "./markets.js";
@@ -8,13 +9,14 @@ import {latinPdfText} from "./characters.js";
 import { bilingualTexas, bilingualTexasFieldLabels } from "./texas-bilingual.js";
 import { placeForSession } from "./release.js";
 import { texasGiftRows } from "./court-gift-rows.js";
-import {warning,hasPrior,previousAdvice,careEntries,skipped,petAdvice,funeralAdvice,maineCharity} from "./planning.js";
+import {warning,hasPrior,previousAdvice,careEntries,skipped,petAdvice,funeralInstructions,maineCharity,questionToDiscuss} from "./planning.js";
+import {witnessDetails, ctSources, proofSource, proofLabel, funeralSource, funeralLabel, resourceFor, benefitsQuestion} from "./estate-planning.js";
 import { item, needsAdvice, notesEntries, wishesProfile, giftList, instrumentGifts, courtDeferred, giftText } from "./extras.js";
 import { validateState, questions, savedAnswerText, planningEntries, usesEarlierChoicesNotice } from "./will.js";
 import { sections, signing, after, fixedSigning } from "./document.js";
 import { courtSpouseInherits, texasChildlessSpouseGift, texasResidueChoices } from "./survival.js";
 import { ownsBusiness, blankBusinessGuide, businessChecklist, businessFile } from "./business.js";
-import { renderCompanion } from "./companion-pdf.js";
+import { chineseLineUnits, renderCompanion } from "./companion-pdf.js";
 import { kitWordmark } from "./kit-brand.js";
 import { YES, interviewCards, friendlyValue, reviewLabel, mattersForReview } from "./interview-copy.js";
 const scripts = new Map();
@@ -85,6 +87,14 @@ const fontPaths = {
   extended: "/fonts/noto-sans-sc-450.ttf",
 };
 const documentFonts = new WeakMap();
+function expandedWillFont(answers) {
+  // Personal prose belongs in companion PDFs. It must not change the
+  // typeface, line breaks or editable form font of the separate will.
+  // Keep every name (including a pet carer) and every gift description.
+  return currentLanguage()==="zh-Hans" || Object.entries(answers).some(([key,value]) =>
+    !/^(?:noteText[1-4]|petNames|petCare|funeralDetails)$/.test(key) &&
+    !latinPdfText([value].flat().join(" ")));
+}
 async function fontFor(doc, bold = false, subset = true, expanded = currentLanguage() === "zh-Hans") {
   await Promise.all(Object.values(fontPaths).map(bytes));
   const path = expanded ? fontPaths.extended : bold ? fontPaths.bold : fontPaths.regular;
@@ -139,8 +149,9 @@ async function typeset(title, p, render, instrumentPages = false, expanded = cur
     if (!measuring && (!page || y - gapBefore - height < 60)) newPage();
     else if (y < h - 57) y -= gapBefore;
   };
-  // Measure this block with the same fonts, wrapping and field spacing used for the finished page.
-  const atBottom = (draw) => {
+  // Measure the entire ceremony with the actual translation and names before
+  // choosing a page. Scotland also needs the signatures at the bottom.
+  const together = (draw, {bottom=false,limit=Infinity,clearance=0}={}) => {
     const previousY = y;
     y = h - 57;
     measuring = true;
@@ -151,8 +162,8 @@ async function typeset(title, p, render, instrumentPages = false, expanded = cur
     }
     const blockHeight = h - 57 - y;
     y = previousY;
-    space(blockHeight);
-    if (blockHeight <= h - 57 - 60) y = 60 + blockHeight;
+    if (blockHeight<=limit) space(blockHeight + clearance);
+    if (bottom && blockHeight <= h - 57 - 60) y = 60 + blockHeight;
     draw();
   };
   // A short legal name should remain readable as one unit, including at a page break.
@@ -164,24 +175,41 @@ async function typeset(title, p, render, instrumentPages = false, expanded = cur
   const run = (str, font, size, lh) => {
     mustRender(font, str);
     let line = "";
+    const lines = [];
+    const bindMarks = segmenter || /\p{Script=Han}/u.test(str);
     const chunks = namePattern ? str.split(namePattern).flatMap((part,i) =>
       i % 2 && font.widthOfTextAtSize(part,size) <= w - 100 ? [part] : words(part)) : words(str);
-    for (const word of chunks) {
-      if (font.widthOfTextAtSize(word, size) > w - 100)
-        throw Error(
+    const fits = value => font.widthOfTextAtSize(value,size) <= w-100;
+    const flush = () => {
+      if (line.trimEnd()) lines.push(line.trimEnd());
+      line="";
+    };
+    for (const word of bindMarks ? chineseLineUnits(chunks) : chunks) {
+      if (fits(line+word)) { line+=word; continue; }
+      flush();
+      line=word.trimStart();
+      if (fits(line)) continue;
+      // A single name, place or description can be wider than an entire
+      // line. Wrap between graphemes without inserting a hyphen or shrinking
+      // the type. Never separate a combining mark from its base letter.
+      const clusters=typeof Intl.Segmenter==="function"
+        ? Array.from(new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(line),part=>part.segment)
+        : line.match(/\P{M}\p{M}*/gu) || [line];
+      line="";
+      for (const cluster of bindMarks ? chineseLineUnits(clusters, "", fits) : clusters) {
+        if (!fits(line+cluster)) flush();
+        if (!fits(cluster)) throw Error(
           "A word is too long to fit in the legal document. Ask a local professional how to record it without changing the spelling.",
         );
-      const next = line+word;
-      if (line && font.widthOfTextAtSize(next, size) > w - 100) {
-        space(lh);
-        if (!measuring) page.drawText(line.trimEnd(), { x: 50, y, font, size, color: ink });
-        y -= lh;
-        line = word.trimStart();
-      } else line = next;
+        line+=cluster;
+      }
     }
-    if (line) {
-      space(lh);
-      if (!measuring) page.drawText(line.trimEnd(), { x: 50, y, font, size, color: ink });
+    flush();
+    for (let i=0;i<lines.length;i++) {
+      // A wrapped closing line should travel with the line before it.
+      const keepPair = p.route!=="fixed" && lines.length>1 && (i===0 || i===lines.length-2);
+      space(keepPair ? (i===0 && lines.length===3 ? 3 : 2)*lh : lh);
+      if (!measuring) page.drawText(lines[i], { x: 50, y, font, size, color: ink });
       y -= lh;
     }
   };
@@ -211,6 +239,28 @@ async function typeset(title, p, render, instrumentPages = false, expanded = cur
     run(display(label), regular, 8.5, 10);
     y -= 14;
   };
+  // Short, individually labelled writing spaces use the same vertical rhythm
+  // as a full-width field. Fall back to full lines for unusually long labels.
+  const fieldRow = (labels, fractions) => {
+    const captions=labels.map(value=>display(value));
+    const gap=16, available=w-100-gap*(labels.length-1);
+    const widths=fractions.map(part=>available*part);
+    if(captions.some((caption,i)=>regular.widthOfTextAtSize(caption,8.5)>widths[i])) {
+      for(const label of labels) field(label);
+      return;
+    }
+    space(43);
+    let x=50;
+    captions.forEach((caption,i)=>{
+      mustRender(regular,caption);
+      if(!measuring) {
+        page.drawLine({start:{x,y:y-6},end:{x:x+widths[i],y:y-6},thickness:0.6,color:ink});
+        page.drawText(caption,{x,y:y-19,font:regular,size:8.5,color:ink});
+      }
+      x+=widths[i]+gap;
+    });
+    y-=43;
+  };
   newPage();
   await render({
     text,
@@ -218,7 +268,8 @@ async function typeset(title, p, render, instrumentPages = false, expanded = cur
     head,
     field,
     space,
-    atBottom,
+    together,
+    fieldRow,
     newPage,
     get remaining() {
       return y - 60;
@@ -282,7 +333,7 @@ async function courtForm(p, a, gifts) {
   }
   doc.registerFontkit(fontkit);
   // A full font in AcroForm's default resource dictionary allows subsequent edits in PDF readers.
-  const expanded=currentLanguage()==="zh-Hans" || !latinPdfText(Object.values(a).flat().join(" "));
+  const expanded=expandedWillFont(a);
   const font = await fontFor(doc, false, false, expanded);
   const form = doc.getForm();
   const dictionary = (parent, name) => {
@@ -513,7 +564,7 @@ async function instrument(p, a, gifts) {
   return typeset(
     nunavutWriting ? "Will text to copy" : hand ? "Handwriting text" : (procedureTitle[p.key] || "Last will and testament"),
     p,
-    ({ text, head, sub, field, space, atBottom }) => {
+    ({ text, head, sub, field, fieldRow, together }) => {
       head(nunavutWriting ? "Will text to copy" : hand ? "Text to copy entirely by hand" : (procedureTitle[p.key] || "Last will and testament"));
       if (nunavutWriting) {
         text(nunavutWritingInstructions);
@@ -523,32 +574,46 @@ async function instrument(p, a, gifts) {
         text(
           "Reference copy. Personally handwrite all the numbered provisions below on blank paper. Add the date and place in your own handwriting and sign the handwritten original at the end. Do not sign this printout.",
         );
+      // Keep short numbered provisions whole. Let long ones flow without
+      // creating large gaps or shrinking the print.
       sections(p, a, gifts).forEach(([label, body], i) => {
-        sub(sentence("{0}. {1}", i + 1, wording(label)));
-        text(body);
+        together(()=>{
+          sub(sentence("{0}. {1}", i + 1, wording(label)));
+          text(body);
+        },{limit:176});
       });
       if (hand) return;
       if (p.route === "deposit") {
         if (p.key === "PT") {
-          // The Portuguese notary starts the approval after the signatures on this sheet.
-          space(590 + witnessGap); sub(sentence("Signing the will of {0}", a.maker));
-          text("In the presence of both witnesses and the authorized person, I declare that this document is my will and that I know its contents.");
-          field("Will-maker’s full signature");
-          for(let i=1;i<=2;i++) { field(sentence("Witness {0}: signature", i), i===1 ? witnessGap : 0); field(sentence("Witness {0}: full name and address", i)); }
-          field("Place of signing", witnessGap);
-          field("Authorized person: signature and official capacity"); field("Date entered by the authorized person at the end of the will");
+          // Reserve at least two inches after the last date for the Portuguese
+          // notary to start the approval on this same sheet.
+          together(()=>{
+            sub(sentence("Signing the will of {0}", a.maker));
+            text("In the presence of both witnesses and the authorized person, I declare that this document is my will and that I know its contents.");
+            field("Will-maker’s full signature");
+            for(let i=1;i<=2;i++) { field(sentence("Witness {0}: signature", i), i===1 ? witnessGap : 0); field(sentence("Witness {0}: full name and address", i)); }
+            field("Place of signing", witnessGap);
+            field("Authorized person: signature and official capacity"); field("Date entered by the authorized person at the end of the will");
+          },{clearance:144});
         } else {
-          space(125); sub(sentence("Signature of {0}", a.maker)); text("I sign these provisions as my will.");
-          field("Will-maker’s signature at the end");
+          together(()=>{
+            sub(sentence("Signature of {0}", a.maker)); text("I sign these provisions as my will.");
+            field("Will-maker’s signature at the end");
+          });
         }
         return;
       }
+      const signingDate = () => p.country==="US"
+        ? fieldRow(["Month","Day","Year (four digits)"],[0.44,0.22,0.34])
+        : field("Day, month (in words) and year");
       if (p.key === "US-PA") {
-        space(180);
-        sub(sentence("Signing the will of {0}", a.maker));
-        text("I sign the preceding provisions as my will.");
-        field("Place and date of signing");
-        field(sentence("Signature of {0}", a.maker));
+        together(()=>{
+          sub(sentence("Signing the will of {0}", a.maker));
+          text("I sign the preceding provisions as my will.");
+          field("Place of signing");
+          signingDate();
+          field(sentence("Signature of {0}", a.maker));
+        });
         return;
       }
       const scotland = p.key === "GB-SCT";
@@ -559,7 +624,7 @@ async function instrument(p, a, gifts) {
           scotland ? "I declare the preceding provisions to be my will and I request the witness below to witness my signature." : "I declare the preceding provisions to be my will and I request the witnesses below to witness my signature.",
         );
         field("Place of signing");
-        field("Day, month (in words) and year");
+        signingDate();
         field(sentence("Signature of {0}", a.maker));
         sub(scotland ? "Witness" : "Witnesses", witnessGap);
         text(
@@ -570,8 +635,9 @@ async function instrument(p, a, gifts) {
               : "At the will-maker’s request we were both present together, saw the will-maker declare and sign this will freely and with apparent capacity, and we sign as witnesses in the presence of the will-maker and of each other.",
         );
         for (let i = 1; i <= (scotland ? 1 : 2); i++) {
-          field(sentence("Witness {0}: signature and printed full name", i));
-          field("Residential address, occupation, place and date of signing");
+          if(p.key==="US-CT") fieldRow([sentence("Witness {0}: signature",i),"Printed full name"],[0.5,0.5]);
+          else field(sentence("Witness {0}: signature and printed full name", i));
+          field(witnessDetails(p));
           if (p.country === "IS") field("Witness identification number (Icelandic personal number, kennitala)");
         }
         if (p.country === "DK") field("Time of ceremony and any other relevant circumstances");
@@ -582,13 +648,8 @@ async function instrument(p, a, gifts) {
           );
         }
       };
-      if (scotland) {
-        atBottom(drawAttestation);
-      } else {
-        space((p.country === "IS" ? 610 : p.country === "DK" ? 580 : 540) + witnessGap);
-        drawAttestation();
-      }
-    }, !hand, currentLanguage()==="zh-Hans" || !latinPdfText(Object.values(a).flat().join(" ")), names,
+      together(drawAttestation,{bottom:scotland});
+    }, !hand, expandedWillFont(a), names,
   );
 }
 async function companion(place,title,build) {
@@ -624,7 +685,7 @@ function buildAnswerPDF(place,rows,{partial=false,notesOnly=false,maker="",earli
   });
 }
 
-function confirmedAnswers(place,state) {
+export function confirmedAnswers(place,state) {
   const answers=state.answers;
   const rows=[],checks=[];
   for(const q of questions(place,answers)){
@@ -634,7 +695,12 @@ function confirmedAnswers(place,state) {
     if(value===YES || (q.giftField==="extraFit" && value===q.values[0])){
       for(const card of interviewCards(q,place,answers)){
         const choice=card.options?.find(o=>o.value===value);
-        checks.push([card.title,choice?.label || "Confirmed"]);
+        // In the interview the clause appears under this shared question.
+        // The personal PDF lists just the checks, so keep the subject beside it.
+        const title=card.title==="Do you want this provision in your will?"
+          ? translatedList([reviewLabel(q),card.title]," · ")
+          : card.title;
+        checks.push([title,choice?.label || "Confirmed"]);
       }
     }else{
       const recorded=q.id==="wishes" && usesEarlierChoicesNotice(state) ? display(value) : savedAnswerText(state,q.id);
@@ -656,6 +722,24 @@ async function buildKit(incoming, offer) {
   const unresolved = needsAdvice(a);
   const matters=mattersForReview(original,a,state.issues,questions(original,a),state.record,state.reviewNotes,state.confirmedChecks,savedAnswerText(state,"extraRequest"));
   const notesOnly = p.use === "appointment" || p.use === "planning";
+  // A user can continue the interview or switch immediately to a notes kit.
+  // The latter stores the original question cards in a private transcript.
+  // Only map known question keys to built-in sources, never to user URLs.
+  const referrals = new Map();
+  function includeAdvice(topic) {
+    const source = resourceFor(p,topic);
+    if (source) referrals.set(...source);
+  }
+  if (notesOnly) {
+    if (state.issues?.benefitCheck) includeAdvice("benefits");
+    if (state.issues?.estateScope?.[0]===0 || state.issues?.blankAssets) includeAdvice("property");
+    for (const [label,,cards] of state.record || []) {
+      if (label!==questionToDiscuss || !Array.isArray(cards)) continue;
+      const title=cards.at(-1)?.[1], source=Array.isArray(title)?title[0]:title;
+      if (source===benefitsQuestion) includeAdvice("benefits");
+      if (source===sentence("Do you own any assets outside {0}?",wording(p.name))) includeAdvice("property");
+    }
+  }
   const reviewNotice=({body,heading,entry})=>{
     if(!matters.length)return;
     heading("What to discuss locally");
@@ -687,6 +771,8 @@ async function buildKit(incoming, offer) {
   if (!notesOnly && hasPrior(a)) steps.unshift(...[priorDesignationGuide(p), jointWillRules[p.key]].filter(Boolean));
   if (!notesOnly && usWillGuidance[p.key]?.executor) steps.push(usWillGuidance[p.key].executor);
   if (!notesOnly && executorAgeInstruction(p)) steps.push(executorAgeInstruction(p));
+  const residence = !notesOnly && executorResidenceGuide(p);
+  if (residence) steps.push(residence);
   if (!notesOnly && p.country === "SG" && currentLanguage() !== "en") next.push("If your executor applies for probate in Singapore with a will written in another language, the court generally requires an English translation certified by a court interpreter or verified by a qualified translator’s affidavit. The simplified online Probate eService accepts only wills written in English.");
   if (!notesOnly && p.key === "US-NY" && currentLanguage() !== "en") next.push("For probate in New York, submit the original will. If it is written in another language, provide an English translation and the translator’s affidavit stating their qualifications and confirming the translation is accurate.");
   if (!notesOnly && p.key === "CA-QC" && !["en","fr"].includes(currentLanguage())) next.push("To have this will verified in Québec, first have it translated into French or English by a translator recognized by Québec’s professional order of translators (OTTIAQ).");
@@ -805,6 +891,8 @@ async function buildKit(incoming, offer) {
     if(!notesOnly && p.route==="deposit")appointment({heading,body,link});
     heading(notesOnly?"Making your will locally":"Before you sign");
     steps.forEach((step,i)=>entry(sentence("Step {0}", i+1),step));
+    if (!notesOnly && proofSource(p)) link(proofLabel,proofSource(p));
+    for (const [caption,url] of referrals) link(caption,url);
     if (!notesOnly && p.route === "statutory") entry("Maine statutory family will", a.mainePaperChoice);
     if (!notesOnly && p.route === "statutory" && printedGifts.length < gifts.length) {
       heading("Your gifts");
@@ -816,6 +904,10 @@ async function buildKit(incoming, offer) {
     }
     heading(notesOnly?"Keep with your notes":"After signing");
     next.forEach(line=>body(line));
+    if(!notesOnly && p.key==="US-CT"){
+      body(connecticutService.instruction);
+      link(sentence("{0} · {1}",wording("Your executor choices"),"PC-482"),connecticutService.form);
+    }
     if(!notesOnly && custodySources[p.key])link("After a death, check who must receive the original will and when",custodySources[p.key]);
     if(p.legalSource)body("Find the official sources in 00-Start-here.pdf.");
   });
@@ -849,6 +941,10 @@ async function buildKit(incoming, offer) {
           for(const url of [...(extraSources[p.key] || []), ...(usWillGuidance[p.key]?.sources || [])])if(!links.has(url))links.set(url,"Further local guidance");
           if(p.country === "CA" && hasPrior(a)) links.set(priorDesignationSources[p.region], "Beneficiary designations made in an earlier will");
           if(p.country==="AU")links.set(superannuationSource,"Who receives your super death benefit");
+          if(p.key==="US-CT"){
+            links.set(connecticutService.law,"Further local guidance");
+            for(const url of ctSources)links.set(url,"Further local guidance");
+          }
           if (formIsBlank && p.country === "US") links.set("https://www.bia.gov/guide/your-land-your-decision","Which rules cover your property");
           if(p.key==="CA-ON"){
             links.set("https://www.ontario.ca/laws/statute/90c12","Children’s Law Reform Act, sections 12 and 61");
@@ -869,11 +965,14 @@ async function buildKit(incoming, offer) {
     [label,mainDoc],[guideFile,guides],
   ];
   if(hasAnswers)files.push(["03-My-answers.pdf",buildAnswerPDF(p,rows,{maker:a.maker===skipped?"":a.maker,notesOnly,gifts,checks,earlier,matters})]);
-  if(personalNotes.length)files.push(["04-Personal-wishes.pdf",companion(p,"Personal wishes",({body,entry})=>{
+  if(personalNotes.length)files.push(["04-Personal-wishes.pdf",companion(p,"Personal wishes",({body,entry,link})=>{
     if(a.maker && a.maker!==skipped)body(sentence("Prepared for {0}", a.maker));
     body("Messages to share with people you trust. These are separate from the will. They do not give away property, grant account access or appoint a caregiver.");
     if(a.pets==="Yes")body(petAdvice);
-    if(a.funeral && a.funeral!=="No preference")body(funeralAdvice);
+    if(personalNotes.some(([topic])=>topic==="Funeral or memorial")) {
+      body(funeralInstructions(p));
+      if(funeralSource(p)) link(funeralLabel,funeralSource(p));
+    }
     personalNotes.forEach(([topic,note,preset])=>entry(topic,note,!preset));
   })]);
   if(includeBusinessGuide)files.push([businessFile,companion(p,"Your business and your personal will",({heading,paragraph})=>{

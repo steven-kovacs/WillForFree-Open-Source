@@ -94,11 +94,25 @@ if (typeof document !== "undefined") {
       if (location.hash) focusDownloadTerms(document, location.hash);
       else terms.querySelector("details").open = false;
     });
-    if (focusDownloadTerms(document, location.hash)) {
-      // Loading the kit's language can move the section before the first interaction.
-      document.addEventListener("wff:language", () => requestAnimationFrame(() => {
-        if (document.activeElement === terms) terms.scrollIntoView({block: "start", behavior: "instant"});
-      }), {once: true});
+    const initialHash = location.hash;
+    if (focusDownloadTerms(document, initialHash)) {
+      // The translated site is initially hidden, so the first focus and scroll
+      // can have no effect. Position once it is visible, unless the visitor
+      // has already moved to another control or closed the disclosure.
+      const pending = () => document.documentElement.matches(".preparing-language, .preparing-artwork");
+      const position = () => {
+        if (location.hash!==initialHash || !terms.querySelector("details").open) return;
+        if (document.activeElement===terms || document.activeElement===document.body)
+          focusDownloadTerms(document, initialHash);
+      };
+      if (pending()) {
+        const ready = new MutationObserver(() => {
+          if (pending()) return;
+          ready.disconnect();
+          requestAnimationFrame(position);
+        });
+        ready.observe(document.documentElement, {attributes:true,attributeFilter:["class"]});
+      } else requestAnimationFrame(position);
     }
   }
   setupLocationGuidance(document);

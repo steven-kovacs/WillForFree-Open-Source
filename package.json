@@ -20,7 +20,7 @@
     "@firebase/firestore": {
       "@grpc/grpc-js": "1.13.6"
     },
-    "cross-spawn": "7.1.0",
+    "cross-spawn": "7.1.2",
     "websocket-driver": "0.8.3"
   },
   "license": "MIT"

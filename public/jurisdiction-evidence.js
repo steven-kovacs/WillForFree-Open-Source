@@ -57,7 +57,7 @@ export const evidence = Object.freeze(
   },
   "CA-PE": {
     "source": "https://www.princeedwardisland.ca/sites/default/files/legislation/p-21-probate_act.pdf",
-    "rule": "With at least two witnesses present together, the will-maker signs at the foot or end of the will or acknowledges the signature already on it. The witnesses attest and sign in the presence of the will-maker and each other. The law also permits another person to sign at the will-maker’s direction and in their presence.",
+    "rule": "With at least two witnesses present together, the will-maker signs at the foot or end of the will or acknowledges the signature already on it. The witnesses attest and sign in the presence of the will-maker and each other. The will-maker can also direct another person to sign at the foot or end of the will in the will-maker’s presence.",
     "caveat": "Local provisions for gifts to minors, supervision, alternate guardians, other parents and court appointment have not been verified for a generated family will. Probate Act ss.59–60, 62, 70; consolidated PDF current to March 30, 2026.",
     "handRule": "No ordinary witness-free handwriting route identified. Probate Act s.70 provides discretionary substantial-compliance relief for a signed instrument; s.62 provides a limited service/seaman exception."
   },

@@ -158,7 +158,7 @@ export const usWillGuidance = {
   },
   "US-MD": {
     familyChange: "Review this will before marrying or having a child. Maryland revokes every will made before your marriage if you later marry and then have, adopt or legally legitimate a child and that child or a descendant of that child survives you. Your beneficiaries could then receive nothing under this will.",
-    executor: "Check your first choice and any backup for the person who will administer your estate under Maryland Estates and Trusts section 5-105. U.S. citizens and people with U.S. permanent resident status meet the citizenship or immigration condition. Anyone else must be domiciled in the United States (have their permanent home there) and must be your spouse, ancestor, descendant or sibling. A nominee who is not a Maryland resident must file an irrevocable designation with the register naming a Maryland resident to receive legal papers. Age, capacity, serious criminal convictions and some court offices can also affect appointment.",
+    executor: "Check your first choice and any backup for the person who will administer your estate under Maryland Estates and Trusts section 5-105. U.S. citizens and people with U.S. permanent resident status meet the citizenship or immigration condition. Anyone else must be domiciled in the United States (have their permanent home there) and must be your spouse, ancestor, descendant or sibling. A nominee who is not a Maryland resident must file an irrevocable designation with the Register of Wills naming a Maryland resident to accept formal service of legal papers on the nominee’s behalf. Age, capacity, serious criminal convictions and some court offices can also affect appointment.",
     sources: ["https://mgaleg.maryland.gov/2026RS/Statute_Web/get/4-105.pdf", "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=get&section=5-105"],
   },
   "US-ME": {
@@ -262,7 +262,7 @@ export const usWillGuidance = {
     sources: ["https://law.lis.virginia.gov/vacode/title64.2/chapter4/section64.2-422/"],
   },
   "US-WA": {
-    familyChange: "Review the will before marrying or entering a registered domestic partnership. If this will neither names nor provides for a later spouse or domestic partner who survives you, that person generally receives their intestate share. Naming the person in another role can count, while a reference to your heirs or family or a merely nominal gift does not by itself provide for them. The will or other clear and convincing evidence can show intentional omission. A court can award a smaller share, including zero, on clear and convincing evidence of your intent.",
+    familyChange: "Review the will before marrying or entering a registered domestic partnership. If this will neither names nor provides for a later spouse or domestic partner who survives you, that person generally receives their intestate share. Using the person’s name in any role or referring to a future spouse or domestic partner counts as naming them. A general reference to heirs or family does not name them. A nominal gift alone does not provide for them. The will or other clear and convincing evidence can show intentional omission. A court can award a smaller share, including zero, on clear and convincing evidence of your intent.",
     sources: ["https://app.leg.wa.gov/rcw/default.aspx?cite=11.12.095"],
   },
   "US-WI": {
