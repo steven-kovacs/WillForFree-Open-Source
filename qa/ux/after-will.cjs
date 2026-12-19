@@ -88,7 +88,7 @@ const active = tabs + " a[aria-current=page]";
     await page.locator(".after-end a").click();
     await page.locator("#opening").waitFor();
     assert.equal(await page.locator("#opening").inputValue(), draft);
-    assert.equal(await page.locator('link[rel=canonical]').count(), 0);
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute("href"), "https://willforfree.com/");
     assert.match(await page.locator('meta[name=description]').getAttribute("content"), /No card/);
 
     // Follow real visitor links while a question has a typed, unsent answer.
@@ -119,18 +119,25 @@ const active = tabs + " a[aria-current=page]";
     await page.locator('#care a[href*="/sante/"]').waitFor();
     const {languages} = await import("../../public/locale.js");
     const englishFirstStep = "Talk with someone you trust about what matters to you, then ask your care team how to record it.";
+    const funeralStep = "Tell them where to find any arrangements you’ve already made. If organ donation matters to you, check how your local system records your choice.";
     for (const code of Object.keys(languages)) {
       const locale = code === "en" ? {} : JSON.parse(await fs.readFile(path.join(__dirname,"../../public/locales",code + ".json")));
       await select.selectOption(code);
       await page.waitForFunction(lang => document.documentElement.lang === lang, code);
       assert.equal(await page.locator(active).innerText(), locale["After the will…"] || "After the will…");
       assert.equal(await page.locator("#care .after-step p").innerText(), locale[englishFirstStep] || englishFirstStep);
+      const expected = code === "en" ? funeralStep : locale[funeralStep];
+      assert.ok(expected, code + " funeral step");
+      assert.equal(await page.locator("#funeral .after-step p").innerText(), expected, code);
       assert.match(await page.locator("#care .after-sources a").getAttribute("href"), /quebec.ca/);
       for (const size of ["100%","200%"]) {
         await page.setViewportSize({width:320,height:700});
         const metrics = await page.evaluate(async fontSize => {
           document.documentElement.style.fontSize = fontSize;
           await document.fonts.ready;
+          const card = document.querySelector("#funeral .after-step p");
+          if (card.scrollWidth > card.clientWidth + 1 || card.scrollHeight > card.clientHeight + 1)
+            throw Error("Clipped funeral guidance in " + document.documentElement.lang + " at " + fontSize);
           return [document.documentElement.scrollWidth, innerWidth,
             ...[...document.querySelectorAll(".will-tabs a")].map(a => a.getBoundingClientRect().height)];
         }, size);

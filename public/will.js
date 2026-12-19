@@ -1412,6 +1412,13 @@ function earlierConfirmations(state) {
         careQuestions(p,state.answers).some(q => q.id === "petPlan" && q.lines.includes(petTerms)))
       stale.push("petPlan");
     checkDistributionTerms(p,check);
+    // A saved Yes may refer to a wider group than the court form allows.
+    // Revisit only the affected wording, even if the draft changed language.
+    if (p.key === "US-TX" || p.key === "US-CA") check("courtOutright", {
+      cs: "přeživšímu partnerovi připadl zbytek pozůstalosti",
+      et: "teid üle elanud abikaasa või partner saaks pärandvara",
+      "zh-Hans": "在您去世后仍在世的配偶或伴侣取得剩余遗产",
+    }, false);
     // A prior question could appear to require an organization to survive
     // the maker. Only reopen it for an accepted gift to an organization.
     if (offersSurvival(p) && state.answers?.surviveThirty === yes[0] &&
@@ -1636,7 +1643,12 @@ function earlierConfirmations(state) {
       mt:"li tmur kontra dan il-pjan.", pl:"które kolidują z tym planem.",
       sk:"ktorý by bol v rozpore s týmto plánom.", "zh-Hans":"与这项安排相冲突的扶养请求",
     });
+    // On this route an ongoing marriage or civil partnership matters.
+    // Ontario's broader partner question does not require either status.
     if (partnerFirst && country === "GB") Object.assign(familyWords,{
+      fr: "votre conjoint ou partenaire civil enregistré",
+      fi: "yhdessä puolisosi tai rekisteröidyn kumppanisi",
+      pt: "Está junto do seu cônjuge ou parceiro civil registado.",
       "zh-Hans":"与这项安排冲突的扶养请求",
       et:"omavahel konkureerivad nõuded", is:[...fragment,"framfærslu eða eignir rekast á."],
       mt:"talbiet li jmorru kontra xulxin",
@@ -1681,7 +1693,9 @@ function earlierConfirmations(state) {
       de: "US-Staatsangehörige und Personen",
       et: ["olema püsivalt elama asunud USAsse", "isiku kohtudokumente vastu võtma"],
       pt: "apresentar na conservatória uma designação irrevogável",
-      fi: "oikeus oleskella maassa pysyvästi",
+      fi: ["oikeus oleskella maassa pysyvästi", "oltava puolisosi,"],
+      fr: "votre conjoint, un ascendant",
+      is: "vera maki þinn,",
       hr: "s pravom stalnog boravka u SAD-u",
       nl: "aan de eis voor nationaliteit",
     });

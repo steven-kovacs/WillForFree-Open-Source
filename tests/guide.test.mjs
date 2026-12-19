@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
 import {markets, regions, profile} from "../public/markets.js";
 import {guideResources} from "../public/guide-sources.js";
 import {afterCareExample, afterWillReading} from "../public/after-will-sources.js";
@@ -82,6 +83,29 @@ test("after-will sources cover all 97 homes and never assign a different place t
   for (const place of [null, {country:"US",region:""}, {country:"GB",region:"XX"}]) {
     assert.deepEqual(afterWillReading(place), []);
     assert.equal(afterCareExample(place), "");
+  }
+});
+
+test("funeral preparations include personal plans and local donation records need no assumed signup method", async () => {
+  const step = "Tell them where to find any arrangements you’ve already made. If organ donation matters to you, check how your local system records your choice.";
+  const guide = await readFile(new URL("../public/why-do-i-need-a-will/after-the-will/index.html", import.meta.url), "utf8");
+  assert.ok(guide.includes(step));
+  // Preserve the reviewed phrases for arrangements made independently or with another
+  // person, and a choice recorded either by a service or by the reader.
+  const phrases = {
+    da: ["det, du allerede har arrangeret", "dit valg registreres"],
+    et: ["teie otsus kirja pannakse"],
+    fi: ["miten päätöksesi kirjataan"],
+    fr: ["comment votre choix est consigné"],
+    hr: ["svemu što ste već pripremili za pogreb"],
+    is: ["það sem þú hefur þegar undirbúið", "hvernig ákvörðun þín er skráð"],
+    nb: ["det du allerede har ordnet", "undersøk hvordan valget ditt registreres"],
+    sv: ["det du redan har ordnat", "hur ditt val registreras"],
+  };
+  for (const [language, expected] of Object.entries(phrases)) {
+    const file = new URL(`../public/locales/${language}.json`, import.meta.url);
+    const text = JSON.parse(await readFile(file, "utf8"))[step];
+    for (const phrase of expected) assert.ok(text?.includes(phrase), language + " missing " + phrase);
   }
 });
 

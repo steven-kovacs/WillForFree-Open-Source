@@ -80,7 +80,7 @@ export const courtVenue = {
 };
 export const mainePublisher = "https://hancockcountymaine.gov/registry-of-probate/";
 export const maineOriginal = "https://hancockcountymaine.gov/wp-content/uploads/2024/10/MAINE-STATUTORY-WILL.pdf";
-export const maineSpouseAmount = "For choice B on page 3, initial B, write the fixed amount on the line after “to my spouse”, and sign below B.";
+export const maineSpouseAmount = "Here, “spouse” means the person you’re legally married to, your domestic partner registered in Maine or your partner in a valid legal union that gives substantially the same rights, benefits and responsibilities as marriage, wherever it was formed. Living together alone is not enough. For choice B on page 3, initial B, write the fixed amount on the line after “to my spouse”, and sign below B.";
 export const maineChoicePrompt = "Which section 2.4 choice do you plan to complete on the printed Maine will?";
 export const mainePaperChoices = [
   "Decide on the printed form",
