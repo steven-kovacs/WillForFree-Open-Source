@@ -274,7 +274,11 @@ export function sourceChoice(input,options) {
 }
 
 export function parseWholeAmount(input) {
-  const digits=input.normalize("NFKC").trim();
+  // Fold fullwidth input only. Normalizing the entire string turns a
+  // superscript footnote, subscript or circled digit into extra money.
+  const digits = input.trim()
+    .replace(/[０-９，．]/gu, char => char.normalize("NFKC"))
+    .replace(/\p{Zs}/gu, " ");
   if(/^[1-9]\d{0,5}$/.test(digits))return digits;
   const separator = digits.includes(" ") ? " " : new Intl.NumberFormat(locale, {useGrouping: true})
     .formatToParts(12345).find(part => part.type === "group")?.value.normalize("NFKC");
