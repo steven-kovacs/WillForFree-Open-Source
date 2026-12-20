@@ -1406,6 +1406,8 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 }
 .conversation:not([hidden]) {
   display: grid;
+  container: interview / inline-size;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   width: min(100%, 690px);
   max-width: none;
@@ -1527,7 +1529,21 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 #quick { max-block-size: var(--choice-limit); align-items: start; align-content: start; margin: 0; padding: 4px 3px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-color: #9cafa9 transparent; scrollbar-gutter: stable; }
 #quick .choice { max-width: 100%; text-align: start; }
 #reply-form { flex: none; margin: 0 4px 5px 0; }
-#reply-form textarea { height: 42px; min-height: 42px; max-height: 42px; }
+/* WebKit measures the example without vertical padding. Keep that space outside
+   the field so wrapped translations fit, then use a single row while typing. */
+#reply-form textarea {
+  margin-block: 9px;
+  padding-block: 0;
+  min-height: 1lh;
+  height: 1lh;
+  max-height: none;
+}
+#reply-form textarea:placeholder-shown { field-sizing: content; height: auto; }
+@supports not (field-sizing: content) {
+  @media (max-width: 680px) {
+    #reply-form textarea:placeholder-shown { height: 3lh; }
+  }
+}
 .conversation .thread-tools {
   grid-row: 5;
   display: flex;
@@ -1686,7 +1702,7 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
   .thread-context .thread-loc { justify-content: start; gap: 5px; }
   #reply-form { padding: 3px 5px 3px 12px; border-radius: 13px; box-shadow: 2px 3px 0 var(--ink); }
   #reply-form:focus-within { box-shadow: 2px 3px 0 var(--blue); }
-  #reply-form textarea { min-height: 38px; height: 38px; max-height: 38px; font-size: max(16px, 1rem); }
+  #reply-form textarea { margin-block: 7px; font-size: max(16px, 1rem); }
   #reply-form .send { width: 36px; height: 36px; }
   .conversation .thread-tools {
     display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between;
@@ -2068,6 +2084,27 @@ button[data-spinner-only] > .wff-spinner {
 @container masthead (max-width: 16rem) {
   .mast:has(nav > .fine-link[href="/"]) .brand { grid-column: 1 / -1; }
   .mast nav:has(> .fine-link[href="/"]) { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-start; }
+}
+.conversation .thread-tools .text-btn, .journey-label { overflow-wrap: anywhere; }
+/* At large text sizes, use another row before the controls push Send out of view. */
+@container interview (max-width: 15rem) {
+  .conversation:not([hidden]) .thread-tools {
+    flex-wrap: wrap;
+    min-height: max-content;
+    row-gap: 6px;
+  }
+  .conversation .thread-tools .text-btn { flex: 1 0 auto; max-width: 100%; text-align: center; }
+  .journey-label { flex-wrap: wrap; row-gap: 2px; }
+  .thread-title h2 { letter-spacing: -.025em; line-height: 1.12; }
+}
+@container chat-toolbar (max-width: 15rem) {
+  #chat-ai-toggle { flex-direction: column; gap: 4px; max-width: 46%; text-align: center; }
+}
+@container masthead (max-width: 15rem) {
+  .mast .home-nav:has(.mobile-navigation),
+  .account-mast nav:has(> .wills-shortcut) { flex: 1; flex-wrap: wrap; justify-content: flex-end; }
+  .mast .home-nav > .mast-link[href="/free-and-private/"],
+  .account-mast nav > .wills-shortcut { flex-basis: 100%; max-width: none; justify-content: center; }
 }
 @media(max-width:760px) {
   :root:not(:lang(en)) .hero-titlewrap { --headline-max: clamp(2.5rem, 9.3vw, 4.6rem); }

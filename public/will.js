@@ -1,5 +1,5 @@
 import {earlierQuestions, careQuestions, petTerms, canTransferPets, transfer, organizationQuestions, orgItem, orgCash, orgFit, orgTerms, skipped, deferred, orgAdvice, questionToDiscuss, retainedCheckRows, skipEffect} from "./planning.js";
-import {describesDepiction, describesWorkEquipment, disclosesPressure, introducedName, keepsakeDescription, localWordingIssue, recipientClarification, representsSomeoneElse} from "./local-wording.js";
+import {describesDepiction, describesWorkEquipment, disclosesPressure, introducedName, includesNameCondition, keepsakeDescription, localWordingIssue, recipientClarification, representsSomeoneElse} from "./local-wording.js";
 import {looksLikeQuestion,localControl} from "./help-language.js";
 import { currentCopy, captureWording, currentLanguage, languages, parseWholeAmount, display, restoreWording, sentence, translatedList, wording } from "./locale.js";
 import { californiaSpouseChoice, offersSurvival, partnerResidue, refusalToBackup, residueRefusalKey, survivalHelp, texasResidueChoices } from "./survival.js";
@@ -661,7 +661,7 @@ export function readAnswer(q, raw, answers = {}, seenItems = null, compareName =
 }
 // Apply the existing input checks to saved answers too. Previously accepted
 // work equipment remains editable and forces a notes kit in wishesProfile.
-function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdentity) {
+function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdentity, checkNameConditions = true) {
   const validInput = typeof raw === "string" && raw.length <= 650 && Boolean(raw.trim());
   const privateInput = validInput && sensitive(raw);
   if (privateInput && disclosesPressure(raw)) return { stop:true, reason:pressurePause };
@@ -672,7 +672,10 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
     };
   const answer = raw.trim();
   const v = q.kind === "name" || q.kind === "noteName" ? introducedName(answer, {ownNameOnly: q.id === "maker"}) ?? answer : answer;
-  const issue=localWordingIssue(v,q.kind,{specific:true});
+  const wordingIssue=localWordingIssue(v,q.kind,{specific:true});
+  const issue = checkNameConditions && wordingIssue !== "pressure" &&
+    ["name","names","charity"].includes(q.kind) && includesNameCondition(v)
+    ? "name-condition" : wordingIssue;
   if (issue==="pressure" || (v !== answer && disclosesPressure(answer))) return { stop:true, reason:pressurePause };
   if (!v) return {error:"Enter one person’s full name so the will clearly identifies them."};
   if(q.optional && normalize(v)==="leave open")return {value:"Leave open"};
@@ -710,7 +713,7 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
     return {
       stop: true,
       reason:
-        "Our PDF cannot print that spelling faithfully. Keep your legal name exactly as written and use the local will route below; do not change the spelling to fit this tool.",
+        "Our PDF cannot print that spelling faithfully. Keep the original spelling and use the local option for making a will shown below. Do not change the spelling to fit this tool.",
     };
   if (q.kind === "amount") {
     const amount=parseWholeAmount(v);
@@ -1319,7 +1322,9 @@ function checkDistributionTerms(p, check) {
     sv: "mottagare av sådan egendom",
     "zh-Hans": "任何此类财产指定权",
   });
-  if (p.route === "official") check("courtPowerOfAppointment",earlierTrust);
+  if (p.route === "official") check("courtPowerOfAppointment",{
+    ...earlierTrust, pt:"testamento ou escritura",
+  });
   // Citizenship can engage laws beyond succession. An older example
   // about sharing ownership also used just one type of co-ownership.
   check("assetCheck",{
@@ -1479,7 +1484,8 @@ function earlierConfirmations(state) {
     is:"hjá viðkomandi embætti", pl:"z właściwego urzędu",
     ...(country === "NL" && {cs:"U příslušného úřadu", de:"beim Amt"}),
     ...(country === "MT" && {cs:"U příslušného úřadu", et:"ametiasutuselt",
-      pl:["z właściwego urzędu","w odpowiednim urzędzie"], sk:"Na príslušnom úrade"}),
+      pl:["z właściwego urzędu","w odpowiednim urzędzie"], sk:"Na príslušnom úrade",
+      pt:"pessoa que redigiu o testamento por si"}),
     ...(country === "PT" && {
       de:"Zeugen erklären und unterschreiben", sv:"förklara och underteckna detta testamente",
       sk:"si s úradom", "zh-Hans":"两名合格见证人共同声明并签署此遗嘱",
@@ -1635,6 +1641,10 @@ function earlierConfirmations(state) {
       ["Þú átt engan fyrrverandi maka.", "Enginn fyrrverandi maki er til staðar,"];
     const partnerFirst = state.answers.household === "Partner, then children";
     const familyWords = {is:fragment};
+    // A daughter may have a separate gift. The children-only check
+    // includes adult children. Revisit only records with the old wording.
+    if (partnerFirst) check("childSeparateGift",{it:"Hai indicato un figlio sia"},false);
+    else familyWords.mt = "u t-tfal kollha tiegħek";
     // A single support claim can conflict with the plan. Separate claims
     // can also compete with one another. Match only the older endings.
     if (partnerFirst && country === "CA") Object.assign(familyWords,{
@@ -1683,9 +1693,15 @@ function earlierConfirmations(state) {
       sv: "ni inte är en styvfamilj",
       "zh-Hans": ["法律上的亲子关系没有争议", "在您去世时仍在世的", "在您去世时仍健在的", "您的家庭不是重组家庭"],
     });
-  // Ontario's family check covers assisted reproduction outside a clinic too.
-  if (country === "CA" && region === "ON" && hasFamilyGift(state.answers || {}))
-    check("familyMeaning",{fi:"hedelmöityshoitoja", pt:"medicamente assistida"});
+  // Parentage covers adult children too. For later births, vesting waits
+  // for live birth and any applicable conditions. Recheck the affected card.
+  if (country === "CA" && region === "ON" && hasFamilyGift(state.answers || {})) {
+    check("familyMeaning",{
+      fi:"hedelmöityshoitoja",
+      pt:["medicamente assistida","pais legais de cada criança"],
+    });
+    check("ontarioLaterBirth",{fr:"dès sa naissance vivante et si"},false);
+  }
   // Current citizenship or qualifying residence must be clear.
   if (country === "US" && region === "MD")
     check("usExecutorQualification",{
@@ -1726,9 +1742,9 @@ function earlierConfirmations(state) {
     check("protectedShares",{
       nl: "erven dit legaat niet automatisch",
       is: "Þú átt hvorki maka né skráðan sambúðarmaka",
-      cs: "neomezuje tyto odkazy", es: "limita estos legados",
-      hr: "ne ograničava ove zapise", mt: "ma jillimita dawn il-legati",
-      sk: "neobmedzuje tieto závetné odkazy",
+      cs: ["neomezuje tyto odkazy","registrovaného partnera či partnerku"], es: "limita estos legados",
+      hr: "ne ograničava ove zapise", mt: ["ma jillimita dawn il-legati","sieħeb jew sieħba rreġistrata"],
+      sk: ["neobmedzuje tieto závetné odkazy","registrovaného partnera ani partnerku"],
     });
   if (californiaConfirmationApplies(state))
     check("caRegistered",{is:"skráð sem sambúðarmakar hjá embætti ríkisritara Kaliforníu"});
@@ -2112,7 +2128,9 @@ export function validateState(state, complete = false, importing = false, docume
     let result = parseAnswer(
       longerTexasList ? {...q, max: 10} : q,
       input,
-      answers, seenItems,
+      // Retain an old entry while the draft is being edited. Require the
+      // corrected name on new answers and before preparing any document.
+      answers, seenItems, nameIdentity, complete,
     );
     if (importing && result.error && ["name","names"].includes(q.kind)) {
       // Older editions treated typographic punctuation as distinct. Texas also allowed a spouse to appear among the children.

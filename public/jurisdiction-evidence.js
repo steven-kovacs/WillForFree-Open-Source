@@ -86,7 +86,7 @@ export const evidence = Object.freeze(
   },
   "US-AK": {
     "source": "https://www.akleg.gov/statutesPDF/Title-13.pdf",
-    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature while the will-maker is present and aware of the signing. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
+    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature in the will-maker’s conscious presence. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
     "caveat": "Local provisions for gifts to minors, supervision, alternate guardians, other parents and court appointment have not been verified for a generated family will. For cross-border property or nonresident issues see the choice-of-law conditions of AS 13.06.068 expressly referenced in §13.12.502."
   },
   "US-AZ": {
@@ -136,7 +136,7 @@ export const evidence = Object.freeze(
   },
   "US-HI": {
     "source": "https://data.capitol.hawaii.gov/hrscurrent/Vol12_Ch0501-0588/HRS0560/HRS_0560-0002-0502.htm",
-    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature while the will-maker is present and aware of the signing. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
+    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature in the will-maker’s conscious presence. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
     "caveat": "Local provisions for gifts to minors, supervision, alternate guardians, other parents and court appointment have not been verified for a generated family will."
   },
   "US-ID": {
@@ -176,7 +176,7 @@ export const evidence = Object.freeze(
   },
   "US-ME": {
     "source": "https://legislature.maine.gov/statutes/18-c/title18-csec2-502.html",
-    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature while the will-maker is present and aware of the signing. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
+    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature in the will-maker’s conscious presence. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
     "caveat": "Maine §2-517 supplies a statutory will with guardian and conservator selections for a minor child; verify execution and distribution provisions of that form."
   },
   "US-MD": {
@@ -186,12 +186,12 @@ export const evidence = Object.freeze(
   },
   "US-MA": {
     "source": "https://malegislature.gov/Laws/GeneralLaws/PartII/TitleII/Chapter190B/ArticleII/Section2-502",
-    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature while the will-maker is present and aware of the signing. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will.",
+    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature in the will-maker’s conscious presence. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will.",
     "caveat": "Local provisions for gifts to minors, supervision, alternate guardians, other parents and court appointment have not been verified for a generated family will. State §2-502 does not use the model UPC’s ‘reasonable time’ wording."
   },
   "US-MI": {
     "source": "https://www.legislature.mi.gov/Laws/MCL?objectName=MCL-700-2502",
-    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature while the will-maker is present and aware of the signing. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
+    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature in the will-maker’s conscious presence. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
     "caveat": "Michigan §700.2519 includes a statutory form with guardian/conservator nomination and distribution choices. Keep the approved text and instructions."
   },
   "US-MN": {
@@ -211,7 +211,7 @@ export const evidence = Object.freeze(
   },
   "US-MT": {
     "source": "https://mca.legmt.gov/bills/mca/title_0720/chapter_0020/part_0050/section_0220/0720-0020-0050-0220.html",
-    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature while the will-maker is present and aware of the signing. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
+    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature in the will-maker’s conscious presence. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
     "caveat": "Montana DPHHS single-person will instructions include nominations and minor-property handling. Verify the current matching form, audience and eligibility."
   },
   "US-NE": {
@@ -231,7 +231,7 @@ export const evidence = Object.freeze(
   },
   "US-NJ": {
     "source": "https://pub.njleg.gov/bills/2004/pl04/132_.HTM",
-    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature while the will-maker is present and aware of the signing. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
+    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature in the will-maker’s conscious presence. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
     "caveat": "Local provisions for gifts to minors, supervision, alternate guardians, other parents and court appointment have not been verified for a generated family will."
   },
   "US-NM": {
@@ -286,7 +286,7 @@ export const evidence = Object.freeze(
   },
   "US-SD": {
     "source": "https://sdlegislature.gov/api/Statutes/29A-2-502.html",
-    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature while the will-maker is present and aware of the signing. At least two witnesses observe the signing or the will-maker’s acknowledgment of that signature in the will-maker’s conscious presence. Each witness also signs in the will-maker’s conscious presence.",
+    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature in the will-maker’s conscious presence. At least two witnesses observe the signing or the will-maker’s acknowledgment of that signature in the will-maker’s conscious presence. Each witness also signs in the will-maker’s conscious presence.",
     "caveat": "Local provisions for gifts to minors, supervision, alternate guardians, other parents and court appointment have not been verified for a generated family will."
   },
   "US-TN": {
@@ -301,7 +301,7 @@ export const evidence = Object.freeze(
   },
   "US-UT": {
     "source": "https://le.utah.gov/xcode/Title75/Chapter2/C75-2-S502_1800010118000101.pdf",
-    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature while the will-maker is present and aware of the signing. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
+    "rule": "A witnessed will must be in writing. The will-maker signs personally. At the will-maker’s direction, someone else may sign by writing the will-maker’s name as the signature in the will-maker’s conscious presence. At least two people each witness the signing or the will-maker’s acknowledgment of the signature or of the will. Each witness then signs the will within a reasonable time.",
     "caveat": "Local provisions for gifts to minors, supervision, alternate guardians, other parents and court appointment have not been verified for a generated family will."
   },
   "US-VT": {

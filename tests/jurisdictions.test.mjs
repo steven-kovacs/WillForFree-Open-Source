@@ -15,6 +15,82 @@ import {documentUse} from "../public/release.js";
 import {readFile} from "node:fs/promises";
 import {appointmentContacts, appointmentInterpreter, appointmentPapers, appointmentRequest, depositCustody, dutchWitnesses, europeanNetherlands, procedures} from "../public/procedures.js";
 const home=(country,region="")=>({country,region});
+test("directed signing and witnessing keep the sensory range requirement with the right person", async () => {
+  const rules = Object.fromEntries(["WI","NM","ND","SD","AK","HI","ME","MA","MI","MT","NJ","UT"].map(region => [region,profile(home("US",region)).rule]));
+  assert.match(rules.WI,/each witness’s conscious presence.*different times/);
+  assert.match(rules.NM,/each see the signing.*will-maker and each other/);
+  assert.match(rules.ND,/Alternatively,.*notary/);
+  assert.match(rules.SD,/name as the signature in the will-maker’s conscious presence/);
+  assert.match(rules.SD,/Each witness also signs in the will-maker’s conscious presence/);
+
+  // One condition covers the directed signature. Wisconsin adds one for the
+  // witnesses, and South Dakota also covers the maker during the witness steps.
+  for (const [state,rule] of Object.entries(rules)) {
+    assert.match(rule,/will-maker’s (?:name and )?conscious presence/,state);
+    if (["AK","HI","ME","MI","MT","NJ","UT"].includes(state)) assert.match(rule,/within a reasonable time/,state);
+  }
+  assert.doesNotMatch(rules.MA,/within a reasonable time/);
+  const sensoryRange = {
+    cs:"alespoň jedním smyslem", da:"mindst én af sine sanser", de:"Sinne wahrnehmen",
+    es:"al menos uno de sus sentidos", et:"vähemalt ühe meelega", fi:"ainakin yhdellä aistillaan",
+    fr:"au moins un de ses sens", hr:"barem jednim osjetilom", is:"að minnsta kosti einu skilningarviti",
+    it:"almeno uno dei suoi sensi", mt:"mill-inqas wieħed mis-sensi tiegħu", nb:"minst én av sansene sine",
+    nl:"ten minste één zintuig", pl:"co najmniej jednego ze zmysłów", pt:"pelo menos um dos seus sentidos",
+    sk:"aspoň jedným zo svojich zmyslov", sv:"minst ett av sina sinnen", "zh-Hans":"至少一种感官"
+  };
+  for (const language of Object.keys(languages).filter(code => code !== "en")) {
+    const catalog = JSON.parse(await readFile(new URL("../public/locales/"+language+".json",import.meta.url),"utf8"));
+    assert.ok(sensoryRange[language],language);
+    for (const [state,rule] of Object.entries(rules)) {
+      const text = catalog[rule];
+      assert.ok(text,language+" "+state);
+      assert.equal(text.split(sensoryRange[language]).length-1,["WI","SD"].includes(state) ? 2 : 1,language+" "+state);
+    }
+  }
+  const german = JSON.parse(await readFile(new URL("../public/locales/de.json",import.meta.url),"utf8"));
+  assert.match(german[rules.WI],/testierende Person anwesend sein und den Vorgang mit mindestens einem ihrer Sinne wahrnehmen können/);
+  assert.match(german[rules.WI],/jeder Zeuge anwesend sein und den Vorgang mit mindestens einem seiner Sinne wahrnehmen können/);
+});
+
+test("general witness rules stay distinct from the recommended in-person ceremony", async () => {
+  const ga = profile(home("US","GA")), md = profile(home("US","MD"));
+  const nb = profile(home("CA","NB"));
+  const load = async language => JSON.parse(await readFile(new URL("../public/locales/"+language+".json", import.meta.url), "utf8"));
+  const [de, pl, mt, sv] = await Promise.all(["de","pl","mt","sv"].map(load));
+  assert.match(de[ga.rule], /Testament persönlich bezeugen/);
+  assert.match(pl[ga.rule], /osobiście poświadczyć testament/);
+  // Georgia witnesses attest the will itself, even if the maker acknowledges a prior signature.
+  const witnessText = {
+    da: /bevidner og underskriver testamentet/,
+    hr: /posvjedočuju oporuku i potpisuju je/,
+    mt: /jattestaw it-testment u jiffirmawh/,
+    nb: /bevitner og undertegner testamentet/,
+    nl: /getuigen van het testament en ondertekenen/,
+    sk: /dosvedčia závet a podpíšu ho/,
+    sv: /bevittnar och undertecknar testamentet/,
+    "zh-Hans": /为遗嘱作证并在遗嘱上签名/
+  };
+  for (const [language, expected] of Object.entries(witnessText)) {
+    assert.match((await load(language))[ga.rule], expected, language);
+  }
+  assert.match(pl[nb.rule], /jako podpis to, jak nazywa się spadkodawca/);
+  assert.match(mt[md.rule], /jattestaw it-testment.*preżenza fiżika/);
+  assert.match(sv[md.rule], /bevittnar och undertecknar.*fysiskt närvarande/);
+  for (const [rule, label] of [[ga.rule,"GA"], [md.rule,"MD"]]) {
+    assert.doesNotMatch(de[rule], /die Unterzeichnung/, label);
+    assert.doesNotMatch(pl[rule], /poświadcza podpisanie/, label);
+  }
+  const byStart = (copy,start) => {
+    const keys = Object.keys(copy).filter(key => key.startsWith(start));
+    assert.equal(keys.length,1,start);
+    return copy[keys[0]];
+  };
+  assert.match(byStart(de,"If the estate shrinks,"), /frei von Vermächtnissen/);
+  assert.match(byStart(sv,"A will records the maker"), /testatorns egen vilja/);
+  assert.match(byStart(mt,"Check any company rules,"), /tkun sid ta’ vann/);
+  assert.match(byStart(mt,"List what you own personally and"), /li hija sid il-vann/);
+});
+
 test("Canadian signing rules stay with the printed option before any handwriting alternative",()=>{
   const original=globalThis.document;
   const element=tag=>({
@@ -726,4 +802,334 @@ test("Texas reloads the full court-form set after a failed request or unreadable
   invalidateTexasForms(original);
   assert.equal(loadTexasForms(),reloadedRequest);
   assert.equal(seen.length,12);
+});
+
+test("a spelling the PDF cannot reproduce preserves the entered name or place", async () => {
+  const text = "Our PDF cannot print that spelling faithfully. Keep the original spelling and use the local option for making a will shown below. Do not change the spelling to fit this tool.";
+  for (const [id, kind, input] of [["town","town","Αθήνα"],["maker","name","Αλέξης"],["recipient","name","Γιάννης"],["children","names","Έλλη, Στέφανος"]]) {
+    assert.deepEqual(readAnswer({id,kind},input), {stop:true,reason:text},id);
+  }
+  assert.equal(readAnswer({id:"town",kind:"town"},"Montréal").value,"Montréal");
+  assert.equal(readAnswer({id:"maker",kind:"name"},"Sol").value,"Sol");
+  for (const lang of Object.keys(languages).filter(l=>l!=="en")) {
+    const catalog = JSON.parse(await readFile(new URL("../public/locales/"+lang+".json",import.meta.url),"utf8"));
+    assert.ok(catalog[text],lang);
+    assert.ok(!Object.keys(catalog).some(k=>k.startsWith("Our PDF cannot print") && k!==text),lang);
+  }
+});
+
+test("local instructions preserve who witnesses, who signs and what the kit provides", async () => {
+  const load = async l => JSON.parse(await readFile(new URL("../public/locales/"+l+".json",import.meta.url),"utf8"));
+  const [cs, sk, pl, hr, zh, mt, nl, nb, is] = await Promise.all(["cs","sk","pl","hr","zh-Hans","mt","nl","nb","is"].map(load));
+  const rule = region => profile(home("US",region)).rule;
+  const value = (c, prefix) => {
+    const keys = Object.keys(c).filter(k=>k.startsWith(prefix));
+    assert.equal(keys.length,1,prefix);
+    return c[keys[0]];
+  };
+  for (const region of ["AK","HI","ME","MI","MT","NJ","UT","MA"]) {
+    assert.match(cs[rule(region)], /svědkem podepsání závěti nebo toho/);
+    assert.match(sk[rule(region)], /svedkom podpísania závetu alebo toho/);
+  }
+  for (const region of ["AL","AK","AR","HI","ID","IN","IA","ME","MA","MI","MT","NE","NJ","NM","NY","ND","OK","OR","SC","SD","TN","UT","VT","WI"]) {
+    assert.match(pl[rule(region)], /jak nazywa się (spadkodawca|testator)/,region);
+    assert.doesNotMatch(pl[rule(region)], /nazwisk[oa] (spadkodawcy|testatora)/,region);
+  }
+  assert.match(pl[rule("KS")],/widzieć składanie podpisu lub być świadkami/);
+  assert.match(value(zh,"Florida: check"), /住所.*不在佛罗里达州/);
+  assert.doesNotMatch(value(zh,"Which adult should inherit if neither"), /活得更久/);
+  assert.match(value(mt,"Your ZIP includes your private notes"), /u l-gwida lokali/);
+  assert.match(value(nl,"Your ZIP includes your private notes"), /plaatselijke richtlijnen/);
+  assert.match(value(nb,"Within 30 days after actual notice"), /i testamentet er utpekt/);
+  assert.match(value(is,"If a person validly disclaims"),/arfþegi/);
+  assert.match(value(nl,"The witness must know who you are"), /dat u tekent/);
+  const [key] = Object.keys(hr).filter(k=>k.startsWith("I give the residue of my estate to my spouse or partner") && k.includes("section 1.1") && k.includes("any person who subsequently becomes my legal child"));
+  assert.ok(key);
+  assert.match(hr[key], /bračnom drugu ili partneru/);
+});
+
+test("family questions preserve adult children, legal conditions and noncash shares", async () => {
+  const catalog = async lang => JSON.parse(await readFile(new URL(`../public/locales/${lang}.json`,import.meta.url),"utf8"));
+  const [pt, fr, mt, de, da, pl, nb] = await Promise.all(["pt","fr","mt","de","da","pl","nb"].map(catalog));
+  const copy = (c, prefix) => {
+    const matches = Object.keys(c).filter(k => k.startsWith(prefix));
+    assert.equal(matches.length, 1, prefix);
+    return c[matches[0]];
+  };
+  assert.match(copy(pt, "Who each child’s legal parents"), /cada filho, seja menor ou adulto/);
+  for (const key of ["Should a descendant conceived", "A share given to a minor alive at my death vests"]) {
+    assert.match(copy(fr,key), /né vivant et que toutes les conditions/);
+  }
+  assert.match(copy(mt, "You have no spouse, registered partner"), /sieħeb irreġistrat jew sieħba rreġistrata/);
+  assert.match(copy(de, "A surviving spouse or registered domestic partner, a minor child"), /weniger vom Nachlass/);
+  const {usWillGuidance} = await import("../public/us-sources.js");
+  assert.match(de[usWillGuidance["US-FL"].familyChange], /sieht diesen Anteil für den Ehepartner vor/);
+  assert.match(copy(de, "Check your business agreements"), /Ihre Vereinbarungen zum Unternehmen/);
+  assert.match(copy(da, "Check your business agreements"), /dine aftaler om virksomheden/);
+  assert.match(copy(pl, "After learning of your death, whoever holds"), /złożyła go u notariusza/);
+  assert.match(copy(nb, "A holder who is not the named"), /30 dager.*30 dager.*dødsfallet.*utpekt i testamentet/);
+});
+
+test("signing translations distinguish maker, directed signer and person who wrote out the will", async () => {
+  const catalog = async lang => JSON.parse(await readFile(new URL(`../public/locales/${lang}.json`,import.meta.url),"utf8"));
+  const [cs, hr, pl, pt, mt] = await Promise.all(["cs","hr","pl","pt","mt"].map(catalog));
+  const ny = cs[profile(home("US","NY")).rule];
+  assert.match(ny, /U každého svědka.*jméno zůstavitele/);
+  assert.doesNotMatch(ny, /příjmení/);
+  assert.match(pl[profile(home("US","DE")).rule], /jak nazywa się spadkodawca/);
+  const lookup = (c, prefix) => c[Object.keys(c).find(key => key.startsWith(prefix))];
+  assert.match(lookup(hr, "Write the entire private handwritten will yourself"), /nije napisao oporuku/);
+  assert.match(lookup(pt, "You’ve checked the procedure and language"), /escreveu o testamento por si/);
+  assert.match(lookup(mt, "Sign each sheet, signing at the bottom"), /ismu sħiħ/);
+  for (const prefix of ["On blank paper personally write", "Personally write the whole will on blank paper"]) {
+    assert.match(lookup(hr, prefix), /puno ime,/);
+    assert.match(lookup(pl, prefix), /bez skrótów, jak się nazywasz/);
+  }
+  assert.match(lookup(pl,"Read the wording first. Personally write"), /jak się nazywasz/);
+});
+
+test("reopening an older translation asks only for the affected confirmation", async t => {
+  const {recheckEarlierRecipients} = await import("../public/will.js");
+  const {withEarlierWording} = await import("./fixtures.mjs");
+  const files = new Map();
+  t.mock.method(globalThis, "fetch", async url => ({
+    ok: true, json: async () => files.get(url.split("/").pop().split(".")[0])
+  }));
+  const on = home("CA","ON");
+  try {
+    for (const [place,household,id,language,now,then] of [
+      [on,"Children first","familyMeaning","pt","pais legais de cada filho, seja menor ou adulto","pais legais de cada criança"],
+      [on,"Partner, then children","familyMeaning","pt","pais legais de cada filho, seja menor ou adulto","pais legais de cada criança"],
+      [on,"Children first","ontarioLaterBirth","fr","dès qu’il est né vivant et que toutes les conditions applicables sont remplies","dès sa naissance vivante et si les conditions applicables sont respectées"],
+      [home("MT"),null,"officialMeeting","pt","pessoa que escreveu o testamento por si","pessoa que redigiu o testamento por si"],
+      [home("PL"),null,"protectedShares","cs","registrovaného partnera či registrovanou partnerku","registrovaného partnera či partnerku"],
+      [home("PL"),null,"protectedShares","sk","registrovaného partnera ani registrovanú partnerku","registrovaného partnera ani partnerku"],
+      [home("PL"),null,"protectedShares","mt","sieħeb irreġistrat jew sieħba rreġistrata","sieħeb jew sieħba rreġistrata"]
+    ]) {
+      files.set(language,JSON.parse(await readFile(new URL(`../public/locales/${language}.json`,import.meta.url),"utf8")));
+      await setLanguage(language,{remember:false});
+      const state = fixture(place,household ? {household} : {});
+      assert.equal(state.answers[id],"Yes, all apply",id);
+      if (!state.confirmedChecks[id]) {
+        const p=profile(place), q=questions(p,state.answers).find(q=>q.id===id);
+        state.confirmedChecks[id]=interviewCards(q,p,state.answers).map(card=>recordedCard(card.title,card.options[0].label,card.lines));
+      }
+      const old = withEarlierWording(state,id,now,then);
+      await setLanguage("en",{remember:false});
+      const expected = structuredClone(state);
+      delete expected.answers[id];
+      delete expected.confirmedChecks[id];
+      assert.deepEqual(recheckEarlierRecipients(old),expected,id);
+      assert.deepEqual(validateState(old,false,true).answers,expected.answers,id);
+      assert.throws(()=>validateState(old,true),/remaining questions/);
+      assert.equal(recheckEarlierRecipients(state),state);
+      assert.deepEqual(validateState(state,true),state);
+      const notes = preserveAsNotes(profile(place),old);
+      assert.equal(recheckEarlierRecipients(notes),notes);
+    }
+  } finally { await setLanguage("en",{remember:false}); }
+});
+
+test("family translations keep the timing, protected relationships and failed share distinct", async () => {
+  const catalog = async lang => JSON.parse(await readFile(new URL(`../public/locales/${lang}.json`,import.meta.url),"utf8"));
+  const [it, nl, fi, fr, sv] = await Promise.all(["it","nl","fi","fr","sv"].map(catalog));
+  const lookup = (c, prefix) => c[Object.keys(c).find(key => key.startsWith(prefix))];
+  const vesting = "A share given to a minor alive at my death";
+  assert.match(lookup(it, vesting), /non appena è nato vivo e sono soddisfatte tutte le condizioni di legge applicabili/);
+  assert.match(lookup(nl, vesting), /zodra die afstammeling levend is geboren en aan alle toepasselijke wettelijke voorwaarden is voldaan/);
+  const family = "You have no spouse, registered partner";
+  assert.match(lookup(fi, family), /aviopuolisoa, rekisteröityä kumppania/);
+  assert.match(lookup(fr, family), /ni époux ni épouse, ni partenaire enregistré/);
+  assert.match(lookup(sv, "If my first beneficiary survives me by at least 30 days and validly refuses"),
+    /den del som ersättaren inte får fördelas enligt den legala arvsordningen/);
+});
+
+test("translation checks distinguish a witnessed act, written designation and full period", async () => {
+  const catalog = async lang => JSON.parse(await readFile(new URL(`../public/locales/${lang}.json`,import.meta.url),"utf8"));
+  const [it,nl,pt,fr,sv,et,mt,pl,zh] = await Promise.all(["it","nl","pt","fr","sv","et","mt","pl","zh-Hans"].map(catalog));
+  const lookup = (c, prefix) => c[Object.keys(c).find(key => key.startsWith(prefix))];
+  assert.match(sv[profile(home("AU","TAS")).rule],/behöver inte innehålla någon särskild vittnesmening/);
+  assert.match(lookup(pt,"Have the notary check two adults"), /saibam assinar e possam fazê-lo/);
+  assert.match(lookup(et,"A will does not designate a successor"),/kirjalik avaldus.*heakskiit oma eluajal/);
+  assert.match(it[profile(home("US","HI")).rule],/assistere di persona all’apposizione della firma/);
+  assert.match(lookup(nl,"If you entrust this privately"), /zodra de houder/);
+  assert.match(lookup(zh,"If your spouse does not live 30 days"), /未能存活满30天/);
+  assert.match(lookup(zh,"The Texas court form requires a beneficiary"), /至少存活满30天/);
+  assert.match(lookup(pt,"Which adult should inherit if neither your partner"), /cônjuge ou parceiro/);
+  assert.match(lookup(fr,"I, {0}, of {1}, {2}"), /qui réside à/);
+  assert.match(it["Town or city where you live"], /località/);
+  assert.match(lookup(mt,"What are the full names of your living children"), /wliedek li għadhom ħajjin/);
+  assert.match(pl["Witness {0}: signature and printed full name"],/drukiem bez skrótów/);
+  assert.match(lookup(pl,"Enter {0} to {1} distinct full names"), /Nie powtarzaj wpisów/);
+  for (const [id,kind] of [["maker","name"],["recipient","name"],["children","names"]]) {
+    assert.deepEqual(readAnswer({id,kind},"Kaimana",{}).value,kind==="names" ? ["Kaimana"] : "Kaimana");
+  }
+});
+
+test("reopen the affected confirmation for private deeds and child gifts without losing anyone’s name", async t => {
+  const {recheckEarlierRecipients} = await import("../public/will.js");
+  const {withEarlierWording} = await import("./fixtures.mjs");
+  const files = new Map();
+  t.mock.method(globalThis, "fetch", async url => ({
+    ok: true, json: async () => files.get(url.split("/").pop().split(".")[0])
+  }));
+  const on = home("CA","ON");
+  try {
+    const family = {household:"Partner, then children",children:"Harper, Jade",partner:"Rory",
+      extra:"Give a fixed sum of money",extraRecipient:"Jade",extraAmount:"760"};
+    for (const [place,answers,id,language,now,then] of [
+      ...["CA","TX"].map(code => [home("US",code),{},"courtPowerOfAppointment","pt",
+        "testamento ou um instrumento jurídico formal (deed)", "testamento ou escritura"]),
+      ...[on,home("GB","ENG"),home("GB","WLS")].flatMap(region => [
+        [region, family, "childSeparateGift","it","hai scelto un figlio o una figlia","Hai indicato un figlio sia"],
+        [region, {household:"Children first"},"familyFit","mt","u wliedek kollha","u t-tfal kollha tiegħek"]
+      ])
+    ]) {
+      files.set(language,JSON.parse(await readFile(new URL(`../public/locales/${language}.json`,import.meta.url),"utf8")));
+      await setLanguage(language,{remember:false});
+      const state = fixture(place,answers);
+      assert.equal(state.answers[id],"Yes, all apply",id);
+      if (!state.confirmedChecks[id]) {
+        const p=profile(place), q=questions(p,state.answers).find(q=>q.id===id);
+        state.confirmedChecks[id]=interviewCards(q,p,state.answers).map(card=>recordedCard(card.title,card.options[0].label,card.lines));
+      }
+      const old = withEarlierWording(state,id,now,then);
+      await setLanguage("en",{remember:false});
+      const expected = structuredClone(state);
+      delete expected.answers[id];
+      delete expected.confirmedChecks[id];
+      assert.deepEqual(recheckEarlierRecipients(old),expected,id);
+      assert.deepEqual(validateState(old,false,true).answers,expected.answers,id);
+      assert.throws(()=>validateState(old,true),/remaining questions/);
+      assert.equal(recheckEarlierRecipients(state),state);
+      assert.deepEqual(validateState(state,true),state);
+      const notes = preserveAsNotes(profile(place),old);
+      assert.equal(recheckEarlierRecipients(notes),notes);
+    }
+  } finally { await setLanguage("en",{remember:false}); }
+});
+
+test("conditions must not become part of a name, including after changing language", async t => {
+  const {includesNameCondition} = await import("../public/local-wording.js");
+  const cases = {
+    "cs": [
+      "pokud mě přežije",
+      "jestliže mě přežije"
+    ],
+    "da": [
+      "hvis hun overlever mig",
+      "såfremt hun overlever mig"
+    ],
+    "de": [
+      "wenn sie mich überlebt",
+      "falls sie mich überlebt",
+      "sofern sie mich überlebt"
+    ],
+    "es": [
+      "si me sobrevive",
+      "siempre que me sobreviva"
+    ],
+    "et": [
+      "kui ta elab minust kauem",
+      "juhul kui ta elab minust kauem"
+    ],
+    "fi": [
+      "jos hän elää minua pidempään",
+      "mikäli hän elää minua pidempään"
+    ],
+    "fr": [
+      "si elle me survit",
+      "à condition qu’elle me survive"
+    ],
+    "hr": [
+      "ako me nadživi",
+      "ukoliko me nadživi"
+    ],
+    "is": [
+      "ef hún lifir mig"
+    ],
+    "it": [
+      "se mi sopravvive",
+      "qualora mi sopravviva"
+    ],
+    "mt": [
+      "jekk tibqa’ ħajja warajja"
+    ],
+    "nb": [
+      "hvis hun overlever meg",
+      "om hun overlever meg"
+    ],
+    "nl": [
+      "als zij mij overleeft",
+      "indien zij mij overleeft"
+    ],
+    "pl": [
+      "jeżeli przeżyje",
+      "jeśli przeżyje",
+      "jezeli przezyje",
+      "jesli przezyje",
+      "jeżeli mnie przeżyje",
+      "o ile mnie przeżyje",
+      "o ile przezyje mnie",
+      "o ile on również przeżyje",
+      "gdy skończy szkołę",
+      "kiedy skonczy studia",
+      "jeżeli ukończy studia",
+      "jeżeli będzie pełnoletnia"
+    ],
+    "pt": [
+      "se me sobreviver",
+      "caso me sobreviva"
+    ],
+    "sk": [
+      "ak ma prežije",
+      "pokiaľ ma prežije"
+    ],
+    "sv": [
+      "om hon överlever mig",
+      "ifall hon överlever mig"
+    ],
+    "zh-Hans": [
+      "如果她在我去世后仍在世",
+      "假如她在我去世后仍在世",
+      "若她比我活得久"
+    ]
+  };
+  const catalogs = new Map();
+  t.mock.method(globalThis, "fetch", async url => ({
+    ok: true, json: async () => catalogs.get(url.split("/").pop().split(".")[0])
+  }));
+  const place=home("CA","ON");
+  const state=fixture(place,{extra:"Give a fixed sum of money",extraRecipient:"Mira",extraAmount:"760"});
+  const qs=questions(profile(place),state.answers);
+  const gift=qs.find(q=>q.id==="extraRecipient"), executor=qs.find(q=>q.id==="executor");
+  try {
+    for (const [lang,terms] of Object.entries(cases)) {
+      catalogs.set(lang,JSON.parse(await readFile(new URL(`../public/locales/${lang}.json`,import.meta.url),"utf8")));
+      await setLanguage(lang,{remember:false});
+      for (const term of terms) {
+        const line = "Anna " + term;
+        assert.ok(includesNameCondition(line),line);
+        for (const q of [gift,executor]) {
+          const result = readAnswer(q,line,state.answers);
+          assert.ok(result.error && !result.value, lang+" "+line+" "+JSON.stringify(result));
+          if (q===gift) assert.equal(result.advice,line);
+        }
+      }
+      for (const name of ["Kaimana","Anna Kowalska","Mira Caso","若琳"]) {
+        assert.equal(includesNameCondition(name),false);
+        assert.equal(readAnswer(gift,name,state.answers).value,name,lang+" "+name);
+      }
+    }
+    await setLanguage("en",{remember:false});
+    for (const line of ["Anna jeżeli mnie przeżyje","Anna, JEZELI PRZEZYJE","Anna jeżeli będzie pełnoletnia","Anna si elle me survit","Anna 若她比我活得久",
+      "Anna O ILE MNIE PRZEŻYJE","Anna gdy skończy szkołę","Anna kiedy skonczy studia"]) {
+      assert.equal(readAnswer(gift,line,state.answers).advice,line);
+      const saved = structuredClone(state);
+      saved.answers.extraRecipient=line;
+      if (!line.includes(",")) assert.equal(validateState(saved,false).answers.extraRecipient,line);
+      assert.throws(()=>validateState(saved,true),err=>err.answerId==="extraRecipient");
+    }
+    assert.deepEqual(validateState(state,true),state);
+  } finally { await setLanguage("en",{remember:false}); }
 });

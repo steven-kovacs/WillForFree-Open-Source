@@ -2069,6 +2069,34 @@ const trustInstructions = [
 const hasTrustInstruction = text =>
   trustInstructions.some(term => includesTerm(text,term,term === "信托中"));
 
+// A person can be named Om or Caso, and 若 is common in Chinese names.
+// Match full survival or age conditions, including in a saved answer
+// reopened in a different language. Never trim the instruction off a name.
+const nameConditions = [
+  /(?:if|provided that) (?:he|she|they) (?:survives?|outlives?) me/u,
+  /(?:pokud|jestliže) (?:mě|mne) přežije/u,
+  /(?:hvis|såfremt|om) (?:hun|han|de) overlever (?:mig|meg)/u,
+  /(?:wenn|falls|sofern) (?:sie|er) mich überlebt/u,
+  /(?:si|siempre que) me sobreviv[ae]/u,
+  /(?:juhul )?kui ta elab minust kauem/u,
+  /(?:jos|mikäli) hän elää minua (?:pidempään|kauemmin)/u,
+  /(?:si elle|s'il) me survit|à condition qu'(?:il|elle) me survive/u,
+  /(?:ako|ukoliko) me nadživi/u,
+  /ef (?:hún|hann) lifir mig/u,
+  /(?:se|qualora) mi sopravviv[ae]/u,
+  /jekk (?:tibqa' ħajja|jibqa' ħaj) warajja/u,
+  /(?:als|indien) (?:hij|zij|ze) (?:mij|me) overleeft/u,
+  /(?:je[żz]eli|je[śs]li|gdy|kiedy|o ile) (?:(?:on|ona) )?(?:r[óo]wnie[żz] )?(?:(?:mnie )?prze[żz]yje|b[ęe]dzie pe[łl]noletnia?|[us]ko[ńn]czy|osi[ąa]gnie|do[żz]yje)/u,
+  /(?:se|caso) (?:me sobreviva|me sobreviver|sobreviva a mim|sobreviver a mim)/u,
+  /(?:ak|pokiaľ) ma prežije/u,
+  /(?:om|ifall) (?:han|hon|hen|de) överlever mig/u,
+].map(pattern => new RegExp("(?<![\\p{L}\\p{M}])(?:" + pattern.source + ")(?![\\p{L}\\p{M}])", "u"));
+export function includesNameCondition(raw) {
+  const value = normalize(raw);
+  return /(?:若|假如|如果|倘若)(?:他|她|该人|受益人)?(?:在我去世后仍(?:然)?(?:在世|健在|活着)|比我活得久|后于我去世)/u.test(value)
+    || nameConditions.some(pattern => pattern.test(value));
+}
+
 export function localWordingIssue(raw,kind,{specific=false}={}) {
   if(disclosesPressure(raw))return "pressure";
   const language = currentLanguage();
