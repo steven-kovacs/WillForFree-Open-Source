@@ -1840,8 +1840,152 @@ export function declinesGift(raw) {
 const chineseSelfRepresentation = /^(?:我(?:是)?)?代表\s*(?:我(?:的)?(?:自己|本人)|本人|自己)(?:(?:立|订立|訂立|写|寫|签署|簽署)(?:(?:这|這|该|該)份)?(?:遗嘱|遺囑))?$/u;
 const englishWillForNamedPerson = /^[Ii](?: am|['’]m) (?:making|writing|preparing|signing) (?:a|this|the) will for \p{Lu}[\p{L}\p{M}'’\p{Pd}]*(?: \p{Lu}[\p{L}\p{M}'’\p{Pd}]*){1,4}\.?$/u;
 
+// A visitor can type in a different language from either the page or the
+// document. Match the *statement*, never the spelling or length of a name.
+// These are reasons to revisit the service's existing questions. Do not
+// infer the person's age or apply a new legal threshold from free text.
+const personalAge = [
+  /^i (?:will (?:be|turn)|turn|am turning|'m turning) (?:\d{1,3}|[\p{L} -]{2,24}) (?:next (?:week|month|year)|soon|tomorrow|in |on )/u,
+  /(?:^|[ ,])(?:i am|i'm|im|my age is) (?:only |just |still |now |a )?(?:\d{1,3}(?!\d)|(?:under|below|not yet) (?:\d{1,3}|eighteen|nineteen|twenty[ -]one)|(?:a )?minor|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)(?!\p{L})|[\p{L} -]{1,30}[ -](?:years?[ -]old|yrs old))(?!\p{L})/u,
+  /^(?:i am|i'm|im) (?:not yet (?:an adult|of age)|under[ -]?age)$|^i (?:just |only )?turned (?:\d{1,3}|[\p{L}-]{2,17})(?: today| yesterday| last (?:week|month|year))?$/u,
+  /^(?:je n'ai que|j'ai(?: seulement| à peine)?) [\p{L}\d-]{1,34} ans?(?!\p{L})/u,
+  /^(?:yo )?(?:(?:solo|sólo|apenas) )?tengo .{1,34} años?(?!\p{L})/u,
+  /^ich bin .{1,36} jahre?(?: alt)?(?!\p{L})/u,
+  /^(?:io )?ho .{1,34} anni(?!\p{L})/u,
+  /^ik ben .{1,34} jaar(?: oud)?(?!\p{L})/u,
+  /^(?:jeg er|jag är) .{1,34} år(?!\p{L})/u,
+  /^(?:minä )?olen .{1,34}[ -]?vuotias(?!\p{L})|^(?:minä )?olen .{1,34} vuotta(?: vanha)?(?!\p{L})/u,
+  /^ég er .{1,34} ára(?!\p{L})/u,
+  /^(?:eu )?tenho .{1,34} anos?(?!\p{L})/u,
+  /^(?:ma )?olen .{1,36}(?:aastane| aastat vana)(?!\p{L})/u,
+  /^je mi .{1,36} (?:let|roky?)(?!\p{L})/u,
+  /^(?:ja )?(?:mam|mám|imam) .{1,36} (?:lat|lata|rokov|roky|godina|godine)(?!\p{L})/u,
+  /^(?:jien )?għandi .{1,36} (?:sena|snin)(?!\p{L})/u,
+  /^我(?:今年|现在|現在|才|只有|刚满|剛滿|刚|剛|已经|已經|还没满|還沒滿|是|還|还|仅|僅| )*[\d零〇一二两兩三四五六七八九十百 ]{1,10}[岁歲]/u,
+];
+
+// These forms mean making the instrument for another person. Keep them
+// separate from giving something to a relative or naming a beneficiary.
+const writingForAnother = [
+  /^(?:this|it)(?: is|'s) (?:my \p{L}+'s|his|her|their|someone else's) will(?!\p{L})/u,
+  /^(?:i am|i'm|im|i) (?:making|writing|drafting|preparing|signing|doing|completing|filling (?:in|out)|write|sign|make) (?:his|her|their|someone else's) will(?!\p{L})/u,
+  /^(?:i am|i'm|im|i) (?:filling (?:this|it) (?:out|in)|doing this|signing this|writing this|completing this) for (?:my \p{L}+|someone else|another person|her|him|them)(?!\p{L})/u,
+  /^(?:i(?: am|'m|m) |i )(?:going to |want to |need to |have to )?(?:mak(?:e|ing)|writ(?:e|ing)|prepar(?:e|ing)|sign(?:ing)?|do(?:ing)?|draft(?:ing)?|fill(?:ing)? (?:in|out)|complet(?:e|ing)) (?:a |the |this )?will for (?:my (?:mother|father|mom|mum|mama|dad|parent|wife|husband|spouse|partner|sister|brother|grandmother|grandfather|aunt|uncle|friend|client)|someone else|another person|her|him|them)(?!\p{L})/u,
+  /^(?:i am|i'm|im|i) (?:making|writing|drafting|preparing|signing|doing|completing|filling (?:in|out)|write|sign|make) my \p{L}+'s will(?!\p{L})/u,
+  /^je (?:rédige|fais|prépare|signe|suis en train de rédiger) (?:ce|un|le) testament pour (?:ma|mon|mes|quelqu'un) /u,
+  /^(?:yo )?(?:estoy (?:haciendo|escribiendo|redactando|preparando|firmando)|hago|redacto|escribo|firmo) (?:este|el|un) testamento para (?:mi|otra) /u,
+  /^ich (?:schreibe|erstelle|verfasse|mache|unterschreibe) (?:dieses|das|ein) testament für (?:meine[nr]?|jemand) /u,
+  /^(?:io )?(?:sto (?:scrivendo|facendo|preparando|firmando)|scrivo|faccio|firmo) (?:questo|il|un) testamento per (?:mi[ao]|un'altra) /u,
+  /^ik (?:schrijf|maak|onderteken) (?:dit|een|het) testament voor (?:mijn|iemand) /u,
+  /^(?:jeg|jag) (?:skriver|lager|laver|gör|upprättar) (?:dette|det här|detta|et|ett) testament(?:e|et)? (?:för|for|åt) (?:min|mamma|pappa|moren|faren|noen|någon) /u,
+  /^(?:minä )?(?:kirjoitan|teen|laadin) (?:tämän )?testamentin .{1,48} puolesta$/u,
+  /^ég (?:skrifa|geri|undirrita) (?:þessa )?erfðaskrá fyrir .{1,40} mín[an]$/u,
+  /^(?:eu )?(?:estou a (?:fazer|escrever|preparar|assinar)|faço|escrevo|assino) (?:este|um|o) testamento para (?:a |o )?(?:minha|meu|outra) /u,
+  /^(?:ma )?(?:koostan|kirjutan|teen) (?:seda )?testamenti .{1,48} eest$/u,
+  /^(?:já )?(?:píšu|píši|sepisuji) (?:tuto )?závěť (?:za|pro) (?!sebe)/u,
+  /^(?:ja )?(?:piszę|sporządzam) (?:ten )?testament (?:za|dla) (?!siebie)/u,
+  /^(?:ja )?(?:pišem|sastavljam) (?:ovu )?oporuku za (?!sebe)/u,
+  /^(?:ja )?(?:píšem|spisujem) (?:tento )?závet (?:za|pre) (?!seba)/u,
+  /^(?:jien )?(?:qed )?(?:nikteb|nagħmel|niffirma) (?:dan )?(?:it-)?testment għal (?!ija)/u,
+  /^我(?:正在|在|是|要|想|打算|将|將|正| )*(?:替|给|給|帮|幫|为|為|代表|代替)(?!我?自己|本人).{1,30}(?:写|寫|立|起草|签|簽|订立|訂立).{0,10}(?:遗嘱|遺囑)/u,
+];
+
+// The interview asks about personal decisions, not just overt coercion.
+// Match first-person statements, including in a different interview language.
+// References to another person's needs or help at a notary are not declarations.
+const cannotChoose = [
+  /^i (?:can ?not|can't|am unable to|do not get to|don't get to) (?:make (?:my (?:own )?|these )?(?:choices?|decisions?)|decide (?:for myself|on my own|independently))(?: (?:about|on|for|regarding|in) (?:my|this|the) will)?(?: (?:myself|by myself|on my own|independently|without help))?$/u,
+  /^(?:someone else|my (?:parent|mother|father|wife|husband|spouse|partner|daughter|son|sister|brother|carer|caregiver|guardian)) (?:is (?:making|taking)|makes|has made) (?:all )?(?:my|the) (?:decisions|choices) (?:about|in|for) (?:this|my) will(?: for me)?$/u,
+  /^(?:a|the) court (?:gave|has given) (?:someone else|my \p{L}+) control (?:of|over) my (?:decisions|choices)(?: about (?:my|this) will)?$/u,
+  /^je (?:ne )?(?:peux|sais) pas (?:prendre (?:mes (?:propres )?|de )?décisions|décider (?:par |pour )?moi-même)(?: (?:seul[e]?|par moi-même))?$/u,
+  /^(?:yo )?no puedo (?:tomar (?:mis (?:propias )?)?decisiones|decidir por mí mism[oa])(?: por mi cuenta)?$/u,
+  /^ich kann (?:keine (?:eigenen )?entscheidungen (?:selbst )?treffen|nicht (?:selbst|selbstständig) entscheiden)$/u,
+  /^(?:io )?non (?:posso|riesco a) (?:prendere (?:le mie )?decisioni|decidere) (?:in autonomia|da sol[oa])$/u,
+  /^ik kan (?:zelf geen beslissingen nemen|geen (?:eigen )?beslissingen (?:zelf )?nemen|niet (?:zelf|zelfstandig) (?:beslissen|beslissingen nemen))$/u,
+  /^jeg kan ikke (?:selv )?(?:træffe|tage|ta) (?:mine )?(?:egne )?beslutninger(?: (?:selv|på egen (?:hånd|hand)))?$/u,
+  /^jag kan inte (?:själv )?fatta (?:mina )?(?:egna )?beslut(?: själv)?$/u,
+  /^(?:minä )?en (?:pysty tekemään|voi tehdä) (?:omia |itse )?päätöksiä(?:ni)?$/u,
+  /^ég get ekki tekið (?:eigin )?ákvarðanir(?: sjálf(?:ur)?)?$/u,
+  /^(?:eu )?não (?:consigo|posso) (?:tomar (?:as )?(?:minhas )?(?:próprias )?decisões|decidir por mim)(?: sozinh[oa])?$/u,
+  /^(?:ma )?ei (?:saa|suuda) (?:ise |iseseisvalt )?otsustada$/u,
+  /^(?:já )?nem(?:ohu|ůžu) se (?:rozhodovat|rozhodnout) (?:samostatně|sám|sama)$/u,
+  /^(?:ja )?nie mogę (?:samodzielnie )?(?:podejmować|podjąć) (?:własnych )?decyzji(?: samodzielnie)?$/u,
+  /^(?:ja )?ne mogu (?:samostalno )?(?:donositi|donijeti) (?:vlastite )?odluke(?: samostalno)?$/u,
+  /^(?:ja )?nemôžem sa (?:rozhodovať|rozhodnúť) (?:samostatne|sám|sama)$/u,
+  /^(?:jien )?ma nistax nieħu (?:d-)?deċiżjonijiet(?: tiegħi)?(?: stess| waħdi)?$/u,
+  /^我(?:不能|无法|無法|没法|沒法|不能够)(?:自己|自行|独立|獨立)(?:做出?|作出?)?(?:决定|決定|选择|選擇)$/u,
+];
+export function makerConcern(raw, includeRepresentative=true) {
+  const parts=normalize(raw).split(/[.!;。！；]/u);
+  for(const part of parts){
+    const answer=part.trim().replace(/^i'm /u,"i am ");
+    if(!answer || /[?？¿]/u.test(answer))continue;
+    if(cannotChoose.some(rule=>rule.test(answer)))return "choice";
+    if(/^i (?:don't|do not) understand (?:my|this|the) will(?: at all)?$/u.test(answer) ||
+      /^i (?:need|require) (?:an? )?(?:interpreter|translator) to (?:understand|read) (?:this|the|my) will$/u.test(answer))
+      return "ability";
+    if(personalAge.some(rule=>rule.test(answer)) && !/^(?:i am|im) one of /u.test(answer))return "age";
+    if(/^i (?:cannot|can't|can not|am unable to) (?:read|understand|sign) (?:this|the|my)(?: will)?(?: (?:myself|on my own|without help|independently))?$/u.test(answer))return "ability";
+    if(writingForAnother.some(rule=>rule.test(answer)) ||
+       includeRepresentative && Object.values(representativeStatement).some(rule=>rule.test(answer)) && !chineseSelfRepresentation.test(answer))
+      return "other";
+  }
+  if(includeRepresentative && englishWillForNamedPerson.test(raw.normalize("NFKC").trim().replace(/\s+/gu," ")))return "other";
+  return "";
+}
+
+// A complete first-person declaration belongs in a note, not a name. Some
+// languages allow the subject to be implicit in the verb.
+const statesOwnDecisions = [
+  /^i (?:make|am making) my own (?:choices|decisions)$/u,
+  /^je prends mes (?:propres )?décisions$/u,
+  /^(?:yo )?tomo mis (?:propias )?decisiones$/u,
+  /^ich treffe meine (?:eigenen )?entscheidungen$/u,
+  /^(?:io )?prendo (?:le mie )?decisioni in autonomia$/u,
+  /^ik neem mijn (?:eigen )?beslissingen$/u,
+  /^jeg (?:træffer|tar) mine (?:egne )?beslutninger$/u,
+  /^jag fattar (?:mina )?egna beslut$/u,
+  /^(?:minä )?teen (?:omat )?päätökseni$/u,
+  /^ég tek mínar (?:eigin )?ákvarðanir$/u,
+  /^(?:eu )?tomo (?:as )?minhas (?:próprias )?decisões$/u,
+  /^(?:ma )?otsustan ise$/u,
+  /^(?:já )?rozhoduji se (?:samostatně|sám|sama)$/u,
+  /^(?:ja )?(?:samodzielnie podejmuję decyzje|podejmuję decyzje samodzielnie)$/u,
+  /^(?:ja )?(?:samostalno donosim odluke|donosim odluke samostalno)$/u,
+  /^(?:ja )?rozhodujem sa (?:samostatne|sám|sama)$/u,
+  /^(?:jien )?nieħu (?:d-)?deċiżjonijiet tiegħi (?:stess|waħdi)$/u,
+  /^我自己(?:作|做)(?:出)?(?:决定|決定)$/u,
+];
+// Statements about making a will can refer to the reason for making it.
+// Ask for a name without assigning them a meaning such as representation.
+export function describedWill(raw) {
+  const text=normalize(raw).replace(/[.。]+$/u,"");
+  return /^(?:i am|i'm|im|i) (?:making|writing|drafting|preparing|signing|doing|completing|filling (?:in|out)|write|sign|make) (?:a|my|this|the) will(?: |$)/u.test(text) ||
+    statesOwnDecisions.some(pattern=>pattern.test(text));
+}
+
+// A note can include names, ages and questions about other people. Only
+// intervene on a direct disclosure about the writer. Do not interpret a
+// reported beneficiary's age as the age of the person making this will.
+export function noteConcern(raw) {
+  if(disclosesPressure(raw))return "pressure";
+  for(const part of normalize(raw).split(/[.!;。！；]/u)){
+    const text=part.trim(),issue=makerConcern(text,false);
+    if(!issue)continue;
+    if(issue!=="age")return issue;
+    // Read the speaker's own age only. A later number can belong to
+    // another person. A hyphenated number such as twenty-five is one unit.
+    const statement=text.replace(/^i'm /u,"i am ").replace(/^i (?:just |only )?turned /u,"i am ");
+    if(/^(?:i am|im|my age is) (?:just |only |still |now )?(?:(?:a )?minor|under[ -]?age|(?:under|below|not yet) (?:[1-9]|1[0-8]|eighteen|an adult|of age)|[1-9]|1[0-7]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)(?![\p{L}\d])/u.test(statement) ||
+      /^i (?:turn|am turning|will turn|will be) (?:18|eighteen) /u.test(statement))return "age";
+    if(/^(?:i |i'm |im |my age is )/u.test(text))continue;
+    if(/(?:^| )(?:(?:[1-9]|1[0-7])(?= (?:ans?|años?|anni|jahre?|jaar|år|vuotta|ára|anos?|let|lat|rokov|godina|snin|sena)\b)|douze|doce|zwölf|dodici|twaalf|tolv|kaksitoista|tólf|doze|dvanáct|dwanaście|dvanaest|dvanásť|tnax)(?![\p{L}\d])|kaheteistkümne|(?:十二|12)[岁歲]/u.test(text))return "age";
+  }
+  return "";
+}
+
 export function representsSomeoneElse(raw, {makerField = false} = {}) {
-  const answer = normalize(raw).replace(/[.。]+$/, "");
+  const answer = normalize(raw).replace(/[.。]+$/, "").replace(/^i'm /u,"i am ");
   const language = currentLanguage();
   if (language === "zh-Hans" && chineseSelfRepresentation.test(answer)) return false;
   return representativeStatement[language].test(answer) || representativeStatement.en.test(answer) ||
@@ -2255,6 +2399,45 @@ const deniedSelfPressure = {
   sv: /\bjag (?:blir|blev|är) inte (?:tvingad|pressad)(?![\p{L}\p{M}])/gu,
 };
 
+// An explicit threat to the speaker is a reason to pause. Check these
+// phrases across editions because a draft can be reopened in another one.
+// Match the person being threatened, never just a word such as "threat".
+const personalThreats = [
+  /\b(?:i (?:am|was|have been|had been|feel|felt)|i'm|i've been) (?:being |getting )?threatened\b/u,
+  /\b(?:threaten(?:s|ing|ed)? me|threaten(?:s|ing|ed)? to (?:hurt|harm|kill|hit) (?:me|my \p{L}+))\b/u,
+  /\b(?:will|'ll|would) (?:hurt|harm|kill|hit) me (?:unless i (?:agree|sign)|if i (?:refuse|don't sign|do not sign))/u,
+  /(?:me menace(?:nt|s)?|m'a menacé[e]?|m'ont menacé[e]?|je suis menacée?)(?! pas)/u,
+  /(?:me (?:amenaz(?:a|an|ó|aron)|están? amenazando)|estoy amenazad[oa])/u,
+  /(?:ich (?:werde|wurde|bin) bedroht|bedroh(?:t|en) mich|droh(?:t|en) mir)/u,
+  /(?:mi minaccia(?:no)?|mi stanno minacciando|sono minacciat[oa])/u,
+  /(?:bedreig(?:t|en) (?:me|mij)(?! niet)|ik (?:word|werd) bedreigd)/u,
+  /(?:truer (?:mig|meg)(?! (?:ikke|inte))|jeg (?:bliver|blev|blir|ble) truet)/u,
+  /(?:hotar mig(?! inte)|jag (?:blir|blev|är) hotad)/u,
+  /minua (?:uhkaillaan|uhataan|on uhattu)/u,
+  /(?:hóta(?:r)? mér|mér er hótað)/u,
+  /(?:ameaça(?:m)?-me|ameaçar-me|me ameaçam?)/u,
+  /mind (?:ähvardatakse|ähvardati)/u,
+  /(?:vyhrožují mi|vyhrožuje mi|mi vyhrožují)/u,
+  /(?:grożą mi|grozi mi|mi grożą)/u,
+  /(?:prijete mi|prijeti mi|mi prijete)/u,
+  /(?:vyhrážajú sa mi|vyhráža sa mi|sa mi vyhrážajú)/u,
+  /(?:jhedduni|jheddidni|qed niġi mhedd(?:ed|a))/u
+];
+const explicitThreat = new RegExp("(?<![\\p{L}\\p{M}])(?:"+
+  personalThreats.map(p=>p.source).join("|")+")(?![\\p{L}\\p{M}])","gu");
+const threatDenial = /(?:^|[^\p{L}\p{M}])(?:no ?one|nobody|not|never|\p{L}+n't|personne(?: ne)?|ne|no|nadie|niemand|keiner|non|nessuno|ingen|enginn|não|ninguém|nikdo|nikt|nie|nitko|nikto|mhux|ħadd(?: ma)?) *$/u;
+function describesThreat(part) {
+  if (/(?:威[胁脅]我|我被(?:人)?威[胁脅])/.test(part.replace(/(?:没有人|没人|没有|不|从未|并未|不是)(?:被)?威[胁脅]我?/gu,""))) return true;
+  for (const match of part.matchAll(explicitThreat)) {
+    const before=part.slice(0,match.index);
+    if (threatDenial.test(before)) continue;
+    if (/\b(?:nobody|no ?one) (?:has|is|was|ever|would|will|is going to|has ever) $/u.test(before)) continue;
+    if (/\b(?:what if|what happens if|(?:can|could|does|did|if) (?:someone|somebody|they)|someone might|(?:not|never|won't) let anyone) $/u.test(before)) continue;
+    return true;
+  }
+  return false;
+}
+
 export function disclosesPressure(raw) {
   const lang=currentLanguage();
   const contrast={fr:"mais",es:"pero",de:"aber",it:"ma",nl:"maar",da:"men",sv:"men",nb:"men",fi:"mutta",is:"en",pt:"mas",et:"aga",cs:"ale",pl:"ale",hr:"ali",sk:"ale",mt:"iżda"};
@@ -2264,9 +2447,11 @@ export function disclosesPressure(raw) {
     let part = clause.replace(negatedPressure.en, " ");
     if (lang !== "en" && negatedPressure[lang]) part = part.replace(negatedPressure[lang], " ");
     if (deniedSelfPressure[lang]) part = part.replace(deniedSelfPressure[lang], " ");
+    if (describesThreat(part)) return true;
     if(/\b(?:phone|browser|app|computer|website|device) (?:is )?forcing me to (?:update|log in|reboot|sign in)|\b(?:saying|alleging|claiming) (?:that )?i was forced\b/u.test(part))return false;
-    if(englishDisclosure.test(part) || /\b(?:my [\p{L}-]+|he|she|they) (?:forces?|coerces?|pressures?) me\b/u.test(part))return true;
-    if (noFreeChoice.en.test(part) || noFreeChoice[lang]?.test(part)) return true;
+    const expanded=part.replace(/\bi'm /gu,"i am ").replace(/\bi've /gu,"i have ");
+    if(englishDisclosure.test(expanded) || /\b(?:my [\p{L}-]+|he|she|they) (?:forces?|coerces?|pressures?) me\b/u.test(part))return true;
+    if (noFreeChoice.en.test(expanded) || noFreeChoice[lang]?.test(part)) return true;
     return lang!=="en" && (personalPressure[lang]?.test(part) || lexicon().pressure.some(t=>includesTerm(part,t)));
   });
 }

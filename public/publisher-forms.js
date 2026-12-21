@@ -11,10 +11,10 @@ let maineForm;
 let mainePreview;
 
 // An older installation can have a different, valid PDF at this path with no spouse-amount line.
-export function loadMaineForm() {
+export function loadMaineForm(signal) {
   if (!maineForm) {
     maineForm = (async () => {
-      const response = await fetch(maineFormPath, {credentials:"same-origin"});
+      const response = await fetch(maineFormPath, {credentials:"same-origin",signal});
       if (!response.ok) throw Error("The publisher’s form is unavailable here.");
       const data = await response.arrayBuffer();
       const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
@@ -44,13 +44,13 @@ export function invalidateTexasForms(request) {
 }
 
 // Request the same set for everyone. Only the browser chooses a form from it.
-export function loadTexasForms() {
+export function loadTexasForms(signal) {
   const suffix = texasEdition();
   const cached = editions.get(suffix);
   if (cached) return cached;
   const cache = cached === null ? "reload" : "default";
   const bundle = Promise.all(texasForms.map(async name => {
-    const response = await fetch("/forms/" + name + suffix + ".pdf", { credentials: "same-origin", cache });
+    const response = await fetch("/forms/" + name + suffix + ".pdf", { credentials: "same-origin", cache, signal });
     if (!response.ok || !response.headers.get("content-type")?.includes("application/pdf"))
       throw Error(unavailableKitFile);
     return [name, await response.arrayBuffer()];

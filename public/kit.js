@@ -20,7 +20,7 @@ import { chineseLineUnits, renderCompanion } from "./companion-pdf.js";
 import { kitWordmark } from "./kit-brand.js";
 import { YES, interviewCards, friendlyValue, reviewLabel, mattersForReview } from "./interview-copy.js";
 const scripts = new Map();
-function library(path, name) {
+function library(path, name, signal) {
   if (globalThis[name]) return Promise.resolve(globalThis[name]);
   if (!scripts.has(path))
     scripts.set(
@@ -28,15 +28,23 @@ function library(path, name) {
       new Promise((resolve, reject) => {
         const s = document.createElement("script");
         s.src = path;
+        const cleanup = () => {
+          s.onload = s.onerror = null;
+          signal?.removeEventListener("abort", retry);
+        };
         const retry = () => {
+          cleanup();
+          s.remove();
           scripts.delete(path);
           reject(Error("Could not load the document tools. Please retry."));
         };
         s.onload = () => {
+          cleanup();
           if (globalThis[name]) resolve(globalThis[name]);
           else retry();
         };
         s.onerror = retry;
+        signal?.addEventListener("abort", retry, {once:true});
         document.head.append(s);
       }),
     );
@@ -46,17 +54,17 @@ const assets = new Map();
 function invalidateAsset(path, request) {
   if (assets.get(path) === request) assets.set(path, null);
 }
-function bytes(path) {
+function bytes(path, signal) {
   const cached = assets.get(path);
   if (cached) return cached;
   const cache = cached === null ? "reload" : "default";
-  const request = fetch(path, { credentials: "same-origin", cache })
+  const request = fetch(path, { credentials: "same-origin", cache, signal })
     .then(response => {
       if (!response.ok) throw Error(`Document request returned HTTP ${response.status}`);
       return response.arrayBuffer();
     })
     .catch(cause => {
-      assets.set(path, null);
+      invalidateAsset(path, request);
       throw Error(unavailableKitFile, { cause });
     });
   assets.set(path, request);
@@ -73,10 +81,10 @@ async function decodeAsset(path, decode) {
     throw Error(unavailableKitFile, { cause });
   }
 }
-async function pdfTools() {
+async function pdfTools(signal) {
   const [pdf, fontkit] = await Promise.all([
-    library("/vendor/pdf-lib.min.js", "PDFLib"),
-    library("/vendor/fontkit-1.1.1.min.js", "fontkit"),
+    library("/vendor/pdf-lib.min.js", "PDFLib", signal),
+    library("/vendor/fontkit-1.1.1.min.js", "fontkit", signal),
   ]);
   return { pdf, fontkit };
 }
@@ -96,7 +104,7 @@ function expandedWillFont(answers) {
     !latinPdfText([value].flat().join(" ")));
 }
 async function fontFor(doc, bold = false, subset = true, expanded = currentLanguage() === "zh-Hans") {
-  await Promise.all(Object.values(fontPaths).map(bytes));
+  await Promise.all(Object.values(fontPaths).map(path=>bytes(path)));
   const path = expanded ? fontPaths.extended : bold ? fontPaths.bold : fontPaths.regular;
   if (!documentFonts.has(doc)) documentFonts.set(doc, new Map());
   const fonts = documentFonts.get(doc);
@@ -661,8 +669,12 @@ async function companion(place,title,build) {
   return renderCompanion({pdf,doc,regular,bold,wordmark},place,title,build);
 }
 
-export function makeAnswerPDF(place,rows,options) {
-  return duringKit(()=>buildAnswerPDF(place,rows,options));
+export function makeAnswerPDF(place,rows,options,signal) {
+  return duringKit(async()=>{
+    await kitFiles({signal});
+    signal?.throwIfAborted();
+    return buildAnswerPDF(place,rows,options);
+  });
 }
 function buildAnswerPDF(place,rows,{partial=false,notesOnly=false,maker="",earlier=[],gifts=[],checks=[],matters=[]}={}) {
   return companion(place,partial?"Your answers so far":"Your interview answers",({body,heading,entry})=>{
@@ -710,10 +722,46 @@ export function confirmedAnswers(place,state) {
   return {rows,checks};
 }
 
-export function createKit(incoming, offer, language = "") {
-  return duringKit(()=>buildKit(incoming,offer),language);
+export function createKit(incoming, offer, language = "", signal) {
+  return duringKit(()=>{
+    // An earlier build may have kept this request queued after consent was withdrawn.
+    signal?.throwIfAborted();
+    return buildKit(incoming,offer,signal);
+  },language);
 }
-async function buildKit(incoming, offer) {
+// Finish the interruptible network work before starting parallel PDF rendering.
+// The shared language context must never be released under an active renderer.
+async function kitFiles({p, a, notesOnly, signal:permission}) {
+  permission?.throwIfAborted();
+  const loading = new AbortController();
+  const cancel = () => loading.abort();
+  permission?.addEventListener("abort",cancel,{once:true});
+  const timeout = setTimeout(cancel, 60000);
+  const {signal} = loading;
+  try {
+    const files = [
+      p && library("/vendor/fflate-0.8.3.min.js","fflate",signal),
+      pdfTools(signal),
+      ...Object.values(fontPaths).map(path=>bytes(path,signal)),
+    ];
+    if (kitWordmark) files.push(bytes(kitWordmark,signal));
+    if (p && !notesOnly) {
+      if (p.route === "fixed") files.push(bytes("/forms/basic/" + p.region + ".pdf",signal));
+      if (p.route === "statutory" && p.key === "US-ME") files.push(loadMaineForm(signal));
+      if (p.route === "official") files.push(p.key === "US-TX"
+        ? loadTexasForms(signal) : bytes("/forms/" + formFilename(p,a) + ".pdf",signal));
+    }
+    const [zip] = await Promise.all(files);
+    return zip;
+  } catch (error) {
+    cancel();
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    permission?.removeEventListener("abort",cancel);
+  }
+}
+async function buildKit(incoming, offer, signal) {
   const state = validateState(incoming, true);
   const a = state.answers;
   const original = await placeForSession(state.place, state.purpose);
@@ -756,7 +804,8 @@ async function buildKit(incoming, offer) {
     throw Error(
       "Please complete the private notes interview for this location.",
     );
-  const zip = await library("/vendor/fflate-0.8.3.min.js", "fflate");
+  const zip = await kitFiles({p,a,notesOnly,signal});
+  signal?.throwIfAborted();
   const steps = signing(p),
     next = notesOnly
       ? [

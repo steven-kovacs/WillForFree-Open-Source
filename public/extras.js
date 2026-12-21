@@ -97,6 +97,26 @@ export function giftList(a) {
 }
 const cashRecipientKey = gift => (gift.organization || gift.who === "A charity" ? "charity|" : "person|") + giftIdentity(gift.recipient);
 
+// A total approves the exact entries that precede it, including the spelling
+// to print. California can combine charity payments from both gift menus.
+export function cashApprovals(answers) {
+  const groups = new Map(), approvals = new Map();
+  function add(gift, id) {
+    const key = cashRecipientKey(gift);
+    if (!groups.has(key)) groups.set(key, []);
+    const payments = groups.get(key);
+    payments.push([id, gift.recipient, gift.amount]);
+    if (payments.length > 1 && answers[id])
+      approvals.set(id, JSON.stringify([key, payments]));
+  }
+  for (const gift of ordinaryGifts(answers))
+    if (gift.type === cash) add(gift, giftKey("extraTotal", gift.n));
+  for (const gift of organizationEntries(answers))
+    if (gift.kind === "cash" && gift.amount && gift.recipient && gift.recipient !== skipped)
+      add({...gift, organization:true}, "orgTotal" + gift.n);
+  return approvals;
+}
+
 // The receipt keeps the individual entries. A will uses the total and name the visitor confirmed.
 export function instrumentGifts(p, answers) {
   const result = [];
@@ -134,7 +154,15 @@ export function needsAdvice(a) {
   return false;
 }
 export const giftIdentity = v => (v || "").normalize("NFKC").toLocaleLowerCase("en").replace(/[’']/gu,"").replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim();
-export const itemIdentity = v => giftIdentity(v).replace(/^(?:(?:my|the|a|an) )+/u,"");
+// Compare descriptions in their original language even when the interview
+// has since changed language. These words do not distinguish two objects.
+// Leave the visitor's actual description, markings and numbers intact.
+const itemPrefix = /^(?:(?:my|the|a|an|mon|ma|mes|mi|mis|mein(?:e[rsnm]?)?|il mio|la mia|i miei|le mie|mio|mia|miei|mie|mijn|min|mit|mitt|mine|mina|minun|minu|minn|mín|o meu|a minha|os meus|as minhas|meu|minha|meus|minhas|můj|má|mé|moje|moji|môj|mój|moj|moja|moją|moju|mojí|moich) )+/u;
+const itemSuffix = / (?:min|mitt|mit|minn|mín|mine|tiegħi)$/u;
+export function itemIdentity(v) {
+  const key=giftIdentity(v);
+  return key.replace(/^我的\s*/u,"").replace(itemPrefix,"").replace(itemSuffix,"") || key;
+}
 // Identify only the kind of gift in ordinary conversation. Never infer a binding amount, recipient or description.
 // An outright item gift cannot contradict its own ownership confirmation.
 export function itemOwnershipIssue(text) {
@@ -202,8 +230,10 @@ export function extraQuestions(p, a) {
       const notes=step.notes || step.kind==="notes" || a.formNotes===personal;
       const court=step.court || step.kind==="court";
       if (!step.notes && notes) appendNotes(list,a);
-      if (a.noteCheck===bespoke || !supported) break;
       const id=step.kind==="notes" ? "afterPersonal" : "afterCourt";
+      // An existing gift after an edited message must remain in the record
+      // for discussion. A new request for advice still ends gift collection.
+      if (!supported || (a.noteCheck===bespoke && !Object.hasOwn(a,id))) break;
       const prompt=n>limit ? giftEntryLimit : sentence("Anything else? Your earlier gifts are on the list.{0}", "");
       list.push({...choice(id,moreGiftsTitle,prompt,menu(n,notes,court)),giftMenu:true});
       continue;
@@ -227,7 +257,10 @@ export function extraQuestions(p, a) {
     if (p.country==="GB" && ["Partner, then children","Children first"].includes(a.household))
       terms.push("Even if this recipient is your child, the recipient’s descendants will not take this separate gift if the recipient dies before you.");
     opt("extraFit","Terms",translatedList(terms," "),["Yes, that fits",differentTerms]);
-    if ([bespoke,differentTerms].includes(a[giftKey("extraFit",n)])) break;
+    // A new request can stop here. Changing the terms of a recorded cash
+    // gift must keep its details and the later choices in the planning kit.
+    const recordedCash=g.type===cash && (g.amount || g.who || g.recipient || a[giftKey("extraAfter",n)]);
+    if ([bespoke,differentTerms].includes(a[giftKey("extraFit",n)]) && !recordedCash) break;
     if (g.type===item) input("extraItem","Keepsake","Which item? Give a short, identifying description, for example “gold wedding ring engraved June 1984”. Each keepsake should be distinguishable from the others.","item");
     else input("extraAmount",sentence("Fixed sum ({0})", currency),sentence("How much in {0} for this gift? Enter a whole amount from 1 to 999,999, for example 500.", currency),"amount");
     if (ca) opt("extraWho","Recipient type","Who should receive this cash gift?",["An adult","A charity"]);

@@ -2,7 +2,7 @@
 import { adviceFor, resourceFor, funeralSource, funeralLabel, trustAdvice, trustLabel, livingTrustUrl } from "./estate-planning.js";
 import { warning, goOn, skipped, reviewDetail, skipEffect, noteAction, notePrivacy, noteEffect, saveNote, setReviewNote,
 blankAdvice, careEntries, deferred } from "./planning.js";
-import { disclosesPressure, representsSomeoneElse } from "./local-wording.js";
+import { disclosesPressure, makerConcern, noteConcern, representsSomeoneElse } from "./local-wording.js";
 import { ownChoicesHelp } from "./suitability.js";
 import { cloneOriginal, useKitFileNames } from "./language-menu.js";
 import { pageLanguage, usingPageLanguage, sentence, wording, captureWording, restoreWording, clearWording, display, editionNotice,
@@ -39,6 +39,8 @@ import {
   confirmedOrganizationGift,
   recordsPlanningChoice,
   recheckEarlierRecipients,
+  reopenEligibility,
+  revisitChoices,
   withdrawAnswer,
   planningEntries,
   usesEarlierChoicesNotice,
@@ -62,7 +64,14 @@ import { setupChatAI } from "./chat-ai.js";
 const $ = (id) => document.getElementById(id), panel = $("conversation"), feed = $("messages"), choices = $("quick"), form = $(
 "reply-form"), reply = $("reply"), review = $("review"), done = $("complete");
 let data = { version: 2, place: null, answers: {} }, current = null, stage = "home", active = null, generation = 0, busy = !1,
-editing = null, pendingGiftWho = null, pendingGiftRequest = null, pending = !1, downloadAttempt = 0, kitTools, kitLoadAttempts = 0;
+editing = null, pendingGiftWho = null, pendingGiftRequest = null, pending = !1, downloadAttempt = 0, kitTools, kitLoadAttempts = 0,
+downloadWork, answerWork;
+function cancelAnswerPDF() {
+  answerWork?.abort(), answerWork = void 0;
+}
+function cancelDownload() {
+  downloadAttempt++, downloadWork?.abort(), downloadWork = void 0, pending = !1;
+}
 function loadKitTools() {
   if (!kitTools) {
     const retry = (document.querySelector('meta[name="wff-kit-module"]')?.content || "/kit.js") + "?retry=" + kitLoadAttempts;
@@ -267,18 +276,18 @@ function setThread() {
   panel.hidden = !1, viewport(), $("welcome").hidden = !0, reading || window.scrollTo({ top: 0, behavior: "instant" });
 }
 function reset({ keepConversation = !1 } = {}) {
-  keepConversation || (panel.removeAttribute("data-fullscreen"), clearWording()), topicPicks.clear(), generation++, $("e\
-dition-note").hidden = !0, openingRequest++, receipts.clear(), pendingCheck = null, deliberate.length = 0, cards = [], part =
-  0, shown = null, lastQuestion = null, giftCue = null, earlyGift = !1, stage = "home", panel.dataset.stage = "home", delete panel.
-  dataset.question, delete panel.dataset.part, delete panel.dataset.parts, $("journey").hidden = !0, $("journey-meter").
-  value = 0, $("home-guide").open && $("home-guide").close(), $("chat-ai-dialog").open && $("chat-ai-dialog").close(), $(
-  "chat-scroll").scrollTop = 0, $("chat-page").hidden = !0, formVisible(!1), data = { version: 2, place: null, answers: {} },
-  current = null, active = null, editing = null, pendingGiftWho = null, pendingGiftRequest = null, pending = !1, $("docu\
-ment-notice").hidden = !0, downloadConsentDialog.open && downloadConsentDialog.close(), sponsorDialog.open && sponsorDialog.
-  close(), downloadTrigger = null, offerReceipt = null, acceptTerms.checked = !1, downloadAttempt++, setBusy(!1), feed.replaceChildren(),
-  choices.replaceChildren(), done.replaceChildren(), review.replaceChildren(), done.removeAttribute("aria-labelledby"), review.
-  removeAttribute("aria-labelledby"), done.hidden = !0, review.hidden = !0, panel.hidden = !0, $("welcome").hidden = !1,
-  reply.value = "", $("opening").value = "", openingLength.reset(), replyLength.reset();
+  cancelAnswerPDF(), keepConversation || (panel.removeAttribute("data-fullscreen"), clearWording()), topicPicks.clear(),
+  generation++, $("edition-note").hidden = !0, openingRequest++, receipts.clear(), pendingCheck = null, deliberate.length =
+  0, cards = [], part = 0, shown = null, lastQuestion = null, giftCue = null, earlyGift = !1, stage = "home", panel.dataset.
+  stage = "home", delete panel.dataset.question, delete panel.dataset.part, delete panel.dataset.parts, $("journey").hidden =
+  !0, $("journey-meter").value = 0, $("home-guide").open && $("home-guide").close(), $("chat-ai-dialog").open && $("chat\
+-ai-dialog").close(), $("chat-scroll").scrollTop = 0, $("chat-page").hidden = !0, formVisible(!1), data = { version: 2, place: null,
+  answers: {} }, current = null, active = null, editing = null, pendingGiftWho = null, pendingGiftRequest = null, cancelDownload(),
+  $("document-notice").hidden = !0, downloadConsentDialog.open && downloadConsentDialog.close(), sponsorDialog.open && sponsorDialog.
+  close(), downloadTrigger = null, offerReceipt = null, acceptTerms.checked = !1, setBusy(!1), feed.replaceChildren(), choices.
+  replaceChildren(), done.replaceChildren(), review.replaceChildren(), done.removeAttribute("aria-labelledby"), review.removeAttribute(
+  "aria-labelledby"), done.hidden = !0, review.hidden = !0, panel.hidden = !0, $("welcome").hidden = !1, reply.value = "",
+  $("opening").value = "", openingLength.reset(), replyLength.reset();
 }
 function sourceLinks(checkingMaineChoice = !1) {
   if (!current.legalSource) return [];
@@ -308,6 +317,7 @@ function showHelpRoute(reason, options) {
   return usingPageLanguage(() => renderHelpRoute(reason, options));
 }
 function renderHelpRoute(reason, { returnable = !1, choice = "", pressure = !1, composeNote = !1 } = {}) {
+  cancelAnswerPDF();
   const was = active, at = part, card = shown, draft = composeNote ? reply.value : "", businessCheck = was?.id === "busi\
 nessTransfer" || was?.id === "businessWishes", selected = choice === deferred || card?.options?.some((option) => option.
   label === choice), question = card && was ? reviewQuestionTitle(was, card, current, data.answers) : "", reportedChoice = choice ?
@@ -342,9 +352,11 @@ by", [returnable && card ? "pause-question" : "", explanation.id, privacy.id, no
   note.value = saved?.text || previousIssue?.[0] === at && previousIssue[2] || (oldGiftNote && !["Leave open", skipped].
   includes(oldGiftNote) ? oldGiftNote : ""), review.append(privacy, noteLabel, note, noteStatus);
   const readDetail = () => {
-    const value = note.value.trim().replace(/\s+/gu, " ");
-    return value && (sensitive(value) || /[\p{Cc}\p{Cf}]/u.test(value)) ? (noteStatus.textContent = display("Enter a bri\
-ef answer without account numbers, passwords or contact details."), note.focus(), null) : value;
+    const value = note.value.trim().replace(/\s+/gu, " "), concern = value && usingPageLanguage(() => noteConcern(value));
+    return concern === "pressure" ? (showHelpRoute(pressurePause, { pressure: !0 }), null) : concern && was && !notesOnly() ?
+    (usingPageLanguage(() => revisitEligibility(concern)), null) : value && (sensitive(value) || /[\p{Cc}\p{Cf}]/u.test(
+    value)) ? (noteStatus.textContent = display("Enter a brief answer without account numbers, passwords or contact deta\
+ils."), note.focus(), null) : value;
   }, actions = el("div", void 0, "helper-actions"), returnToQuestion = () => {
     composeNote && feed.lastElementChild === lastQuestion && lastQuestion.remove(), ask(was.id, at), draft && (reply.value =
     draft, reply.dispatchEvent(new Event("input")));
@@ -415,10 +427,12 @@ tn")), review.append(actions), stageTitle(current.label), paintStage(), startOf(
       const details = readDetail();
       if (details === null) return;
       const epoch = generation;
+      cancelAnswerPDF();
+      const request = answerWork = new AbortController();
       download.disabled = !0, status.textContent = "Preparing your answers PDF\u2026";
       try {
         const { makeAnswerPDF, save } = await loadKitTools();
-        if (epoch !== generation || !download.isConnected) return;
+        if (request.signal.aborted || epoch !== generation || !download.isConnected) return;
         const partial = { ...data };
         was && saveDetail(partial, details);
         const record = snapshot?.record || [["Question to discuss", issue], ...maineChoice ? [["Find your Maine probate \
@@ -426,14 +440,15 @@ court", maineProbateCourts]] : []], earlier = snapshot ? usingPageLanguage(() =>
         [], matters = usingPageLanguage(() => mattersForReview(current, noteState.answers, void 0, all, record, partial.
         reviewNotes, void 0, savedAnswerText(noteState, "extraRequest"))), filename = usingPageLanguage(() => display("W\
 illForFree-my-answers.pdf")), pdf = await makeAnswerPDF(current, snapshot ? [] : fallbackRows(), { partial: !0, earlier,
-        matters });
-        if (epoch !== generation || !download.isConnected) return;
+        matters }, request.signal);
+        if (request.signal.aborted || epoch !== generation || !download.isConnected) return;
         save(new Blob([pdf], { type: "application/pdf" }), filename), status.textContent = "Your answers PDF is download\
 ing.";
       } catch {
-        download.isConnected && (status.textContent = "Your PDF couldn\u2019t be created. Please try again.");
+        !request.signal.aborted && download.isConnected && (status.textContent = "Your PDF couldn\u2019t be created. Please t\
+ry again.");
       } finally {
-        download.disabled = !1;
+        answerWork === request && (answerWork = void 0), download.disabled = !1;
       }
     }, "outline-btn");
     if (actions.append(download, el("small", "Keep these answers to discuss with someone. They are not a will."), status),
@@ -605,9 +620,9 @@ function copyFor(q, all) {
   return interviewCards(q, current, data.answers, legacy);
 }
 function ask(id = null, at = 0) {
-  return (!data.answers.adviceFor || data.answers.adviceFor === skipped) && delete data.adviceForFormat, (!data.answers.
-  extraRequest || data.answers.extraRequest === skipped) && delete data.extraRequestFormat, usingPageLanguage(() => showQuestion(
-  id, at));
+  return cancelAnswerPDF(), (!data.answers.adviceFor || data.answers.adviceFor === skipped) && delete data.adviceForFormat,
+  (!data.answers.extraRequest || data.answers.extraRequest === skipped) && delete data.extraRequestFormat, usingPageLanguage(
+  () => showQuestion(id, at));
 }
 function showQuestion(id, at) {
   const focused = document.activeElement, focusQuestion = focused === document.body || choices.contains(focused) || review.
@@ -772,6 +787,16 @@ function answersBefore(id) {
 function priorTo(id) {
   return receipts.clear(), giftCue = null, answersBefore(id);
 }
+function revisitEligibility(concern) {
+  if (!questions(current, data.answers).some((q) => q.id === "eligible")) {
+    showHelpRoute(ownChoicesHelp, { returnable: !0 });
+    return;
+  }
+  reopenEligibility(current, data, active.id), editing = null, pendingCheck = null, receipts.clear(), ask("eligible");
+  const reason = concern === "age" ? translatedList([cards[1].title, cards[1].tip], " ") : concern === "ability" ? "Can \
+you read, understand and sign the will yourself?" : ownChoicesHelp;
+  showHelpRoute(reason, { returnable: !0 });
+}
 async function submit(raw, { source = "typed", label = "" } = {}) {
   if (stage !== "chat" || busy || !active) return;
   const v = raw.trim();
@@ -779,6 +804,14 @@ async function submit(raw, { source = "typed", label = "" } = {}) {
   if (reply.value = "", replyLength.reset(), source === "typed" && echo(v), usingPageLanguage(() => disclosesPressure(v))) {
     showHelpRoute(pressurePause, { pressure: !0 });
     return;
+  }
+  if (source === "typed" && !notesOnly() && (active.id === "eligible" || active.id === "maker" || ["name", "names", "tow\
+n"].includes(active.kind))) {
+    const concern = usingPageLanguage(() => makerConcern(v, active.id === "maker" || active.id === "eligible"));
+    if (concern) {
+      usingPageLanguage(() => revisitEligibility(concern));
+      return;
+    }
   }
   if (sensitive(v)) {
     const amountHint = active.kind === "amount" && amountRangeHint(v);
@@ -898,6 +931,10 @@ will for the situation you described.";
     return;
   }
   if (result.stop) {
+    if (result.eligibility && !notesOnly()) {
+      usingPageLanguage(() => revisitEligibility(result.eligibility));
+      return;
+    }
     const reason = active.id === "mainePaperChoice" ? "These are notes for you to keep or take to an appointment. They w\
 on\u2019t include a will to sign." : active.id === "businessOwnership" ? sentence("Check whether you own part of the bus\
 iness or just work there. If you own a share, you can come back and choose \u201C{0}\u201D.", wording(shown.options.find(
@@ -964,8 +1001,8 @@ g later gifts or notes. Keep them, or continue if you intend to replace those la
           editing = null, ask();
         }),
         button("Change and re-enter later answers", () => {
-          active !== expected || data.answers[id] !== old || (data.answers = priorTo(id), editing = null, submit(choice,
-          { source: "confirmed", label }));
+          active !== expected || data.answers[id] !== old || (revisitChoices(current, data, id, old, result.value), data.
+          answers = priorTo(id), editing = null, submit(choice, { source: "confirmed", label }));
         })
       ), showCurrentChoices(row);
       return;
@@ -978,19 +1015,14 @@ g later gifts or notes. Keep them, or continue if you intend to replace those la
     return;
   }
   if (editing && (replacement || JSON.stringify(data.answers[id]) !== JSON.stringify(result.value)))
-    if (["extraAmount", "extraItem", "extraRecipient", "extraWho"].includes(active.giftField)) {
-      for (const key of Object.keys(data.answers)) {
-        const match = /^extraTotal(\d*)$/.exec(key);
-        match && Number(match[1] || 1) >= active.giftNumber && delete data.answers[key];
-      }
+    if (revisitChoices(current, data, id, data.answers[id], result.value), ["extraAmount", "extraItem", "extraRecipient",
+    "extraWho"].includes(active.giftField))
       active.giftField === "extraWho" && delete data.answers[giftKey("extraRecipient", active.giftNumber)], active.giftField ===
       "extraItem" && (withdrawAnswer(current, data, giftKey("extraFit", active.giftNumber)), giftCue = null);
-    } else if (active.planStep || active.independentCheck) {
-      if (id === "priorWill" && delete data.answers.priorContinue, ["petCarer", "petBackup"].includes(id) && delete data.
-      answers.petPlan, /^org(?:Gift|Name|Item|Amount)\d+$/.test(id)) {
+    else if (active.planStep || active.independentCheck) {
+      if (id === "priorWill" && delete data.answers.priorContinue, /^org(?:Gift|Name|Item|Amount)\d+$/.test(id)) {
         const n = Number(id.match(/\d+$/)[0]);
         withdrawAnswer(current, data, "orgTerms" + n), delete data.answers["orgRequest" + n];
-        for (const k of Object.keys(data.answers)) /^orgTotal\d+$/.test(k) && Number(k.slice(8)) >= n && delete data.answers[k];
       }
     } else if (appendingGift) {
       const keep = Object.fromEntries(questions(current, data.answers).filter((q) => q.planStep && Object.hasOwn(data.answers,
@@ -1139,8 +1171,7 @@ function syncDownloadButtons() {
   downloadTrigger && (downloadTrigger.disabled = pending), saveZip.disabled = pending;
 }
 function updateDownloadConsent() {
-  acceptTerms.checked || (downloadAttempt++, pending = !1, $("kit-status").textContent = "", $("zip-status").textContent =
-  ""), syncDownloadButtons();
+  acceptTerms.checked || (cancelDownload(), $("kit-status").textContent = "", $("zip-status").textContent = ""), syncDownloadButtons();
 }
 acceptTerms.addEventListener("change", updateDownloadConsent);
 function hasDownloadConsent() {
@@ -1161,8 +1192,8 @@ sponsorDialog.addEventListener("click", (event) => {
   close();
 });
 sponsorDialog.addEventListener("close", () => {
-  downloadAttempt++, pending = !1, syncDownloadButtons(), downloadTrigger?.isConnected && stage === "finished" && (downloadTrigger.
-  parentElement.before(downloadTerms), (acceptTerms.checked ? downloadTrigger : acceptTerms).focus({ preventScroll: !0 }));
+  cancelDownload(), syncDownloadButtons(), downloadTrigger?.isConnected && stage === "finished" && (downloadTrigger.parentElement.
+  before(downloadTerms), (acceptTerms.checked ? downloadTrigger : acceptTerms).focus({ preventScroll: !0 }));
 });
 saveZip.addEventListener("click", () => {
   sponsorDialog.open && offerReceipt && generateZip($("zip-status"), offerReceipt);
@@ -1170,7 +1201,7 @@ saveZip.addEventListener("click", () => {
 async function generateZip(status, receipt) {
   if (pending || stage !== "finished" || receipt && !sponsorDialog.open || !hasDownloadConsent()) return;
   pending = !0;
-  const attempt = ++downloadAttempt;
+  const attempt = ++downloadAttempt, work = downloadWork = new AbortController();
   syncDownloadButtons(), status.className = "", status.textContent = "Preparing your files\u2026";
   const valid = () => attempt === downloadAttempt && acceptTerms.checked && stage === "finished" && (!receipt || sponsorDialog.
   open);
@@ -1179,9 +1210,9 @@ async function generateZip(status, receipt) {
     if (!valid()) return;
     const sponsored = receipt && receipt.until > Date.now() ? receipt : null, language = documentLanguage(), state = structuredClone(
     data);
-    let kit = await createKit(state, sponsored?.offer, language), attributed = sponsored;
+    let kit = await createKit(state, sponsored?.offer, language, work.signal), attributed = sponsored;
     if (sponsored && sponsored.until <= Date.now() && valid() && (attributed = null, kit = await createKit(state, void 0,
-    language)), !valid()) return;
+    language, work.signal)), !valid()) return;
     save(kit.blob, kit.filename), trafficEvent("kit_download_start"), acceptTerms.checked = !1;
     const notice = sentence("Download started. Open {0} inside your ZIP.", kit.documents[0].name);
     $("kit-status").textContent = notice, sponsorDialog.open && sponsorDialog.close();
@@ -1189,7 +1220,7 @@ async function generateZip(status, receipt) {
     valid() && (status.className = "error", status.textContent = error.message || "Your ZIP could not be created. Please\
  try again.");
   } finally {
-    attempt === downloadAttempt && (pending = !1, syncDownloadButtons());
+    attempt === downloadAttempt && (downloadWork = void 0, pending = !1, syncDownloadButtons());
   }
 }
 function finish() {

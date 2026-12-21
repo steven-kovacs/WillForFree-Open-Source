@@ -52,7 +52,9 @@ export async function renderCompanion({pdf, doc, regular, bold, wordmark}, place
     const chinese=!url && (currentLanguage()==="zh-Hans" || /\p{Script=Han}/u.test(value));
     const fontDescent=font.heightAtSize(size)-font.heightAtSize(size,{descender:false});
     for(const paragraph of String(value).split(/\r\n|[\r\n]/u)){
-      const native=[...paragraph].some(ch=>!supported.has(ch.codePointAt(0)));
+      // Free text also needs the browser's shaping when the PDF font
+      // contains each glyph but the encoder loses a mark's position.
+      const native=/\p{M}/u.test(paragraph)||[...paragraph].some(ch=>!supported.has(ch.codePointAt(0)));
       nativeContext.font=nativeFont(size);
       const measure=native ? s=>nativeContext.measureText(s).width : s=>font.widthOfTextAtSize(s,size);
       const collect=line=>{

@@ -1,15 +1,15 @@
 import {earlierQuestions, careQuestions, petTerms, canTransferPets, transfer, organizationQuestions, orgItem, orgCash, orgFit, orgTerms, skipped, deferred, orgAdvice, questionToDiscuss, retainedCheckRows, skipEffect} from "./planning.js";
-import {describesDepiction, describesWorkEquipment, disclosesPressure, introducedName, includesNameCondition, keepsakeDescription, localWordingIssue, recipientClarification, representsSomeoneElse} from "./local-wording.js";
+import {describedWill, describesDepiction, describesWorkEquipment, disclosesPressure, introducedName, includesNameCondition, keepsakeDescription, localWordingIssue, makerConcern, noteConcern, recipientClarification, representsSomeoneElse} from "./local-wording.js";
 import {looksLikeQuestion,localControl} from "./help-language.js";
 import { currentCopy, captureWording, currentLanguage, languages, parseWholeAmount, display, restoreWording, sentence, translatedList, wording } from "./locale.js";
 import { californiaSpouseChoice, offersSurvival, partnerResidue, refusalToBackup, residueRefusalKey, survivalHelp, texasResidueChoices } from "./survival.js";
 import { noBusiness, ownsBusiness, soleHeirBusiness } from "./business.js";
-import { interviewCards, coveredLater, friendlyValue, YES } from "./interview-copy.js";
+import { interviewCards, coveredLater, friendlyValue, homeAgeHelp, YES } from "./interview-copy.js";
 import { currentChecks, ownChoicesHelp, priorSpouseHeirsPrompt, undividedEstatePrompt } from "./suitability.js";
 import { estonianRevival, jointWillRules, isMaineCourtReferral, limitsAppointiveProperty, maineChoicePrompt, maineEarlierChoice, mainePaperChoices } from "./procedures.js";
 import { printableName } from "./characters.js";
 import { eligibleAdultName } from "./executor-residence.js";
-import { businessItemAdvice, itemConfirmationIds, ordinaryGifts, giftCurrency, confirmCash, giftIdentity, extraQuestions, needsAdvice, giftList, itemIdentity, itemOwnershipIssue, doneGifts, finishNotes, bespoke, differentTerms, noExtra, item, cash, adviceOption, correctCash, cancelAdvice, adviceForPatterns, giftRequestPatterns } from "./extras.js";
+import { businessItemAdvice, itemConfirmationIds, ordinaryGifts, giftCurrency, confirmCash, cashApprovals, giftIdentity, extraQuestions, needsAdvice, giftList, itemIdentity, itemOwnershipIssue, doneGifts, finishNotes, bespoke, differentTerms, noExtra, item, cash, adviceOption, correctCash, cancelAdvice, adviceForPatterns, giftRequestPatterns } from "./extras.js";
 import { hasSensitive } from "./flow.js";
 import { profile, validPlace, copyByHand } from "./markets.js";
 import { benefitsQuestion, supportQuestion, estateConcerns, ctChoices } from "./estate-planning.js";
@@ -25,6 +25,7 @@ const name = (id, label, prompt, optional = false) => ({
   values: optional ? ["Leave open"] : [],
 });
 const familyYes = "I have children or grandchildren";
+const texasIdentities = ["maker","alsoKnown"];
 const texasAlternateCapacityError = "The bilingual Texas form has room for eight alternate beneficiaries. Your names have been kept. Choose English for ten spaces, or review your list.";
 
 export function texasAlternates(language) {
@@ -32,6 +33,7 @@ export function texasAlternates(language) {
   return {
     id: "txAlternates",
     kind: "names",
+    texasConflicts: texasIdentities,
     max,
     label: "Who inherits as a backup",
     prompt: sentence("If your spouse does not live 30 days after you, who should share the residue equally? Enter up to {0} full names.", max),
@@ -87,7 +89,17 @@ export function questions(p, answers = {}) {
   // These end-of-interview checks do not select other questions. An earlier
   // saved interview can keep later answers, but no kit may skip a new check.
   const confirmations = currentChecks(p, answers, check).map(q=>({...q,supplementalCheck:true}));
-  return [...earlierQuestions(answers), ...list, ...wishes, ...(needsAdvice(answers) ? confirmations.filter(q => Object.hasOwn(answers,q.id)) : confirmations)];
+  const all=[...earlierQuestions(answers), ...list, ...wishes, ...(needsAdvice(answers) ? confirmations.filter(q => Object.hasOwn(answers,q.id)) : confirmations)];
+  if (p.key==="US-TX" && p.route==="official") {
+    // The form asks for the maker's other name after several appointments,
+    // but before additional beneficiaries. Check both directions on edits.
+    const people=all.filter(q=>q.kind==="name" || q.kind==="names");
+    const roles=people.map(q=>q.id).filter(id=>!texasIdentities.includes(id));
+    for(const q of people)q.texasConflicts=texasIdentities.includes(q.id)
+      ? [...roles,...texasIdentities.filter(id=>id!==q.id)] : texasIdentities;
+    for(const q of wishes)if(q.kind==="item")q.texasItem=true;
+  }
+  return all;
 }
 function baseQuestions(p, answers) {
   if (["fixed","statutory"].includes(p.route)) return [];
@@ -590,7 +602,14 @@ function baseQuestions(p, answers) {
 const normalize = (s) =>
   s.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en");
 // Compare equivalent printed punctuation while retaining the visitor’s spelling in the will.
-const nameIdentity = value => normalize(value).replace(/[‘’]/gu, "'").replace(/[‐‑]/gu, "-");
+const nameIdentity = value => normalize(value)
+  .replace(/[‘’]/gu, "'").replace(/[‐‑]/gu, "-")
+  // J.P. and J. P. identify the same initials. Leave an undotted name
+  // such as JP and longer words containing periods intact.
+  .replace(/(^| )(?:\p{L}\p{M}*\.)+\p{L}\p{M}*\.?(?= |$)/gu, run => run.replace(/\.(?=\p{L})/gu," "))
+  // A terminal period on a name, suffix or initial does not identify
+  // another person. Keep word boundaries and the actual suffix (Jr vs Sr).
+  .replace(/ *\.+(?= |$)/gu, "").trim();
 const undecided =
   /^(?:no(?: one)?|none|skip|help|yes|unknown|undecided|not sure|nobody|myself|my (?:sister|brother|spouse|wife|husband)|leave open|i don[’']t know)$/i;
 const wholeAmountError = "Enter a positive whole amount up to 999,999, without a currency sign.";
@@ -661,7 +680,7 @@ export function readAnswer(q, raw, answers = {}, seenItems = null, compareName =
 }
 // Apply the existing input checks to saved answers too. Previously accepted
 // work equipment remains editable and forces a notes kit in wishesProfile.
-function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdentity, checkNameConditions = true) {
+function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdentity, enteringOrPreparing = true) {
   const validInput = typeof raw === "string" && raw.length <= 650 && Boolean(raw.trim());
   const privateInput = validInput && sensitive(raw);
   if (privateInput && disclosesPressure(raw)) return { stop:true, reason:pressurePause };
@@ -673,10 +692,20 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
   const answer = raw.trim();
   const v = q.kind === "name" || q.kind === "noteName" ? introducedName(answer, {ownNameOnly: q.id === "maker"}) ?? answer : answer;
   const wordingIssue=localWordingIssue(v,q.kind,{specific:true});
-  const issue = checkNameConditions && wordingIssue !== "pressure" &&
+  const issue = enteringOrPreparing && wordingIssue !== "pressure" &&
     ["name","names","charity"].includes(q.kind) && includesNameCondition(v)
     ? "name-condition" : wordingIssue;
   if (issue==="pressure" || (v !== answer && disclosesPressure(answer))) return { stop:true, reason:pressurePause };
+  if(q.id==="maker" || q.id==="eligible" || ["name","names","town","charity","item","notes"].includes(q.kind)){
+    const maker=q.id==="maker" || q.id==="eligible";
+    const entries=q.kind==="names"?v.split(/[,;，、；\n]+/u).flatMap(s=>[s,introducedName(s)||s]):[answer,...(v!==answer?[v]:[])];
+    const concern=q.kind==="notes"?noteConcern(answer):entries.map(s=>makerConcern(s,maker)).find(Boolean);
+    if(concern){
+      if(q.kind==="noteName")return {error:"Enter one person’s full name so the will clearly identifies them."};
+      return {stop:true,reason:concern==="age"?homeAgeHelp:concern==="ability"?"Can you read, understand and sign the will yourself?":ownChoicesHelp,eligibility:concern};
+    }
+    if(q.kind!=="notes" && entries.some(describedWill))return {error:"Enter one person’s full name so the will clearly identifies them."};
+  }
   if (!v) return {error:"Enter one person’s full name so the will clearly identifies them."};
   if(q.optional && normalize(v)==="leave open")return {value:"Leave open"};
   if(v===skipped || (v===deferred && !q.values?.includes(deferred)))return {error:"Please check the answers in the chat."};
@@ -704,11 +733,16 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
     if (q.kind==="name" && relative.test(phrase))
       return { error:"Use the person’s actual name. A relationship such as “my sister” alone does not identify the recipient." };
   }
-  if (q.giftField === "extraRecipient" && !printableName(v.normalize("NFC")))
+  // The PDF text and editable forms retain the Unicode string but not
+  // mark positioning. An accent remaining after composition can print on
+  // the next letter. Keep older drafts readable without issuing that will.
+  const unpositioned = enteringOrPreparing && /\p{M}/u.test(v.normalize("NFC"));
+  if ((q.giftField === "extraRecipient" && (unpositioned || !printableName(v.normalize("NFC")))) ||
+      (unpositioned && ["item","charity"].includes(q.kind)))
     return { advice: v, error: "The will PDF cannot print that spelling faithfully. Keep the exact name for local advice, or change the gift choice." };
   if (
     ["name", "names", "town"].includes(q.kind) &&
-    !printableName(v.replace(/[,;，、；\n]/g, " ").normalize("NFC"))
+    (unpositioned || !printableName(v.replace(/[,;，、；\n]/g, " ").normalize("NFC")))
   )
     return {
       stop: true,
@@ -723,6 +757,7 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
   }
   if (q.kind === "item" || q.kind === "charity") {
     const label = v.normalize("NFC").replace(/\s+/gu, " ");
+    if(q.texasItem && label.normalize("NFKC")==="XXXX")return {error:itemErrors.identifying};
     const depiction = q.kind === "item" && describesDepiction(label);
     const keepsake = q.kind === "item" ? keepsakeDescription(label) : null;
     const itemTerms = itemTermsForReview(keepsake?.description ?? label)
@@ -782,6 +817,12 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
             : "Enter one person’s full name so the will clearly identifies them.",
       };
     const n = compareName(names[0]);
+    // The Texas originals use XXXX for a deliberately unused field.
+    if(q.texasConflicts && names.some(x=>x.normalize("NFKC")==="XXXX"))
+      return {error:"Enter one person’s full name so the will clearly identifies them."};
+    if(q.texasConflicts?.some(id=>[answers[id]].flat().some(other=>
+      typeof other==="string" && other!=="Leave open" && other!==skipped && names.some(x=>compareName(x)===compareName(other)))))
+      return {error:"The will-maker cannot be named for this role in their own will."};
     if (
       q.id === "txOthers" &&
       names.some((x) => compareName(x) === compareName(answers.recipient || ""))
@@ -1752,7 +1793,17 @@ function earlierConfirmations(state) {
 }
 export function recheckEarlierRecipients(state) {
   const stale = earlierConfirmations(state);
-  if (!stale.length) return state;
+  // Old drafts can carry a contradictory statement in the name itself.
+  // Reopen only the affected answers. The original record remains intact.
+  const maker=state.answers.maker;
+  const revisit=state.purpose!=="planning" && typeof maker==="string" &&
+    (makerConcern(maker) || disclosesPressure(maker) || describedWill(maker));
+  // An older personal message can contradict the same declaration. Keep
+  // the text available for correction and reopen the approval it contradicts.
+  const noted=state.purpose!=="planning" && (state.reviewNotes?.some(n=>noteConcern(n.text)) ||
+    Object.entries(state.answers).some(([key,text])=>typeof text==="string" &&
+      /^(?:noteText\d+|funeralDetails|petCare|petRequest|extraRequest|orgRequest\d+)$/u.test(key) && noteConcern(text)));
+  if (!stale.length && !revisit && !noted) return state;
   const answers = {...state.answers}, confirmedChecks = {...state.confirmedChecks};
   for (const id of stale) {
     delete answers[id];
@@ -1761,7 +1812,53 @@ export function recheckEarlierRecipients(state) {
     if (id !== "businessTransfer" && !(id === "familyFit" && earlierFamilySupport(state)))
       delete confirmedChecks[id];
   }
-  return {...state,answers,confirmedChecks};
+  const next={...state,answers,confirmedChecks};
+  if(revisit||noted){
+    next.issues={...state.issues};
+    reopenEligibility(profile(state.place),next,revisit?"maker":"eligible");
+  }
+  return next;
+}
+export function reopenEligibility(place,state,id){
+  withdrawAnswer(place,state,"eligible");
+  withdrawAnswer(place,state,"independentChoice");
+  if(id==="maker")withdrawAnswer(place,state,id);
+}
+// An unchanged question can refer to different people after an edit. Only
+// withdraw positive answers. Preserve unresolved issues and unrelated terms.
+export function revisitChoices(p,state,id,previous,next){
+  const a=state.answers;
+  const clear=(...keys)=>{
+    for(const key of keys)if(a[key]===YES)withdrawAnswer(p,state,key);
+  };
+  if (/^(?:extra(?:Recipient|Who|Amount|After)?|org(?:Name|Amount|Gift)|afterPersonal|afterCourt)\d*$/u.test(id)) {
+    const before = cashApprovals({...a,[id]:previous});
+    const after = cashApprovals({...a,[id]:next});
+    for (const [key, entries] of before) {
+      if (a[key] !== skipped && a[key] !== deferred && entries !== after.get(key))
+        withdrawAnswer(p,state,key);
+    }
+  }
+  if (id === "children" || id === "partner") {
+    const members = value => JSON.stringify([value].flat().filter(Boolean).map(nameIdentity).sort());
+    if (members(previous) !== members(next)) {
+      clear("familyFit","supportCheck","familyTermsGB","familyMeaning");
+      if (id === "children") clear("guardianGB");
+    }
+  }
+  if(["executor","alternate"].includes(id))
+    clear("fiduciaryFit","executorAgeFit","usExecutorQualification");
+  if(/^note(?:Topic|Text)\d+$/u.test(id) && recordsPlanningChoice("noteCheck",a.noteCheck))
+    withdrawAnswer(p,state,"noteCheck");
+  const pet=["petCarer","petBackup"].includes(id) && a.petPlan===transfer;
+  if(pet)withdrawAnswer(p,state,"petPlan");
+  const residue=["recipient","backup","oneAdult","multiple","txOthers","txAlternates","caBalance","txChoice","txAdditional"].includes(id);
+  const family=["children","partner","spouse","formChildren","household","marriage","descendants"].includes(id);
+  const transferChanged=id==="petPlan" && [previous,next].includes(transfer);
+  if(residue || family || pet || transferChanged || /^extra(?:Recipient|Who)\d*$/u.test(id)){
+    clear("benefitCheck","giftSupport","recipientsCheck","childSeparateGift");
+    if(residue)clear("adultResidueRecipients");
+  }
 }
 export function recordedCard(title,answer,lines) {
   return [currentLanguage(), ...[title,answer,...lines].filter(Boolean).map(source => {
@@ -1989,6 +2086,10 @@ export function validateState(state, complete = false, importing = false, docume
       : purpose==="statutory" ? {...selected,route:"statutory"} : selected;
   if (state.version === 1) p.legacy = true;
   const reviewNotes=checkedReviewNotes(state.reviewNotes,p);
+  if(complete && !["planning","professional"].includes(p.route)){
+    const conflict=reviewNotes.find(note=>noteConcern(note.text));
+    if(conflict)throw Object.assign(new Error("Please check the answers in the chat."),{answerId:conflict.id});
+  }
   const issues={};
   if(state.issues!==undefined){
     if(!state.issues || typeof state.issues!=="object" || Array.isArray(state.issues))throw Error("Invalid review details.");
@@ -2091,6 +2192,9 @@ export function validateState(state, complete = false, importing = false, docume
   for (const q of list) {
     if (!Object.hasOwn(incoming, q.id)) {
       if (complete) throw Error("Please complete the remaining questions.");
+      // A contradiction can reopen screening and the name after later
+      // questions have been answered. Only a draft may have those gaps.
+      if (p.route!=="planning" && ["eligible","independentChoice","maker"].includes(q.id)) continue;
       // In-place gift edits can require fresh confirmation while other recorded gifts remain valid.
       // These relationship confirmations can reopen after other details
       // have been entered. Completion still requires a new answer above.
@@ -2132,10 +2236,12 @@ export function validateState(state, complete = false, importing = false, docume
       // corrected name on new answers and before preparing any document.
       answers, seenItems, nameIdentity, complete,
     );
-    if (importing && result.error && ["name","names"].includes(q.kind)) {
-      // Older editions treated typographic punctuation as distinct. Texas also allowed a spouse to appear among the children.
+    if (importing && result.error && (["name","names"].includes(q.kind) || q.texasItem && input.normalize("NFKC").trim()==="XXXX")) {
+      // Older forms could accept the maker's other name as a beneficiary
+      // or a field marker as a real answer. Preserve these only for discussion.
       const oldAnswers = p.key === "US-TX" && q.id === "formChildren" ? {...answers, spouse: undefined} : answers;
-      const previous = readAnswer(longerTexasList ? {...q, max: 10} : q, input, oldAnswers, seenItems, normalize);
+      const former = {...q,texasConflicts:undefined,texasItem:false};
+      const previous = readAnswer(longerTexasList ? {...former, max: 10} : former, input, oldAnswers, seenItems, normalize);
       if (previous.value) {
         if (purpose === "planning" && q.optional) {
           record.push([q.label, formatValue(previous.value)], ["Question to discuss", result.error]);

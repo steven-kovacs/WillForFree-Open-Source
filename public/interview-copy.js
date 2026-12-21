@@ -14,6 +14,7 @@ const option = (value, label = value) => ({ value, label });
 const card = (title, lines = [], options, tip = "") => ({title, lines, options, tip});
 // The button wording and typed yes/no mean the same thing. A negative question
 // must never silently turn a person's "yes" into a suitability confirmation.
+export const homeAgeHelp = "Use the place you consider your permanent home, even if you’re visiting somewhere else. The age shown is the minimum for this service.";
 const check = (title, lines, pass = "Yes", fail = "No", tip = "", yesPass = true) => ({
   ...card(title, lines, [option(YES,pass), option(STOP,fail), option(STOP,"I’m not sure")],tip),
   yesPass, recovery: tip || translatedList(lines," ") || title
@@ -104,7 +105,7 @@ export function interviewCards(q,p,a={}, legacyChecks=[]) {
   switch(q.id) {
     case "eligible": return [
       check("Are you making this will for yourself?",[],"Yes, for me","No",ownChoicesHelp),
-      check(sentence("Is {0} your permanent home, and are you at least {1}?", wording(p.name), p.minimum),[],"Yes to both","No","Use the place you consider your permanent home, even if you’re visiting somewhere else. The age shown is the minimum for this service."),
+      check(sentence("Is {0} your permanent home, and are you at least {1}?", wording(p.name), p.minimum),[],"Yes to both","No",homeAgeHelp),
       check("Are these your own choices?",["You understand what you own and who depends on you. You can read and understand the whole will in the language in which you will sign it, and you can sign it yourself.",independentDecisions,...(["NL","PT"].includes(p.key)?[appointmentInterpreter]:[])],"Yes","No",ownChoicesHelp)];
     case "businessOwnership": return one(q,q.prompt,["Count a side business, working for yourself, or a business you own with someone else."],businessHelp);
     case "businessTransfer": return [check("Do you know what your estate would get from the business?",[
