@@ -187,7 +187,7 @@ export const appointmentRequest = {
 };
 export const appointmentContacts = {
   MT: [["Find a notary", "https://notariesofmalta.org/findnotary.php"], ["Contact the court registry", "https://courts.gov.mt/telephone-list/"]],
-  NL: [["Find a notary", "https://www.notaris.nl/algemeen/zoek-een-notaris"]],
+  NL: [["Find a notary", "https://particulieren.notaris.nl/notariszoeker"]],
   PT: [["Find a notary", "https://notarios.pt/"]],
 };
 export const appointmentPapers = "Print 01-Will-for-formal-completion.pdf on one side of each sheet. Bring the complete original and valid identification. Ask the office what other documents it needs and what it charges.";
