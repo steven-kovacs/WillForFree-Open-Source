@@ -190,7 +190,8 @@ export function setUpInformationNavigation({main, welcome, panel, isHome, confir
     else showBase(explicitReturn);
   });
 
-  return function clearInfoOnRestore() {
+  return function clearInfoOnRestore(leave = false) {
+    if (leave && mounted) { backToChat(); return; }
     version++;
     returning = false;
     status.hidden = true;

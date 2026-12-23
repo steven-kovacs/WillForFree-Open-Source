@@ -219,7 +219,7 @@ export const usWillGuidance = {
     sources: ["https://www.nysenate.gov/legislation/laws/EPT/5-3.2", "https://www.nysenate.gov/legislation/laws/EPT/4-1.1"],
   },
   "US-OH": {
-    executor: "Before filling in the Ohio executor line, check the person’s eligibility. An individual living outside Ohio may qualify if related to you by blood or marriage, or if the state where the person lives makes the reciprocal appointment permitted by Ohio Revised Code section 2109.21(B).",
+    executor: "Before filling in the Ohio executor line, check the person’s eligibility. An individual living outside Ohio may qualify if related to you by blood or marriage, or if the state where the person lives allows the reciprocal appointment described in Ohio Revised Code section 2109.21(B).",
     afterDeath: "Tell a beneficiary who holds this will to arrange promptly for it to be offered for probate. Under Ohio Revised Code section 2107.10(A), a named beneficiary who knows of the will for one year after your death and can control it loses their inheritance under the will and by intestacy if, without reasonable cause, they intentionally conceal or withhold it, or neglect or refuse to have it offered for or admitted to probate within that year. Their gift under the will passes as if they had died before you.",
     sources: ["https://codes.ohio.gov/ohio-revised-code/section-2107.10", "https://codes.ohio.gov/ohio-revised-code/section-2109.21"],
   },

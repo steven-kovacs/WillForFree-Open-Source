@@ -106,10 +106,20 @@ export async function renderCompanion({pdf, doc, regular, bold, wordmark}, place
   const depth=rows=>rows.length?advance(rows.slice(0,-1))+rows.at(-1).descent:0;
   const blocks=[];
   let headings=[];
-  function block(labels,rows){
+  function block(labels,rows,check=false,verbatim=false){
+    // Stacked accents and accents above tall ascenders can reach past
+    // the nominal type size, including in personal names within labels.
+    for(let i=0;i<labels.length;i++){
+      const next=labels[i+1] || rows[0];
+      if(next && /(?:\p{M}\p{M}|l\u0301)/u.test(next.line.normalize("NFD")))
+        labels[i].leading=Math.max(labels[i].leading,15.5);
+    }
     const headSpace=headings.reduce((n,group)=>n+7+advance(group),0);
     const before=headSpace+advance(labels);
-    blocks.push({headings,labels,rows,before,step:before+advance(rows)+6});
+    // A page turn after a word like “No” can reverse the apparent instruction.
+    // Keep a personal answer with its label when it fits on a fresh sheet.
+    const whole=verbatim && before+depth(rows)<=height-88-bottom;
+    blocks.push({headings,labels,rows,before,check,whole,step:before+advance(rows)+6});
     headings=[];
   }
   function placeBlocks(){
@@ -121,28 +131,43 @@ export async function renderCompanion({pdf, doc, regular, bold, wordmark}, place
     const last=blocks[start];
     let endSpace=last.before+depth(last.rows);
     while(start>0 && blocks[start-1].step+endSpace<=148) endSpace+=blocks[--start].step;
-    blocks.forEach(({headings,labels,rows,before},index)=>{
-      const first=rows.length<=5 || rows[0]?.url ? rows : rows.slice(0,2);
-      room(index===start && endSpace<=148 ? endSpace : before+depth(first));
+    // Only the final list of interview checks can tighten. If all remaining
+    // checks fit by taking up to two points out of each six-point space,
+    // keep the type, line spacing and margins and save the extra sheet.
+    let space=6;
+    blocks.forEach(({headings,labels,rows,before,check,whole,step},index)=>{
+      const first=whole || rows.length<=5 || rows[0]?.url ? rows : rows.slice(0,2);
+      const withClosing=whole && rows.length>=6 && index===start-1 && endSpace<72 && step+endSpace<=height-88-bottom;
+      if(withClosing)room(step+endSpace);
+      else room(index===start && endSpace<=148 ? endSpace : before+depth(first));
+      if(check && index<start && space===6 && blocks.slice(index).every(b=>b.check)){
+        const gaps=blocks.length-index-1;
+        const required=blocks.slice(index,start).reduce((sum,b)=>sum+b.step,endSpace);
+        const excess=required-(y-bottom);
+        if(excess>0 && excess<=2*gaps){
+          space=6-Math.ceil(4*excess/gaps)/4;
+          endSpace-=(blocks.length-1-start)*(6-space);
+        }
+      }
       for(const group of headings){y-=4;group.forEach(draw);y-=3;}
       labels.forEach(draw);
       rows.forEach((row,i)=>{
         // A long message may precede a short closing line. If it needs to
         // split, move several lines with the following entry.
-        if(rows.length>=6 && i===rows.length-4){
+        if(!whole && rows.length>=6 && i===rows.length-4){
           if(index===blocks.length-1)room(depth(rows.slice(i)));
           if(index===start-1 && endSpace<72)room(advance(rows.slice(i))+6+endSpace);
         }
         if(i===rows.length-2)room(row.leading+rows[i+1].descent);
         draw(row);
       });
-      y-=6;
+      y-=space;
     });
   }
-  const body=(value,verbatim=false)=>block([],lines(verbatim?value:display(value),regular,11,15.5,navy));
+  const body=(value,verbatim=false)=>block([],lines(verbatim?value:display(value),regular,11,15.5,navy),false,verbatim);
   const heading=(value,verbatim=false)=>headings.push(lines(verbatim?value:display(value),bold,15,19,teal));
-  const entry=(label,value,rawValue=false,rawLabel=false)=>{
-    block(lines(rawLabel?label:display(label),bold,10,13,teal),lines(rawValue?value:display(value),regular,11,15.5,navy));
+  const entry=(label,value,rawValue=false,rawLabel=false,check=false)=>{
+    block(lines(rawLabel?label:display(label),bold,10,13,teal),lines(rawValue?value:display(value),regular,11,15.5,navy),check,rawValue);
   };
   const link=(label,url)=>{
     block(label?lines(display(label),bold,10,13,teal):[],lines(url,regular,10,14,teal,url));

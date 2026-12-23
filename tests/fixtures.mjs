@@ -36,7 +36,7 @@ export function fixture(place, overrides = {}, purpose) {
     answers[q.id] = res.value;
     if (confirmedOrganizationGift(q.id, res.value, answers) || recordsPlanningChoice(q.id,res.value) ||
         (q.giftField === "extraFit" && (answers[q.giftStart] === item || p.country === "PL") && res.value === "Yes, that fits") ||
-        (res.value === "Yes, all apply" && (["priorSpouseHeirs","recipientsCheck","slovakHeir",
+        (res.value === "Yes, all apply" && (["priorSpouseHeirs","recipientsCheck","slovakHeir","adultResidueRecipients",
           "australianClaims","saFamilyCare","saVulnerableStepchild","caRegistered","protectedShares"].includes(q.id) ||
           ["declinedGiftGB","quebecTerms","territorialChildShare","txCustodyTerms","caDescendantShares"].includes(q.id) ||
           q.id === "separateGiftRefusal" && ["US-AK","US-AR","US-TN","CA-AB","CA-BC","CA-NB","CA-YT"].includes(p.key) ||
@@ -55,6 +55,7 @@ export function fixture(place, overrides = {}, purpose) {
           q.id === "usExecutorQualification" && ["US-IL","US-MD"].includes(p.key) ||
           q.id === "txGuardianScope" && p.key === "US-TX" ||
           q.id === "supportCheck" ||
+          q.id === "hawaiianHomeLands" && p.key === "US-HI" ||
           q.id === "okCourtOrder" && p.key === "US-OK" ||
           q.id === "austrianCare" && p.key === "AT" ||
           (q.id === "guardianGB" || q.id === "familyTermsGB") && p.country === "GB" ||

@@ -1,15 +1,15 @@
 import {earlierQuestions, careQuestions, petTerms, canTransferPets, transfer, organizationQuestions, orgItem, orgCash, orgFit, orgTerms, skipped, deferred, orgAdvice, questionToDiscuss, retainedCheckRows, skipEffect} from "./planning.js";
-import {describedWill, describesDepiction, describesWorkEquipment, disclosesPressure, introducedName, includesNameCondition, keepsakeDescription, localWordingIssue, makerConcern, noteConcern, recipientClarification, representsSomeoneElse} from "./local-wording.js";
+import {unnamedPerson, describedWill, describesDepiction, describesSecurities, describesWorkEquipment, disclosesPressure, introducedName, includesNameCondition, keepsakeDescription, localWordingIssue, makerConcern, noteConcern, recipientClarification, representsSomeoneElse} from "./local-wording.js";
 import {looksLikeQuestion,localControl} from "./help-language.js";
 import { currentCopy, captureWording, currentLanguage, languages, parseWholeAmount, display, restoreWording, sentence, translatedList, wording } from "./locale.js";
 import { californiaSpouseChoice, offersSurvival, partnerResidue, refusalToBackup, residueRefusalKey, survivalHelp, texasResidueChoices } from "./survival.js";
 import { noBusiness, ownsBusiness, soleHeirBusiness } from "./business.js";
-import { interviewCards, coveredLater, friendlyValue, homeAgeHelp, YES } from "./interview-copy.js";
+import { interviewCards, namedHeirs, coveredLater, friendlyValue, homeAgeHelp, YES } from "./interview-copy.js";
 import { currentChecks, ownChoicesHelp, priorSpouseHeirsPrompt, undividedEstatePrompt } from "./suitability.js";
 import { estonianRevival, jointWillRules, isMaineCourtReferral, limitsAppointiveProperty, maineChoicePrompt, maineEarlierChoice, mainePaperChoices } from "./procedures.js";
 import { printableName } from "./characters.js";
 import { eligibleAdultName } from "./executor-residence.js";
-import { businessItemAdvice, itemConfirmationIds, ordinaryGifts, giftCurrency, confirmCash, cashApprovals, giftIdentity, extraQuestions, needsAdvice, giftList, itemIdentity, itemOwnershipIssue, doneGifts, finishNotes, bespoke, differentTerms, noExtra, item, cash, adviceOption, correctCash, cancelAdvice, adviceForPatterns, giftRequestPatterns } from "./extras.js";
+import { businessItemAdvice, itemConfirmationIds, ordinaryGifts, giftCurrency, confirmCash, cashApprovals, giftIdentity, extraQuestions, needsAdvice, giftList, itemIdentity, itemOwnershipIssue, doneGifts, finishNotes, bespoke, differentTerms, noExtra, item, cash, adviceOption, correctCash, cancelAdvice, adviceForPatterns, giftRequestPatterns, recordedGiftReference } from "./extras.js";
 import { hasSensitive } from "./flow.js";
 import { profile, validPlace, copyByHand } from "./markets.js";
 import { benefitsQuestion, supportQuestion, estateConcerns, ctChoices } from "./estate-planning.js";
@@ -400,7 +400,10 @@ function baseQuestions(p, answers) {
             ["Only the person I named", "Add more names"],
           ),
         );
-        if (answers.txAdditional === "Add more names")
+        // In an edited draft, keep existing co-beneficiaries while the
+        // visitor answers the sharing question again for the new first name.
+        if (answers.txAdditional === "Add more names" ||
+            (!Object.hasOwn(answers,"txAdditional") && Array.isArray(answers.txOthers)))
           list.push({
             id: "txOthers",
             kind: "names",
@@ -691,7 +694,15 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
     };
   const answer = raw.trim();
   const v = q.kind === "name" || q.kind === "noteName" ? introducedName(answer, {ownNameOnly: q.id === "maker"}) ?? answer : answer;
-  const wordingIssue=localWordingIssue(v,q.kind,{specific:true});
+  // Earlier drafts can contain a relationship in a different language. Retain
+  // the original entry only while editing, even after switching to that language.
+  // In a list the other entries must still pass their own wording checks.
+  let wordingIssue=localWordingIssue(v,q.kind,{specific:true});
+  if (!enteringOrPreparing && wordingIssue === "name" && (q.kind === "name" || q.kind === "names")) {
+    const entries=q.kind==="names" ? v.split(/[,;，、；\n]+/u) : [v];
+    if (entries.some(unnamedPerson) && entries.every(x=>unnamedPerson(x)||!localWordingIssue(x,"name",{specific:true})))
+      wordingIssue="";
+  }
   const issue = enteringOrPreparing && wordingIssue !== "pressure" &&
     ["name","names","charity"].includes(q.kind) && includesNameCondition(v)
     ? "name-condition" : wordingIssue;
@@ -707,6 +718,11 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
     if(q.kind!=="notes" && entries.some(describedWill))return {error:"Enter one person’s full name so the will clearly identifies them."};
   }
   if (!v) return {error:"Enter one person’s full name so the will clearly identifies them."};
+  // Previously accepted drafts must remain editable. Never issue a new
+  // document using a relationship as the beneficiary or appointee.
+  if (enteringOrPreparing && (q.kind === "name" || q.kind === "names") &&
+      v.split(/[,;，、；\n]+/u).some(entry=>unnamedPerson(introducedName(entry) ?? entry)))
+    return {error:"Enter one person’s full name so the will clearly identifies them."};
   if(q.optional && normalize(v)==="leave open")return {value:"Leave open"};
   if(v===skipped || (v===deferred && !q.values?.includes(deferred)))return {error:"Please check the answers in the chat."};
   if (q.kind === "name" && representsSomeoneElse(v, {makerField: q.id === "maker"})) {
@@ -724,6 +740,8 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
     return {error:"Enter a full legal name only. If you want to set a condition, use local advice."};
   }
   if (Object.hasOwn(itemErrors, issue)) return {advice:v,error:itemErrors[issue]};
+  if (q.kind === "item" && enteringOrPreparing && !describesDepiction(v) && describesSecurities(v))
+    return {advice:v,error:itemErrors.ineligible};
   if (q.giftField === "extraRecipient" || /^orgName\d+$/.test(q.id) && q.kind==="charity") {
     const phrase = v.normalize("NFKC").replace(/\s+/g," ");
     const terms = /\b(?:if|unless|when|whenever|until|after|before|provided|providing|otherwise|conditional|subject to|on condition|only (?:for|at|when|on)|as (?:a |the )?(?:trustee|guardian|executor|custodian|agent)|in trust|on behalf of|for the benefit of|turns|at age|graduates?|graduating|divid(?:e|ed)|equally|instead|must|shall|should)\b/i;
@@ -962,6 +980,20 @@ function validStoredWording(format,depth=0) {
 }
 const validAdviceForFormat = format =>
   validStoredWording(format) && Object.values(adviceForPatterns).includes(format[0]);
+// Older automatic references marked the entire gift as translatable. Never infer
+// a payment from a string. Match the original entry, recipient and amount first.
+function giftReferenceFormat(format,place,answers) {
+  const [pattern,parts]=format;
+  if (pattern!==adviceForPatterns.recordedGift || parts.length!==3 || !Array.isArray(parts[1])) return format;
+  const [number,[text,nested],recipient]=parts;
+  const gift=ordinaryGifts(answers).find(g=>String(g.n)===number && g.recipient===recipient);
+  if (gift?.type===cash && !nested && place && /^[1-9]\d{0,5}$/.test(gift.amount) &&
+      Object.keys(languages).some(lang=>text===giftCurrency(place)+" "+Number(gift.amount).toLocaleString(lang)))
+    return captureWording(recordedGiftReference(place,gift));
+  if (!nested || (gift?.type===item && text===gift.description))
+    return [pattern,[number,text,recipient]];
+  return format;
+}
 function validExtraRequestFormat(format) {
   if (!validStoredWording(format)) return false;
   const [pattern, substitutions] = format;
@@ -992,7 +1024,7 @@ const oldRecipientWords = {
   et: "Teie nimetatud isikute hulgas ei ole kedagi, kes hooldab teid tasu eest",
   fr: ["ne vous prodigue des soins contre rémunération ni sans être de votre famille.", "à préparer ou à financer ce testament"],
   is: ["Enginn sem þú hefur nefnt annast þig gegn greiðslu", "skrifa eða útbúa þessa erfðaskrá", "samdi, útbjó eða greiddi"],
-  it: "titolari o dipendenti di strutture di cura",
+  it: ["titolari o dipendenti di strutture di cura", "persone che possiedono una struttura di cura o vi lavorano, tutori"],
   mt: "Fost il-persuni li semmejt ma hemm ħadd li jieħu ħsiebek bi ħlas",
   nb: "eier eller ansatt ved omsorgshjem",
   nl: "Geen van de genoemde personen verzorgt u tegen betaling",
@@ -1006,6 +1038,7 @@ const oldRecipientWords = {
 // Planning transcripts stay as they were. An absent card has no language
 // evidence and must not be attributed to the current screen language.
 const oldAustralianClaims = {
+  "zh-Hans": "遗产请求",
   // A claim can matter before a couple has decided on a permanent split.
   fi: ["kumppanisi lasta", "josta asut erossa", "josta olet erossa parisuhteenne päättymisen vuoksi"],
   et: ["teie partneri lapsega", "teie abikaasa või elukaaslase lapsega teisest suhtest", "kellest olete lahku läinud"],
@@ -1152,6 +1185,7 @@ export function confirmedOrganizationGift(id,value,answers) {
     (value === "A charity" && kind === orgCash);
 }
 const earlierOrganizationCheck = {
+  "zh-Hans": "该组织依法不能取得或依法放弃",
   es: "quién es el destinatario", fr: "l’identité du bénéficiaire",
   is: ["hver viðtakandinn er", "heiti samtakanna", "Geti samtökin", "sem samtökin geta"],
   fi: "Jos järjestö ei voi", mt: "min hu r-riċevitur",
@@ -1342,7 +1376,7 @@ function checkDistributionTerms(p, check) {
     de: "Kinder des verstorbenen Ehepartners aus einer anderen Beziehung",
   });
   // The earlier translations limited the power to a trust's founding document.
-  const earlierTrust = {et:"usaldusvara asutamise"};
+  const earlierTrust = {et:"usaldusvara asutamise", is:"fjárvörsluskjal"};
   if (p.key === "AU-TAS") check("tasmanianPowerOfAppointment",earlierTrust);
   // The earlier example could limit non-exercise to the assets in
   // the previous will. A separate power over other assets is unused too.
@@ -1355,7 +1389,7 @@ function checkDistributionTerms(p, check) {
     et: [earlierTrust.et, "ühtegi sellist vara saaja määramise õigust"],
     fi: "tällaisen omaisuuden saajasta",
     hr: "primatelja takve imovine",
-    is: "enga slíka heimild til að ráðstafa eign",
+    is: [earlierTrust.is, "enga slíka heimild til að ráðstafa eign"],
     nb: "mottaker av slik formue",
     nl: "ontvanger van dergelijk vermogen",
     pl: "odbiorcy takiego majątku",
@@ -1450,6 +1484,20 @@ function earlierConfirmations(state) {
   if (state.purpose === "planning") return stale;
   const {country, region} = state.place || {};
   stale.push(...earlierGiftTerms(state));
+  // Earlier interviews asked about one or two adults without saying who
+  // they meant. Compare the stored roles and literal names across editions.
+  for(const id of ["adultResidueRecipients","protectedShares","slovakHeir"]) {
+    if(state.answers?.[id]!==YES)continue;
+    // A name set aside for advice leaves an inert record, never a will.
+    if(state.issues?.recipient && state.answers.recipient===skipped ||
+       id!=="slovakHeir" && state.issues?.backup && state.answers.backup===skipped)continue;
+    const cards=state.confirmedChecks?.[id], expected=namedHeirs(id,state.answers);
+    if(expected.length!==(id==="slovakHeir"?1:2) || !validCheckCards(cards) || cards.length!==1 ||
+       cards[0].length<3+expected.length || !expected.every((line,i)=>{
+         const part=cards[0].at(i-expected.length);
+         return Array.isArray(part) && part[0]===line;
+       }))stale.push(id);
+  }
   const check = (id, words, needsRecord = true) => { if (hasEarlierYes(state,id,words,needsRecord)) stale.push(id); };
   if (validPlace(state.place)) {
     const p = profile(state.place);
@@ -1566,7 +1614,21 @@ function earlierConfirmations(state) {
     return Array.isArray(title) ? title[0] : title;
   };
   if (["DK","IS","NO"].includes(country) && state.answers?.undividedEstate === yes[0] &&
-      currentTitle("undividedEstate") !== undividedEstatePrompt)
+      (currentTitle("undividedEstate") !== undividedEstatePrompt || hasEarlierYes(state, "undividedEstate", {
+        "pt": "uma herança indivisa nessas condições",
+        "cs": "takovou nerozdělenou pozůstalost",
+        "de": "einen solchen Nachlass ungeteilt",
+        "fi": "tällainen jakamaton jäämistö",
+        "fr": "une telle succession indivise",
+        "hr": "takvu nepodijeljenu ostavinu",
+        "it": "un’eredità indivisa di questo tipo",
+        "mt": "wirt bħal dan",
+        "nb": "et slikt uskiftet bo",
+        "nl": "een dergelijke nalatenschap onverdeeld",
+        "pl": "taki niepodzielony spadek",
+        "sv": "ett sådant oskiftat bo",
+        "zh-Hans": "持有这种未分割遗产"
+      }, true)))
     stale.push("undividedEstate");
   if (country === "EE" && state.answers?.estonianPriorNotarial === yes[0]) {
     if (!currentTitle("estonianPriorNotarial").startsWith(estonianRevival + " "))
@@ -1601,6 +1663,13 @@ function earlierConfirmations(state) {
     sk: "významnú starostlivosť",
     "zh-Hans": "重要照护",
   });
+  // Earlier translations did not distinguish a homestead lease from other land.
+  if (country === "US" && region === "HI" && state.answers?.hawaiianHomeLands === yes[0]) {
+    const cards = state.confirmedChecks?.hawaiianHomeLands;
+    const title = validCheckCards(cards) && cards.length === 1 ? cards[0][1] : "";
+    const prompt = Array.isArray(title) ? title[1] : title;
+    if (!prompt.includes("homestead lease")) stale.push("hawaiianHomeLands");
+  }
   // An earlier Oklahoma question could be read as asking about past
   // appointments. Reconfirm that no order applies at the time of signing.
   if (country === "US" && region === "OK") check("okCourtOrder",{
@@ -1652,6 +1721,7 @@ function earlierConfirmations(state) {
   // answer. It used to ask only about maintenance in some languages.
   // The family route asks about actual reliance and has its own checks.
   if (!hasFamilyGift(state.answers || {})) check("supportCheck",{
+    en:"including someone who lived with you.",
     da:["krav på forsørgelse","krav på underhold"], de:["Anspruch auf Unterhalt","Unterhaltsanspruch"],
     es:"prestación de manutención", et:"pärandvarast ülalpidamist", fi:["vaatia elatusta","vaatia elatusapua"],
     hr:"uzdržavanje", is:["kröfu um framfærslu","núverandi eða fyrrverandi maka"], it:"richiesta di mantenimento",
@@ -1738,6 +1808,7 @@ function earlierConfirmations(state) {
   // for live birth and any applicable conditions. Recheck the affected card.
   if (country === "CA" && region === "ON" && hasFamilyGift(state.answers || {})) {
     check("familyMeaning",{
+      da:"værge med forældreansvar", nb:"verge med foreldreansvar",
       fi:"hedelmöityshoitoja",
       pt:["medicamente assistida","pais legais de cada criança"],
     });
@@ -1784,11 +1855,25 @@ function earlierConfirmations(state) {
       nl: "erven dit legaat niet automatisch",
       is: "Þú átt hvorki maka né skráðan sambúðarmaka",
       cs: ["neomezuje tyto odkazy","registrovaného partnera či partnerku"], es: "limita estos legados",
-      hr: "ne ograničava ove zapise", mt: ["ma jillimita dawn il-legati","sieħeb jew sieħba rreġistrata"],
+      hr: "ne ograničava ove zapise", mt: ["ma jillimita dawn il-legati","sieħeb jew sieħba rreġistrata","li tista’ tiret minflokha"],
       sk: ["neobmedzuje tieto závetné odkazy","registrovaného partnera ani partnerku"],
     });
   if (californiaConfirmationApplies(state))
-    check("caRegistered",{is:"skráð sem sambúðarmakar hjá embætti ríkisritara Kaliforníu"});
+    check("caRegistered",{
+      "cs": "jste spolu u úřadu California Secretary of State zaregistrovali partnerský svazek označovaný jako „domestic partnership“",
+      "fi": "oletteko te kaksi rekisteröineet parisuhteenne",
+      "fr": "avez-vous enregistré ensemble un partenariat domestique auprès du secrétaire d’État de Californie",
+      "hr": "ste s njom kod kalifornijskog državnog tajnika (California Secretary of State) registrirali životno partnerstvo pod nazivom „domestic partnership“",
+      "is": [
+        "skráð sem sambúðarmakar hjá embætti ríkisritara Kaliforníu",
+        "hafið þið skráð parasamband ykkar (domestic partnership) hjá"
+      ],
+      "it": "avete registrato insieme una domestic partnership presso",
+      "nl": "hebt u samen een partnerschap (domestic partnership) geregistreerd bij",
+      "pl": "wspólnie zarejestrowaliście związek partnerski (domestic partnership) w",
+      "sk": "ste spolu na úrade California Secretary of State zaregistrovali partnerský zväzok označovaný ako „domestic partnership“",
+      "zh-Hans": "您是否与此人结婚或在加州国务卿处登记为家庭伴侣？"
+    });
   return [...new Set(stale)];
 }
 export function recheckEarlierRecipients(state) {
@@ -1839,6 +1924,12 @@ export function revisitChoices(p,state,id,previous,next){
         withdrawAnswer(p,state,key);
     }
   }
+  if (id === "household" && previous !== next && p.parentPlan) {
+    // The fallback condition changes with the family plan, even when the
+    // suggested name would be the same. Ask for it again under that condition.
+    if (a.backup && a.backup!==skipped) withdrawAnswer(p,state,"backup");
+    clear("familyFit","intent","supportCheck","familyMeaning","familyTermsGB","partnerOutright");
+  }
   if (id === "children" || id === "partner") {
     const members = value => JSON.stringify([value].flat().filter(Boolean).map(nameIdentity).sort());
     if (members(previous) !== members(next)) {
@@ -1855,10 +1946,18 @@ export function revisitChoices(p,state,id,previous,next){
   const residue=["recipient","backup","oneAdult","multiple","txOthers","txAlternates","caBalance","txChoice","txAdditional"].includes(id);
   const family=["children","partner","spouse","formChildren","household","marriage","descendants"].includes(id);
   const transferChanged=id==="petPlan" && [previous,next].includes(transfer);
+  if(/^orgName\d+$/u.test(id)) clear("quebecCareRecipients");
   if(residue || family || pet || transferChanged || /^extra(?:Recipient|Who)\d*$/u.test(id)){
-    clear("benefitCheck","giftSupport","recipientsCheck","childSeparateGift");
-    if(residue)clear("adultResidueRecipients");
+    clear("benefitCheck","giftSupport","recipientsCheck","childSeparateGift","quebecCareRecipients");
+    if(residue)clear("adultResidueRecipients","protectedShares","slovakHeir");
   }
+}
+// Distinguish losing an entered detail from renewing a dependent confirmation.
+// A removed gift, person or personal instruction always needs a warning.
+export function losesDetails(fields, before, after, edited) {
+  return fields.some(q => q.id !== edited && Object.hasOwn(before, q.id) && !Object.hasOwn(after, q.id) &&
+    (q.kind || ["execution","caBalance","custodyAge","txChoice","household","marriage","descendants","funeral","petPlan","mainePaperChoice"].includes(q.id)) &&
+    before[q.id] !== "Leave open" && before[q.id] !== skipped);
 }
 export function recordedCard(title,answer,lines) {
   return [currentLanguage(), ...[title,answer,...lines].filter(Boolean).map(source => {
@@ -1945,7 +2044,7 @@ export function planningEntries(place,record=[]) {
   let byLabel=new Map(), changed=true, previous="", position=-1;
   return record.flatMap(([storedLabel,value,saved])=>{
     const label=currentCopy(storedLabel);
-    if (saved?.format) return [[label,display(restoreWording(saved.format)),false]];
+    if (saved?.format) return [[label,display(restoreWording(giftReferenceFormat(saved.format,p,answers))),false]];
     if (label === questionToDiscuss)
       return Array.isArray(saved) ? retainedCheckRows(saved.slice(0,-1)) : [[label,value,false]];
     if (isMaineCourtReferral(label,value)) return [[label,value,false]];
@@ -2061,7 +2160,15 @@ function checkedReviewNotes(notes, p) {
       ...(note.format?{format:note.format}:{}),text:note.text};
   });
 }
+// Only an existing account revision may be edited out of interview order.
+// All present answers must still belong to the selected route and pass validation.
+export function validateAccountDraft(state, documentLanguage = currentLanguage()) {
+  return checkState(state, false, false, documentLanguage, true);
+}
 export function validateState(state, complete = false, importing = false, documentLanguage = currentLanguage()) {
+  return checkState(state, complete, importing, documentLanguage, false);
+}
+function checkState(state, complete, importing, documentLanguage, editingDraft) {
   if (
     !state ||
     ![1, 2].includes(state.version) ||
@@ -2188,6 +2295,11 @@ export function validateState(state, complete = false, importing = false, docume
   let list;
   let earlierNameConflict = "";
   try { list = questions(p, incoming); } catch { throw Error("Invalid saved answers."); }
+  // A changed family plan can require new names before the existing maker
+  // and executor fields. Keep only these gaps while final consent is open.
+  const editingHousehold = p.parentPlan && p.route !== "planning" &&
+    (hasFamilyGift(incoming) || incoming.household === "One adult beneficiary") &&
+    !Object.hasOwn(incoming,"intent");
   let gap=false;
   for (const q of list) {
     if (!Object.hasOwn(incoming, q.id)) {
@@ -2198,11 +2310,15 @@ export function validateState(state, complete = false, importing = false, docume
       // In-place gift edits can require fresh confirmation while other recorded gifts remain valid.
       // These relationship confirmations can reopen after other details
       // have been entered. Completion still requires a new answer above.
+      if (editingHousehold && ["familyFit","partner","children","care","trustee","coTrustee","recipient","backup","intent","partnerOutright"].includes(q.id)) continue;
       if (q.id === "familyFit" && (pendingSupport || p.parentPlan && familyConfirmationApplies(state))) continue;
       if (q.id === "caRegistered" && californiaConfirmationApplies(state)) continue;
       // Rechecking the Texas form's property explanation does not select
       // the family branch or change any names. Require it before completion.
       if (q.id === "giftFit" && p.key === "US-TX") continue;
+      // A previous name edit can reopen this choice. A completed will
+      // still requires an explicit answer before the list can be used.
+      if (q.id === "txAdditional" && p.key === "US-TX" && incoming.recipient) continue;
       // A reopened screening question is a gap in a draft only. It does
       // not select or remove later questions. Completion still requires it.
       if (q.id === "businessTransfer" && pendingBusiness) continue;
@@ -2215,7 +2331,7 @@ export function validateState(state, complete = false, importing = false, docume
       if (q.planStep || q.supplementalCheck || recheckingGift || ["extraTotal","extraRecipient","extraItem"].includes(q.giftField)) continue;
       gap=true;continue;
     }
-    if(gap && !q.planStep)throw Error("Unrecognized or out-of-order saved answers.");
+    if(gap && !q.planStep && !editingDraft)throw Error("Unrecognized or out-of-order saved answers.");
     const raw = incoming[q.id];
     if(raw===skipped && Object.hasOwn(issues,q.id)){answers[q.id]=skipped;continue;}
     if (q.kind === "names") {
@@ -2291,7 +2407,8 @@ export function validateState(state, complete = false, importing = false, docume
 }
 export function savedAdviceFormat(state, id) {
   if (!state.answers[id] || state.answers[id] === skipped) return;
-  if (id === "adviceFor" && validAdviceForFormat(state.adviceForFormat)) return state.adviceForFormat;
+  if (id === "adviceFor" && validAdviceForFormat(state.adviceForFormat))
+    return giftReferenceFormat(state.adviceForFormat,state.place,state.answers);
   if (id === "extraRequest" && validExtraRequestFormat(state.extraRequestFormat)) return state.extraRequestFormat;
 }
 export function savedAnswerText(state, id) {

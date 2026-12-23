@@ -63,6 +63,59 @@ test("a closing line fits above the guide footer and moves with the next paragra
   }
 });
 
+test("a long personal response stays with its label, including a prohibition near a page break", async t => {
+  const pdf = await import("pdf-lib");
+  const {renderCompanion} = await import("../public/companion-pdf.js");
+  const original = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", {configurable:true, value:{createElement: () => ({getContext: () => ({})})}});
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "document", original);
+    else delete globalThis.document;
+  });
+  async function render(country, preceding, answer, closing) {
+    const doc = await pdf.PDFDocument.create();
+    const regular = await doc.embedFont(pdf.StandardFonts.Helvetica);
+    const bold = await doc.embedFont(pdf.StandardFonts.HelveticaBold);
+    const drawn = [];
+    const addPage = doc.addPage.bind(doc);
+    t.mock.method(doc, "addPage", (...args) => {
+      const page=addPage(...args), drawText=page.drawText.bind(page);
+      t.mock.method(page, "drawText", (value, options) => {
+        if(options.y!==27)drawn.push({value,y:options.y,page:doc.getPageCount()});
+        return drawText(value, options);
+      });
+      return page;
+    });
+    await renderCompanion({pdf,doc,regular,bold},{country,label:"Location"},"Answers",({body,entry})=>{
+      body(Array(preceding).fill("Earlier answer.").join("\n"));
+      entry("Memorial",answer.join("\n"),true);
+      if(closing)entry("Next choice",Array(closing).fill("Keep my earlier choice.").join("\n"));
+    });
+    assert.ok(drawn.every(row=>row.y>=61));
+    const start=drawn.findIndex(row=>row.value==="Memorial");
+    assert.ok(start>0);
+    const group=drawn.slice(start,start+answer.length+1);
+    assert.deepEqual(group.map(row=>row.value),["Memorial",...answer]);
+    return {pages:doc.getPageCount(),group,drawn};
+  }
+  const answer=["Open the doors.","Set out the album.","Read a poem.",
+    "Pongan la versión instrumental de Lumière du matin. No",
+    "pongan la versión cantada de Lumière du matin.","Pause in silence."];
+  for(const [country,lines] of [["US",33],["DE",36]]){
+    const close=await render(country,lines,answer,7);
+    assert.equal(close.pages,2);
+    assert.ok(close.group.every(row=>row.page===2),country+" split the answer");
+    const fits=await render(country,lines-4,answer,false);
+    assert.equal(fits.pages,1);
+    const tail=await render(country,lines-6,[...answer,"A reading.","Tea.","Music.","End."],1);
+    assert.equal(tail.pages,2);
+    assert.ok(tail.group.every(row=>row.page===2));
+    assert.equal(tail.drawn.at(-1).page,2);
+    const huge=await render(country,lines,Array.from({length:55},(_,i)=>"Line "+i),false);
+    assert.ok(new Set(huge.group.map(row=>row.page)).size>1);
+  }
+});
+
 test("after-will sources cover all 97 homes and never assign a different place to match a language", () => {
   let count = 0;
   for (const country of Object.keys(markets)) for (const region of Object.keys(regions[country] || {"":true})) {

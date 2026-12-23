@@ -1984,6 +1984,42 @@ test("local guides distinguish beneficiaries, appointments and relationship chan
   assert.match(fr[maine],/l’acte qui le confère ne prévoit aucune attribution valable/);
 });
 
+test("The Ohio guide keeps a full year of knowledge distinct from a deadline within the year", () => {
+  const lines=after(profile({country:"US",region:"OH"})).filter(s=>s.startsWith("Tell a beneficiary who holds"));
+  assert.equal(lines.length,1);
+  const [source]=lines;
+  assert.ok(source.includes("knows of the will for one year after your death"));
+  assert.ok(source.includes("within that year"));
+  const knowledge={
+    cs:"o ní ví po dobu jednoho roku po vaší smrti",
+    da:"i et år efter din død kender til testamentet",
+    de:"das ganze Jahr nach Ihrem Tod hindurch von dem Testament weiß",
+    es:"sepa de la existencia del testamento durante un año después de su muerte",
+    et:"on olnud terve aasta pärast teie surma testamendist teadlik",
+    fi:"tietää testamentista kuolemaasi seuraavan vuoden ajan",
+    fr:"connaît l'existence du testament pendant une année après le décès du testateur",
+    hr:"za postojanje oporuke zna tijekom cijele godine nakon vaše smrti",
+    is:"veit af erfðaskránni í eitt ár frá andláti þínu",
+    it:"conosce l’esistenza del testamento per un anno dopo la tua morte",
+    mt:"jkun ilu jaf bit-testment għal sena minn mewtek",
+    nb:"i ett år etter din død kjenner til testamentet",
+    nl:"gedurende een jaar na uw overlijden van het testament weet",
+    pl:"przez rok po Twojej śmierci wie o testamencie",
+    pt:"conheça a existência do testamento durante um ano após a sua morte",
+    sk:"o závete vie po celý rok po vašej smrti",
+    sv:"har känt till testamentet i ett år efter din död",
+    "zh-Hans":"在您去世后持续一年知悉遗嘱"
+  };
+  assert.deepEqual([...catalogs.keys()].sort(),Object.keys(knowledge).sort());
+  for (const [lang,catalog] of catalogs) {
+    const text=catalog[source];
+    assert.equal(text.split(knowledge[lang]).length,2,lang);
+    assert.ok(text.includes("2107.10"),lang);
+  }
+  assert.ok(catalogs.get("de")[source].includes("innerhalb dieses Jahres"));
+  assert.ok(catalogs.get("sk")[source].includes("v priebehu tohto roka"));
+});
+
 test("Ontario distinguishes spouses for family property from the wider support definition in every translation", () => {
   const terms = {
     cs:"po rozvodu", da:"fraskilt", de:"geschiedene Ehegatten", es:"excónyuges", et:"lahutatud",
@@ -2122,14 +2158,14 @@ test("returning clients recheck the specific earlier estate, trust land and nota
 test("unrecorded confirmations reopen only for affected earlier interviews", () => {
   for (const [country,region,overrides,stale] of [
     ["CA","ON",{household:"Partner, then children"},["familyFit","familyMeaning","supportCheck","assetCheck"]],
-    ["CA","QC",{},["quebecCareRecipients","quebecTerms","intent","assetCheck","supportCheck"]],
+    ["CA","QC",{},["adultResidueRecipients","quebecCareRecipients","quebecTerms","intent","assetCheck","supportCheck"]],
     ["CA","ON",{household:"Children first"},["familyMeaning","supportCheck","assetCheck"]],
-    ["US","IL",{},["usExecutorQualification","intent","supportCheck","assetCheck"]],
+    ["US","IL",{},["adultResidueRecipients","usExecutorQualification","intent","supportCheck","assetCheck"]],
     ["GB","ENG",{household:"Partner, then children"},["familyFit","familyTermsGB","guardianGB","supportCheck","assetCheck","declinedGiftGB","englandWales"]],
     ["GB","WLS",{household:"Children first"},["familyTermsGB","guardianGB","supportCheck","assetCheck","declinedGiftGB","englandWales"]],
     ["US","CA",{},["caRegistered","caDescendantShares","courtPowerOfAppointment","assetCheck"]],
-    ["AU","SA",{},["australianClaims","saFamilyCare","saVulnerableStepchild","intent","assetCheck","supportCheck"]],
-    ["AU","NSW",{},["australianClaims","intent","assetCheck","supportCheck"]],
+    ["AU","SA",{},["adultResidueRecipients","australianClaims","saFamilyCare","saVulnerableStepchild","intent","assetCheck","supportCheck"]],
+    ["AU","NSW",{},["adultResidueRecipients","australianClaims","intent","assetCheck","supportCheck"]],
     ["SK","",{},["slovakHeir","assetCheck","supportCheck"]],
     ["MT","",{priorWill:"Yes"},["protectedShares","priorJointWill","assetCheck","supportCheck","officialMeeting"]],
     ["MT","",{priorWill:"No"},["protectedShares","assetCheck","supportCheck","officialMeeting"]],
@@ -2958,7 +2994,7 @@ test("saved recipient checks cover connections to caregivers as well as other li
     pt:["Nenhuma das pessoas nomeadas lhe presta cuidados mediante pagamento","ligação próxima a qualquer destas pessoas"],
     sk:["Nie je medzi nimi ani majiteľ alebo pracovník pobytového zariadenia","s ktoroukoľvek z týchto osôb"],
     sv:["Ingen av dem du har namngett vårdar dig mot betalning","står någon av dessa personer nära"],
-    it:["titolari o dipendenti di strutture di cura","una struttura di cura o vi lavorano"],
+    it:["titolari o dipendenti di strutture di cura","una struttura residenziale di assistenza o vi lavorano"],
     nb:["eier eller ansatt ved omsorgshjem","eier eller arbeider på et omsorgshjem"],
   };
   try {
@@ -2981,7 +3017,8 @@ test("saved recipient checks cover connections to caregivers as well as other li
         assert.ok(source.startsWith("Nobody named is your paid or unrelated caregiver"));
         assert.ok(display(source).includes(corrected),code);
         await setLanguage("en",{remember:false});
-        for (const recorded of [earlier,[source,earlier]]) {
+        const previous=code==="it" ? [earlier,"persone che possiedono una struttura di cura o vi lavorano, tutori, consiglieri spirituali o medici"] : [earlier];
+        for (const prior of previous) for (const recorded of [prior,[source,prior]]) {
           const old = structuredClone(current);
           old.confirmedChecks[id][0][saved.length-1] = recorded;
           const before = structuredClone(old);
@@ -2992,7 +3029,7 @@ test("saved recipient checks cover connections to caregivers as well as other li
           assert.deepEqual(validateState(old,false,true).answers,expected);
           assert.throws(()=>validateState(old,true),/remaining questions/);
           const notes = preserveAsNotes(p,old);
-          assert.ok(JSON.stringify(notes.record).includes(earlier));
+          assert.ok(JSON.stringify(notes.record).includes(prior));
           const other = structuredClone(old);
           other.confirmedChecks[id][0][0] = "en";
           for (const unchanged of [notes,other,current,state,{...old,answers:{...old.answers,[id]:"No or unsure"}}])
@@ -4075,7 +4112,7 @@ test("trustee choices, estate claims, marital status and Ontario family guidance
     ["pt", "A surviving married spouse may have the right to choose equalization of the spouses’ net", "O cônjuge sobrevivo pode ter o direito de optar pela igualização dos valores líquidos dos patrimónios familiares de ambos os cônjuges."],
     ["nl", "A surviving married spouse may have the right to choose equalization of the spouses’ net", "De langstlevende echtgenoot heeft mogelijk het recht om te kiezen voor het gelijkmaken van de nettowaarden van de gezinsvermogens van beide echtgenoten."],
     ["fi", "If you later divorce or your marriage is annulled, Ontario normally treats the former sp", "Jos ette parisuhteen päättyessä olleet naimisissa keskenänne, pelkkä ero ei automaattisesti peruuta nimetylle kumppanille määrättyä testamenttilahjaa."],
-    ["sv", "Family provision", "Krav på försörjning ur kvarlåtenskapen"],
+    ["sv", "Family provision", "Familjens och andra berättigades krav på försörjning ur kvarlåtenskapen"],
   ]) {
     const catalog = catalogs.get(language);
     const keys = Object.keys(catalog).filter(key => key.startsWith(start));

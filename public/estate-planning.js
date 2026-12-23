@@ -151,7 +151,7 @@ export const estateConcerns = [
   signingHelp,
 ];
 export const propertyExamples = "Include a home or land, a bank account, a business interest or property you own jointly.";
-export const propertyAdvice = "Ask an adviser in each place to check who owns the property and how it passes. Bring the deed, account designations or business agreement, as applicable.";
+export const propertyAdvice = "Ask an adviser in each place to check who owns the property and how it passes. Bring the deed, account beneficiary designations or business agreement, as applicable.";
 export const usProbate = "A home or land in another state may need a second probate proceeding. Joint ownership with a right of survivorship can change that.";
 export const trustAdvice = "Ask whether a revocable living trust would help. Assets transferred to it may pass outside probate and be managed during incapacity. Consider the cost of setting it up, funding it and keeping it current.";
 export const benefitsAdvice = "A direct inheritance could reduce or end some benefits. Before making the gift, ask a local specialist how the specific program counts income and assets.";

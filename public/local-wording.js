@@ -2190,12 +2190,67 @@ const uncertainReplies = new Set([
 ]);
 const expressesUncertainty = value => uncertainReplies.has(value.replace(/[.!?;,，。！？]+$/u,"").trim());
 
+// A relationship alone cannot identify a person. Check the entire description in
+// every edition because a draft can be resumed in a different language.
+const unnamedPeople = [
+  /^(?:a (?:very )?(?:close |good |best |dear |longtime |childhood |distant )?(?:friend|cousin|sibling|relative|neighbou?r|colleague|brother|sister|nephew|niece|grandchild|child|son|daughter|classmate|coworker|co-worker) of (?:mine|ours)|a family member|the person i (?:choose|chose)|whoever is left|some(?:body|one) i know)$/u,
+  /^(?:any one|any|one|either|both|some|all|one or more) of (?:my|our) (?:close |best |youngest |oldest |eldest )?(?:friends|neighbou?rs|siblings|brothers|sisters|cousins|sons|daughters|children|kids|grandchildren|nephews|nieces|relatives|colleagues)$/u,
+  /^(?:jedno z mých dětí|jeden z mých synů|jedna z mých dcer)$/u,
+  /^(?:et af (?:mine|vores) børn|en af (?:mine|vores) (?:sønner|døtre|venner))$/u,
+  /^(?:eines meiner kinder|einer meiner (?:söhne|freunde)|eine meiner (?:töchter|freundinnen))$/u,
+  /^(?:uno de mis (?:hijos|amigos)|una de mis (?:hijas|amigas))$/u,
+  /^üks (?:mu|minu|meie) (?:lastest|poegadest|tütardest)$/u,
+  /^(?:yksi|eräs) (?:lapsistani|pojistani|tyttäristäni)$/u,
+  /^(?:un de mes (?:enfants|fils)|une de mes (?:enfants|filles))$/u,
+  /^(?:jedno od moje djece|jedan od mojih (?:sinova|prijatelja)|jedna od mojih (?:kćeri|prijateljica))$/u,
+  /^(?:eitt af börnunum mínum|einn af sonum mínum|ein af dætrum mínum)$/u,
+  /^(?:uno dei miei (?:figli|amici)|una delle mie (?:figlie|amiche))$/u,
+  /^(?:wieħed|waħda) minn (?:uliedi|sħabi)$/u,
+  /^(?:ett av barna mine|en av (?:sønnene|døtrene|vennene) mine)$/u,
+  /^(?:een|één) van (?:mijn|onze) (?:kinderen|zonen|dochters|vrienden|vriendinnen)$/u,
+  /^(?:jedno z moich dzieci|jeden z moich synów|jedna z moich córek)$/u,
+  /^(?:um dos meus (?:filhos|amigos)|uma das minhas (?:filhas|amigas))$/u,
+  /^(?:jedno z mojich detí|jeden z mojich synov|jedna z mojich dcér)$/u,
+  /^(?:ett av (?:mina|våra) barn|en av (?:mina|våra) (?:söner|döttrar))$/u,
+  /^我(?:们|們)?的?一[个位個](?:孩子|[儿兒]子|女[儿兒])$/u,
+  /^(?:jeden z mých (?:přátel|kamarádů)|jedna z mých (?:kamarádek|přítelkyň))$/u,
+  /^en (?:god )?ven(?:inde)? af (?:mig|os)$/u,
+  /^ein(?:e)? (?:gute? |guter )?freund(?:in)? von (?:mir|uns)$/u,
+  /^(?:un (?:buen )?amigo mío|una (?:buena )?amiga mía)$/u,
+  /^üks (?:mu|minu|meie) sõpradest$/u,
+  /^(?:(?:eräs|yksi) ystävistäni|eräs ystäväni)$/u,
+  /^(?:un (?:bon )?ami à moi|une (?:bonne )?amie à moi|un de mes amis|une de mes amies)$/u,
+  /^(?:jedan moj (?:dobar )?prijatelj|jedna moja (?:dobra )?prijateljica)$/u,
+  /^(?:vinur minn|vinkona mín|einn af vinum mínum|ein af vinkonum mínum)$/u,
+  /^(?:un mio (?:caro )?amico|una mia (?:cara )?amica|un amico mio|un'amica mia)$/u,
+  /^ħabib(?:a)? tiegħi$/u,
+  /^en (?:god )?venn(?:inne)? av (?:meg|oss)$/u,
+  /^een (?:goede )?vriend(?:in)? van (?:mij|ons)$/u,
+  /^(?:jeden z moich (?:przyjaciół|znajomych)|jedna z moich (?:przyjaciółek|znajomych))$/u,
+  /^(?:um (?:bom )?amigo meu|uma (?:boa )?amiga minha)$/u,
+  /^(?:jeden z mojich (?:priateľov|kamarátov)|jedna z mojich (?:priateliek|kamarátok))$/u,
+  /^(?:en (?:god )?vän till (?:mig|oss)|en av (?:mina|våra) vänner)$/u,
+  /^我的?一[个位個](?:好)?朋友$/u,
+];
+export function unnamedPerson(text) {
+  const value=normalize(text).replace(/[.!?;,，。！？]+$/u,"").trim();
+  const plain=recipientDescription(value,currentLanguage());
+  // The answer can be in a different supported language from the interview.
+  // Require a complete description, never a surname match on its own.
+  if (Object.keys(relationshipDescription).some(lang => isRelationshipDescription(value,lang)) ||
+      ["mé dítě","můj manžel nebo moje manželka","můj přítel","mein ehepartner",
+       "mi hija o mi hijo","minu partner","barn mitt","makinn minn","mio figlio o mia figlia",
+       "ħui","o meu filho ou a minha filha","môj manžel alebo moja manželka","môj priateľ",
+       "den jag är gift med","我的姐姐或妹妹","我的兄弟(哥哥或弟弟)"].includes(value)) return true;
+  return unnamedPeople.some(pattern=>pattern.test(value) || (plain!==value && pattern.test(plain)));
+}
+
 export function recipientClarification(raw) {
   const language = currentLanguage();
   const value = normalize(raw).replace(/[.!?;,，。！？]+$/u, "").trim();
   const description = recipientDescription(value, language);
   const terms = lexicon();
-  if (isRelationshipDescription(value, language) || terms.relationship.includes(description)) return "relationship";
+  if (unnamedPerson(value) || isRelationshipDescription(value, language) || terms.relationship.includes(description)) return "relationship";
   if (terms.unnamed.includes(description)) return "unnamed";
   if (expressesUncertainty(value) || terms.uncertain.includes(description) || uncertainRecipient[language]?.test(value)) return "uncertain";
   return "";
@@ -2239,6 +2294,31 @@ export function includesNameCondition(raw) {
   const value = normalize(raw);
   return /(?:若|假如|如果|倘若)(?:他|她|该人|受益人)?(?:在我去世后仍(?:然)?(?:在世|健在|活着)|比我活得久|后于我去世)/u.test(value)
     || nameConditions.some(pattern => pattern.test(value));
+}
+
+// A change of interface language must not turn a financial holding into a keepsake.
+// Keep the descriptive nouns in context where they can also mean an action or a share of a gift.
+const stockNames = [
+  "shares", "stocks", "securities", "stock portfolio", "investment portfolio",
+  "titres financiers", "mes actions", "portefeuille d'actions", "action de", "actions de",
+  "acciones", "valores negociables", "acción de", "acciones de",
+  "aktie", "aktien", "gesellschaftsanteile", "anteile an", "anteile am", "wertpapiere", "aktienportfolio",
+  "azioni", "titoli finanziari", "azione di", "azione della", "portafoglio azionario",
+  "aandelen", "aandeel in", "aandelenportefeuille", "effecten",
+  "aktier", "aktierne", "aktiebeholdning", "aktieportefølje", "værdipapirer", "aktieportfölj", "värdepapper",
+  "aksje", "aksjer", "aksjene", "aksjeportefølje", "aksjeporteføljen", "verdipapirer",
+  "osake", "osakkeet", "osakkeeni", "osakesalkku", "osakesalkkuni", "arvopaperit",
+  "hlutabréf", "hlutabréfin", "hlutabréfasafn", "hlutabréfasafnið", "verðbréf",
+  "ações", "ação da", "ação de", "valores mobiliários",
+  "aktsia", "aktsiad", "aktsiaportfell", "väärtpaberid",
+  "akcie", "akciové portfolio", "cenné papíry", "akcje", "akcja spółki", "portfel akcji", "papiery wartościowe",
+  "dionica", "dionice", "portfelj dionica", "vrijednosni papiri", "akciové portfólio", "akcia spoločnosti",
+  "akcia v", "jedna akcia", "cenné papiere", "ishma", "sehem wieħed fi", "titoli negozjabbli"
+];
+export function describesSecurities(raw) {
+  const value = normalize(raw).replace(/[.!?;,，。]+$/u, "").trim();
+  return value === "actions" || /(?:股票|股份|有价证券)/u.test(value) ||
+    stockNames.some(term => includesTerm(value,term,false));
 }
 
 export function localWordingIssue(raw,kind,{specific=false}={}) {

@@ -39,10 +39,17 @@ export function detectLanguage(preferences = []) {
   }
   return "en";
 }
+// Interactive changes can require a restart. Initial page loads and internal
+// document rendering have their own locale and never request a restart.
+let languageGuard;
+export function guardLanguageChanges(check) {
+  languageGuard = check;
+  return () => { if (languageGuard === check) languageGuard = undefined; };
+}
 const catalogCache = new Map();
 const catalogControls = ["Language", "Loading…", "Try again", startupLanguageRecovery.en[0]];
 // Later releases can add messages while an existing tab still uses this bundle.
-const minimumCatalogEntries = 2800;
+const minimumCatalogEntries = 2805;
 let catalog = {}, locale = "en", choice = "", revision = 0, generating = 0;
 let kitLocale = null, kitTail = Promise.resolve();
 function catalogFor(language) {
@@ -115,6 +122,14 @@ export async function setLanguage(preference, {remember = true, announce = true,
   if (ready) await ready;
   if (revision !== version || signal?.aborted) return;
   if (generating)throw Error("Wait for the download to finish.");
+  if (remember && requested !== locale && languageGuard) {
+    const check = languageGuard;
+    const apply = await check(requested, signal);
+    if (!apply || revision !== version || signal?.aborted || check !== languageGuard) return;
+    if (generating) throw Error("Wait for the download to finish.");
+    // A saved will opens the requested language in a different interview.
+    if (apply() === false) return;
+  }
   locale = requested; catalog = next; choice = explicit;
   if (remember) try {
     if (explicit) localStorage.setItem(preferenceKey,explicit);
@@ -167,6 +182,18 @@ export function translatedList(words, separator) {
 }
 // Earlier planning records retain the authored keys that were current when saved.
 const earlierCopy = new Map([
+  [
+    "Before filling in the Ohio executor line, check the person’s eligibility. An individual living outside Ohio may qualify if related to you by blood or marriage, or if the state where the person lives makes the reciprocal appointment permitted by Ohio Revised Code section 2109.21(B).",
+    "Before filling in the Ohio executor line, check the person’s eligibility. An individual living outside Ohio may qualify if related to you by blood or marriage, or if the state where the person lives allows the reciprocal appointment described in Ohio Revised Code section 2109.21(B).",
+  ],
+  [
+    "Think about a current or former partner, someone you raised as a child, or someone you now help or used to help with money, housing or care, including someone who lived with you.",
+    "Think about a current or former partner, someone you raised as a child, or someone you now help or used to help with money, housing or care. Think also about people who lived with you.",
+  ],
+  [
+    "Ask an adviser in each place to check who owns the property and how it passes. Bring the deed, account designations or business agreement, as applicable.",
+    "Ask an adviser in each place to check who owns the property and how it passes. Bring the deed, account beneficiary designations or business agreement, as applicable.",
+  ],
   [
     "Check your first choice and any backup for the person who will administer your estate under Maryland Estates and Trusts section 5-105. U.S. citizens and people with U.S. permanent resident status meet the citizenship or immigration condition. Anyone else must be domiciled in the United States (have their permanent home there) and must be your spouse, ancestor, descendant or sibling. A nominee who is not a Maryland resident must file an irrevocable designation with the register naming a Maryland resident to receive legal papers. Age, capacity, serious criminal convictions and some court offices can also affect appointment.",
     "Check your first choice and any backup for the person who will administer your estate under Maryland Estates and Trusts section 5-105. U.S. citizens and people with U.S. permanent resident status meet the citizenship or immigration condition. Anyone else must be domiciled in the United States (have their permanent home there) and must be your spouse, ancestor, descendant or sibling. A nominee who is not a Maryland resident must file an irrevocable designation with the Register of Wills naming a Maryland resident to accept formal service of legal papers on the nominee’s behalf. Age, capacity, serious criminal convictions and some court offices can also affect appointment.",

@@ -1,5 +1,5 @@
 import {orgGiftHelp, earlierQuestions, hasPrior, deferred, transfer, customPet, canTransferPets, organizationEntries, canGiveToOrganization, forReview, skipped, civilGiftScope, questionToDiscuss, retainedCheckRows, localizeRecordedWording} from "./planning.js";
-import { currentLanguage, editionNotice, sentence, translatedList, wholeNumber, wording } from "./locale.js";
+import { currentLanguage, editionNotice, sentence, translatedList, wording } from "./locale.js";
 import { executionLabel } from "./markets.js";
 import { eligibleAdultName, executorResidence } from "./executor-residence.js";
 import { californiaSpouseChoice, offersSurvival, partnerResidue, refusalToBackup, survivalHelp, texasResidueChoices } from "./survival.js";
@@ -7,7 +7,7 @@ import {backupOnDeath, britishPosthumousBirth, independentDecisions, protectedFa
 import {limitsAppointiveProperty,  appointmentInterpreter, appointmentRequest, californiaBond, californiaCommunityShare, californiaCustodianScope, californiaGuardianScope, executorAgeInstruction, maineRemainder, maineSpouseAmount, maineSpouseRights, texasFamilyHome, texasGuardianGuidance, texasUnsignedChoice, texasInformalMarriage, estatePropertyGuide } from "./procedures.js";
 import { businessHelp, ownsBusiness } from "./business.js";
 import { adviceFor, estateConcerns, noDetails, propertyExamples } from "./estate-planning.js";
-import { businessItemAdvice, workGiftsForReview, item, cash, ordinaryGifts, giftList, giftText, personal, personalNotesChoice, adviceOption, adviceChoice, finishForm, finishNotes, differentTerms, giftCurrency, keepForAdvice, cancelAdvice, combinedGiftHint, giftEntryLimit, moreGiftsTitle } from "./extras.js";
+import { businessItemAdvice, workGiftsForReview, item, cash, ordinaryGifts, giftList, giftText, giftValue, personal, personalNotesChoice, adviceOption, adviceChoice, finishForm, finishNotes, differentTerms, giftCurrency, keepForAdvice, cancelAdvice, combinedGiftHint, giftEntryLimit, moreGiftsTitle } from "./extras.js";
 
 export const YES = "Yes, all apply", STOP = "No or unsure";
 const option = (value, label = value) => ({ value, label });
@@ -54,6 +54,17 @@ const notes = p => ["planning","professional"].includes(p.route);
 const one = (...vs) => [regular(...vs)];
 export function courtFormLines(p) {
   return [editionNotice(p),"You can make choices here or fill in the remaining optional sections yourself on the form."].filter(Boolean);
+}
+// Each confirmation identifies the actual residue choices even when there are separate gifts.
+export function namedHeirs(id,a) {
+  if(!["adultResidueRecipients","protectedShares","slovakHeir"].includes(id)) return [];
+  if(a.recipient===skipped || (id!=="slovakHeir" && a.backup===skipped)) return [];
+  const names=[];
+  if(typeof a.recipient==="string" && a.recipient)
+    names.push(sentence("{0} · {1}",wording("Who gets what’s left"),a.recipient));
+  if(id!=="slovakHeir" && typeof a.backup==="string" && a.backup)
+    names.push(sentence("{0} · {1}",wording("Who inherits as a backup"),a.backup));
+  return names;
 }
 export function interviewCards(q,p,a={}, legacyChecks=[]) {
   const family = ["Children first","Partner, then children"].includes(a.household);
@@ -174,7 +185,7 @@ export function interviewCards(q,p,a={}, legacyChecks=[]) {
     case "assetCheck": return [check("Are you leaving only property you can give through this will?",["A surviving joint owner may receive jointly owned property outside your will. A named beneficiary may receive money directly from an account, pension plan or insurance policy. Property held in a trust may also pass separately.",estatePropertyGuide(p),limitsAppointiveProperty(p) && p.key !== "AU-TAS" && "A trust, will or deed may let you decide who receives property held under it. The gifts in this will leave that power unused.",p.key === "SG" && "If your will leaves your share of an HDB flat to a beneficiary, that person must meet HDB’s eligibility rules to keep the share they inherit.","Your permanent home is here. There’s no foreign property, competing law because of citizenship, special inheritance rule or uncertainty about ownership."].filter(Boolean),"Yes","No","For example, someone named as the beneficiary of a life insurance policy may receive the payout regardless of what your will says.")];
     case "recipientsCheck": return [check("Are all the people you named allowed to receive gifts under these rules?",[p.key === "SK" && !p.legacySlovakBackup ? q.prompt : "Include your backups. Nobody named helped write, arrange or pay for this will, or is closely connected to someone who did.","Nobody named is your paid or unrelated caregiver, care-home owner or worker, guardian, spiritual adviser or medical adviser, or someone closely connected to them. Ordinary care by family is different."],"Yes","No","If the person both cares for you and would inherit, check whether this rule applies to your situation.")];
     case "canadaEstates": return [exception("Could the federal government be responsible for your estate?",[federal],federal,"No","Yes, possibly")];
-    case "supportCheck": return family ? [check("Have you included everyone who relies on you?",["Think about money, a place to live and unpaid care, as well as anyone you must support. Your plan needs to provide enough for them, with no competing family arrangement or other claim."],"Yes","No")] : [exception("Could anyone have a claim for financial support from your estate after you die?",["Think about a current or former partner, someone you raised as a child, or someone you now help or used to help with money, housing or care, including someone who lived with you."],"Someone may depend on you even without a written support agreement.","No","Yes, someone might")];
+    case "supportCheck": return family ? [check("Have you included everyone who relies on you?",["Think about money, a place to live and unpaid care, as well as anyone you must support. Your plan needs to provide enough for them, with no competing family arrangement or other claim."],"Yes","No")] : [exception("Could anyone have a claim for financial support from your estate after you die?",["Think about a current or former partner, someone you raised as a child, or someone you now help or used to help with money, housing or care. Think also about people who lived with you."],"Someone may depend on you even without a written support agreement.","No","Yes, someone might")];
     case "familyTermsGB": return [check(partner
       ? "If your partner does not take the residue, is this how you want your children and their descendants to inherit it?"
       : "Is this how you want your children to inherit?", [
@@ -213,13 +224,13 @@ export function interviewCards(q,p,a={}, legacyChecks=[]) {
     case "austrianCare":
     case "heirRenunciation":
     case "saFamilyCare":
-    case "canadianFailedGifts":
+    case "canadianFailedGifts": return [check(q.prompt,[],"Yes","No")];
     case "slovakHeir":
-    case "adultResidueRecipients": return [check(q.prompt,[],"Yes","No")];
+    case "adultResidueRecipients": return [check(q.prompt,namedHeirs(q.id,a),"Yes","No")];
     case "courtOutright": return p.key === "US-TX" && !a.txChoice
       ? [check("Do you want this provision in your will?",[q.prompt],"Yes","No")]
       : [check(q.prompt,[survivalHelp(p)],"Yes","No")];
-    case "protectedShares": return [check("Are you free to leave what you own to the two adults you named?",[protectedFamily,backupOnDeath],"Yes","No")];
+    case "protectedShares": return [check("Are you free to leave what you own to the two adults you named?",[protectedFamily,backupOnDeath,...namedHeirs(q.id,a)],"Yes","No")];
     case "nzParentsPromises": return [exception("Do either of these apply to you?",["You have a living parent.","You promised, even informally, to leave someone something for work, services or care."],"In New Zealand, a parent who is still alive may sometimes claim financial support from your estate, even if you never supported them.","Neither applies")];
     case "surviveThirty": return [check("Should each individual have to outlive you by at least 30 days to receive a gift under this will?",["This includes your backup. For example, if someone dies two days after you, the will treats them as having died first.","Their separate gift goes back into what’s left. Your backup gets what’s left only if they also live 30 days after you."],"Yes, use 30 days","I want different timing")];
     case "marriage": return one(q,"Which describes your relationship status today?",[
@@ -281,8 +292,7 @@ export function reviewQuestionTitle(q,card,p,answers) {
   const number=ordinaryGifts(answers).length+Number(match[1]);
   const gift=giftList(answers).find(g=>g.organization && g.n===number);
   if(!gift)return card.title;
-  const value=gift.type===item?gift.description:wording(sentence("{0} {1}",giftCurrency(p),wholeNumber(Number(gift.amount))));
-  const description=sentence("Gift {0}: {1} to {2}.",gift.n,value,gift.recipient);
+  const description=sentence("Gift {0}: {1} to {2}.",gift.n,giftValue(p,gift),gift.recipient);
   return translatedList([description,card.title]," ");
 }
 

@@ -99,6 +99,16 @@ export function resolveTyped(card,q,input) {
   }
   return null;
 }
+// Free text still works for names, notes and help. An affirmative response
+// to a consequential question must come from its visible control.
+export function requiresChoice(q, card) {
+  return !q.kind && card.options.length > 0 && (card.yesPass !== undefined ||
+    q.supplementalCheck || q.values?.includes("Yes, all apply") ||
+    ["extraFit","extraTotal","extraWho"].includes(q.giftField) ||
+    /^(orgTerms|orgTotal)\d+$/.test(q.id) ||
+    ["priorWill","priorContinue","household","marriage","descendants","businessOwnership","execution","caBalance",
+      "caExtras","caBond","custodyAge","adviceOverride","txChoice","txAdditional","txSpecific","txLiving","mainePaperChoice","petPlan","noteCheck"].includes(q.id));
+}
 export function manageTurn(input,q,card,place) {
   const command=localControl(input), marked=questionMark(input), asking=questionWhileAnswering(input,q.kind);
   const context=contextOf(q);

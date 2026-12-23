@@ -18,7 +18,7 @@ import { courtSpouseInherits, texasChildlessSpouseGift, texasResidueChoices } fr
 import { ownsBusiness, blankBusinessGuide, businessChecklist, businessFile } from "./business.js";
 import { chineseLineUnits, renderCompanion } from "./companion-pdf.js";
 import { kitWordmark } from "./kit-brand.js";
-import { YES, interviewCards, friendlyValue, reviewLabel, mattersForReview } from "./interview-copy.js";
+import { YES, interviewCards, namedHeirs, friendlyValue, reviewLabel, mattersForReview } from "./interview-copy.js";
 const scripts = new Map();
 function library(path, name, signal) {
   if (globalThis[name]) return Promise.resolve(globalThis[name]);
@@ -343,6 +343,11 @@ async function courtForm(p, a, gifts) {
   // A full font in AcroForm's default resource dictionary allows subsequent edits in PDF readers.
   const expanded=expandedWillFont(a);
   const font = await fontFor(doc, false, false, expanded);
+  // The publisher's original field rectangles can extend into the next printed
+  // row. Measure the actual letters with the same full font used by the PDF.
+  const formFont = await fontkit.create(
+    await bytes(expanded ? fontPaths.extended : fontPaths.regular),
+  );
   const form = doc.getForm();
   const dictionary = (parent, name) => {
     const key = pdf.PDFName.of(name);
@@ -359,10 +364,41 @@ async function courtForm(p, a, gifts) {
   );
   resourceFonts.set(pdf.PDFName.of(font.name), font.ref);
   const fields = form.getFields().filter((f) => f instanceof pdf.PDFTextField);
+  function courtLine(name, value, sizes) {
+    let bottom, top;
+    const height = Math.min(...sizes.map(s => s.height));
+    if (texas) {
+      // These printed rules can run inside the name boxes. Both forms retain the
+      // original publisher widgets, including all three empty execution fields.
+      const dual = currentLanguage() === "es";
+      const layout = bilingualTexas[file];
+      const alias = dual ? name === layout.alsoKnown : /I am sometimes also know(?:n)? as:$/u.test(name);
+      const maker = dual ? name === layout.maker : name.endsWith("1 My full name is:");
+      if (!maker && !alias && (dual || !name.endsWith("2 I am married to:"))) return null;
+      // Above the bilingual single-parent alias the form prints an extra label.
+      const singleParent = dual && file === "tx-single-children";
+      bottom = !dual ? 7.3 : file === "tx-married-children" ? 5.2 : singleParent ? 2.2 : 1;
+      top = singleParent && alias ? 17.6 : height - 1;
+    } else {
+      const balance = name.startsWith("Balance Person");
+      const amount = name.startsWith("Amount ");
+      if (!balance && !amount && !/^(Cash Gift |Name of (First|Second) Choice for )/.test(name)) return null;
+      // On page 3 the name boxes extend 7.7 points below the rule. The
+      // appointment boxes on pages 4 and 5 extend as much as 9 points below it.
+      // The amount boxes have the opposite problem, with a rule near the top.
+      bottom = balance || amount ? 0.7 : 10.5;
+      top = height - (balance ? 0.8 : amount ? 2.6 : 1.4);
+    }
+    const { glyphs } = formFont.layout(value, { locl: false, liga: false });
+    const up = Math.max(0, ...glyphs.map(g => g.bbox.maxY)) / formFont.unitsPerEm;
+    const down = Math.max(0, ...glyphs.map(g => -g.bbox.minY)) / formFont.unitsPerEm;
+    return { bottom, top, up, down };
+  }
   function writeField(f, value) {
     mustRender(font, value);
     const widgets = f.acroField.getWidgets();
     const sizes = widgets.map((w) => w.getRectangle());
+    const line = courtLine(f.getName(), value, sizes);
     const designed =
       Number(
         (f.acroField.getDefaultAppearance() || "").match(/([0-9.]+)\s+Tf/)?.[1],
@@ -374,6 +410,7 @@ async function courtForm(p, a, gifts) {
         10 *
           Math.min(
             designed,
+            line ? (line.top - line.bottom) / (line.up + line.down) : Infinity,
             ...sizes.map((s) => (s.width - 6) / em),
             ...sizes.map((s) => (s.height - 1) / height),
           ),
@@ -383,8 +420,25 @@ async function courtForm(p, a, gifts) {
         "An entry cannot fit legibly in the official form. Keep the correct spelling. Return to your answers or use the original court form linked on the kit page.",
       );
     f.setText(value);
-    f.setFontSize(fitted);
-    f.updateAppearances(font);
+    if (line) {
+      // Change only the appearance of the entered text. Preserve the original
+      // field, editable value, page artwork and signature areas.
+      // Keep the entered name near the publisher's text baseline, with room for descenders.
+      const center = texas ? line.bottom + 0.23 * fitted : (line.bottom + line.top) / 2 - 0.26 * fitted;
+      const y = Math.max(line.bottom + line.down * fitted, Math.min(center, line.top - line.up * fitted));
+      f.acroField.setDefaultAppearance("0 g\n/" + font.name + " " + fitted + " Tf");
+      f.updateAppearances(font, (_field, widget) => {
+        const { width, height } = widget.getRectangle();
+        return pdf.drawTextField({
+          x: 0, y: 0, width, height, borderWidth: 0, padding: 0,
+          font: font.name, fontSize: fitted, textColor: pdf.rgb(0, 0, 0),
+          textLines: [{ encoded: font.encodeText(value), x: 2, y }],
+        });
+      });
+    } else {
+      f.setFontSize(fitted);
+      f.updateAppearances(font);
+    }
     // The English Texas unmarried childless original omits Print on its eighth residue row.
     for (const widget of widgets) {
       if (!widget.hasFlag(pdf.AnnotationFlags.Print)) widget.setFlag(pdf.AnnotationFlags.Print);
@@ -692,7 +746,7 @@ function buildAnswerPDF(place,rows,{partial=false,notesOnly=false,maker="",earli
     }
     if(gifts.length || checks.length)heading("Your answers");
     for(const [label,value] of rows)entry(label,value,true);
-    if(checks.length){heading("Checks you confirmed");for(const [label,value] of checks)entry(label,value);}
+    if(checks.length){heading("Checks you confirmed");for(const [label,value,formatted] of checks)entry(label,value,false,formatted,true);}
     if(earlier.length){heading("Earlier choices for discussion");for(const [label,value,preset,originalLabel] of earlier)entry(label,value,!preset,originalLabel);}
   });
 }
@@ -700,11 +754,15 @@ function buildAnswerPDF(place,rows,{partial=false,notesOnly=false,maker="",earli
 export function confirmedAnswers(place,state) {
   const answers=state.answers;
   const rows=[],checks=[];
+  let hasWishRow=false;
   for(const q of questions(place,answers)){
     if(!Object.hasOwn(answers,q.id))continue;
     const value=answers[q.id];
     if(value===skipped)continue;
-    if(value===YES || (q.giftField==="extraFit" && value===q.values[0])){
+    if(["adultResidueRecipients","protectedShares","slovakHeir"].includes(q.id) &&
+        !namedHeirs(q.id,answers).length)continue;
+    // An ordinary personal message can have the same text as a choice.
+    if((value===YES && q.values?.includes(value)) || (q.giftField==="extraFit" && value===q.values[0])){
       for(const card of interviewCards(q,place,answers)){
         const choice=card.options?.find(o=>o.value===value);
         // In the interview the clause appears under this shared question.
@@ -712,14 +770,20 @@ export function confirmedAnswers(place,state) {
         const title=card.title==="Do you want this provision in your will?"
           ? translatedList([reviewLabel(q),card.title]," · ")
           : card.title;
-        checks.push([title,choice?.label || "Confirmed"]);
+        // Retain the people and conditions that give the answer its meaning.
+        const names=namedHeirs(q.id,answers);
+        const details=q.giftField==="extraFit"
+          ? sentence("Gift {0} · {1}",q.giftNumber,wording(translatedList([title,...card.lines]," ")))
+          : names.length ? [title,...names].map(text=>display(text)).join("\n") : title;
+        checks.push([details,choice?.label || "Confirmed",names.length>0]);
       }
     }else{
       const recorded=q.id==="wishes" && usesEarlierChoicesNotice(state) ? display(value) : savedAnswerText(state,q.id);
+      if(q.id==="wishes")hasWishRow=true;
       rows.push([reviewLabel(q), q.values?.includes(value) ? display(friendlyValue(value,place)) : recorded]);
     }
   }
-  return {rows,checks};
+  return {rows,checks,hasWishRow};
 }
 
 export function createKit(incoming, offer, language = "", signal) {
@@ -905,9 +969,10 @@ async function buildKit(incoming, offer, signal) {
         : "01-Last-will-and-testament.pdf";
   const guideFile = notesOnly ? "02-Local-next-steps.pdf" : "02-Signing-and-next-steps.pdf";
   const formIsBlank = ["fixed","statutory"].includes(p.route);
-  const {rows,checks}=confirmedAnswers({...original,legacy:state.version===1},state);
+  const {rows,checks,hasWishRow}=confirmedAnswers({...original,legacy:state.version===1},state);
   const earlier=planningEntries(state.place,state.record);
   const hasAnswers=Boolean(rows.length || checks.length || earlier.length || matters.length);
+  const showCurrentRows=matters.length>0 && !unresolved;
   const primaryTitle=notesOnly ? (p.use==="appointment" ? "Notes for my appointment" : "My planning notes") : "";
   function appointment({heading,body,link}) {
     heading("Your official appointment");
@@ -927,8 +992,13 @@ async function buildKit(incoming, offer, signal) {
         for(const gift of gifts)entry(giftText(p,gift),gift.recipient,true,true);
       }
       body("Any earlier choices are for reference only. Your request is unresolved, so this kit contains no will to sign.");
-    }else if(a.wishes && a.wishes!==skipped){heading("Your wishes");body(a.wishes,!usesEarlierChoicesNotice(state));}
-    if(matters.length && !unresolved)for(const [key,value] of rows)entry(key,value,true);
+    }
+    // The general wish and a separate request for advice are independent.
+    // Print the wish here unless this document also lists it with the answers.
+    if(a.wishes && a.wishes!==skipped && !(showCurrentRows && hasWishRow)){
+      heading("Your wishes");body(a.wishes,!usesEarlierChoicesNotice(state));
+    }
+    if(showCurrentRows)for(const [key,value] of rows)entry(key,value,true);
     if(earlier.length){
       heading("Earlier choices for discussion");
       for(const [key,value,preset,originalLabel] of earlier)entry(key,value,!preset,originalLabel);

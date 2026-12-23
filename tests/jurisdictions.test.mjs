@@ -225,7 +225,8 @@ test("refusing a share of the residue is a fresh decision distinct from refusing
     if (p.civil) {
       const familyRights = questions(p,a).find(q=>q.id==="protectedShares");
       const [card] = interviewCards(familyRights,p,a);
-      assert.equal(familyRights.prompt,card.lines.join(" "));
+      assert.equal(familyRights.prompt,card.lines.slice(0,2).join(" "));
+      assert.deepEqual(card.lines.slice(2),["Who gets what’s left · "+a.recipient,"Who inherits as a backup · "+a.backup]);
     }
     if(bc){
       assert.match(body,/Lyle Dale if this person survives me and is willing and able/);

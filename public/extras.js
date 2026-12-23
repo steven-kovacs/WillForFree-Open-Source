@@ -178,6 +178,12 @@ export function giftIntents(v) {
   return types;
 }
 export const giftText = (p,g) => g.type === item ? g.description : giftCurrency(p)+" "+Number(g.amount).toLocaleString(currentLanguage());
+// A keepsake title is the visitor's text, even if it is also a place or a menu label.
+// Store the numeric amount so that a later edition formats it in its own language.
+export const giftValue = (p,g) => g.type === item ? g.description :
+  wording(sentence("{0} {1}",giftCurrency(p),wholeNumber(Number(g.amount))));
+export const recordedGiftReference = (p,g) =>
+  sentence(adviceForPatterns.recordedGift,g.n,giftValue(p,g),g.recipient);
 export const businessItemAdvice = "You chose to leave your interest in the business with the rest of your estate. Choose a personal keepsake here. If you want a business asset to go to someone else, save that request for separate advice.";
 // An older draft may already contain work equipment. Keep the gift in the
 // answers and explain why it needs review before issuing a will.
@@ -273,7 +279,8 @@ export function extraQuestions(p, a) {
     }
     const full=n===limit;
     const summary=g.recipient && (g.description || g.amount) ? sentence("Gift {0}: {1} → {2}. ", n, giftText(p,g), g.recipient) : "";
-    let prompt=sentence("{0}Anything else?", wording(summary));
+    // An empty substitution would register the prompt under the plain menu title.
+    let prompt=summary ? sentence("{0}Anything else?", wording(summary)) : moreGiftsTitle;
     if (full) prompt=giftEntryLimit;
     else prompt=translatedList([prompt,sentence("Add another gift or choose “{0}”.", wording(doneGifts))]," ");
     opt("extraAfter",moreGiftsTitle,prompt,menu(n+1,step.notes,step.court));

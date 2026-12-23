@@ -17,6 +17,58 @@ document.addEventListener("keydown", event => {
   }
 });
 
+// Use the existing restart dialog styles. Cancel and Escape always preserve
+// the current selection. Insert only translated text, never supplied names.
+function confirmChange(title, message, action, kind, signal) {
+  if (signal?.aborted || document.querySelector("dialog[data-will-change]")) return Promise.resolve(false);
+  const dialog = document.createElement("dialog");
+  dialog.dataset.willChange = kind;
+  dialog.dataset.verbatim = "";
+  dialog.setAttribute("aria-labelledby", "will-change-title");
+  dialog.setAttribute("aria-describedby", "will-change-detail");
+  const heading = document.createElement("h2"), detail = document.createElement("p");
+  heading.id = "will-change-title";
+  heading.textContent = title;
+  detail.id = "will-change-detail";
+  detail.textContent = message;
+  const buttons = document.createElement("div");
+  buttons.className = "dialog-buttons";
+  const stay = document.createElement("button"), proceed = document.createElement("button");
+  stay.type = proceed.type = "button";
+  stay.className = "outline-btn";
+  stay.autofocus = true;
+  stay.textContent = display("Cancel");
+  proceed.className = "primary-btn";
+  proceed.textContent = display(action);
+  buttons.append(stay,proceed);
+  dialog.append(heading,detail,buttons);
+  document.body.append(dialog);
+  return new Promise(resolve => {
+    const cancel = () => dialog.close();
+    stay.onclick = cancel;
+    proceed.onclick = () => dialog.close("confirmed");
+    signal?.addEventListener("abort",cancel,{once:true});
+    dialog.addEventListener("close", () => {
+      signal?.removeEventListener("abort",cancel);
+      dialog.remove();
+      resolve(dialog.returnValue === "confirmed" && !signal?.aborted);
+    },{once:true});
+    dialog.showModal();
+  });
+}
+export function confirmLanguageRestart(from, to, saved, signal) {
+  const consequence = saved ? "Your saved will stays in your account. Unsaved changes will be lost."
+    : "This removes your messages and answers from this tab. Files you already downloaded stay on your device.";
+  return confirmChange(languages[from]+" → "+languages[to],
+    display("To change the language of this will, you need to start over.")+" "+display(consequence),
+    "Start over", "language", signal);
+}
+export function confirmAnswerRemoval() {
+  return confirmChange(display("Change this answer?"),
+    display("This change will remove some of your other answers. You may need to enter them again."),
+    "Continue", "answers");
+}
+
 export function paintLanguageControl(host, preference = languagePreference(), disabled = false) {
   return usingPageLanguage(()=>paintControl(host,preference,disabled));
 }
@@ -66,7 +118,7 @@ export function createLanguageControl(pick = (value, signal) => setLanguage(valu
   }
   if (installChoicePicker(select, trigger, () => display("Language"), choose)) host.append(trigger);
   select.addEventListener("change", async () => {
-    try { await choose(select.value); select.setCustomValidity(""); }
+    try { await choose(select.value); select.value = languagePreference(); select.setCustomValidity(""); }
     catch (error) {
       select.value = languagePreference();
       if (!select.classList.contains("picker-select")) {

@@ -5,19 +5,20 @@ blankAdvice, careEntries, deferred } from "./planning.js";
 import { disclosesPressure, makerConcern, noteConcern, representsSomeoneElse } from "./local-wording.js";
 import { ownChoicesHelp } from "./suitability.js";
 import { cloneOriginal, useKitFileNames } from "./language-menu.js";
-import { pageLanguage, usingPageLanguage, sentence, wording, captureWording, restoreWording, clearWording, display, editionNotice,
-translatedList } from "./locale.js";
+import { confirmAnswerRemoval, confirmLanguageRestart } from "./language-control.js";
+import { pageLanguage, guardLanguageChanges, setLanguage, usingPageLanguage, sentence, wording, captureWording, restoreWording,
+clearWording, display, editionNotice, translatedList } from "./locale.js";
 import { businessFile, ownsBusiness } from "./business.js";
 import { QUESTION_LIMIT, replyLimit, setupLengthHint, shortHelp } from "./chat-limits.js";
 import { setupConnectionInfo } from "./connection-info.js";
 import { navigationLanded } from "./navigation-feedback.js";
 import { setUpInformationNavigation } from "./information-nav.js";
 import { YES, STOP, interviewCards, courtFormLines, coveredLater, friendlyValue, reviewLabel, reviewQuestionTitle, mattersForReview } from "./interview-copy.js";
-import { manageTurn, currentHelp, responseHint, chooseLocalTopic, canSkipQuestion } from "./conversation.js";
+import { requiresChoice, manageTurn, currentHelp, responseHint, chooseLocalTopic, canSkipQuestion } from "./conversation.js";
 import { directSubject, guidance, helpFor, helpMenu, isGeneralTopicRequest, isTopicChoice } from "./interview-help.js";
 import { interviewProgress } from "./progress.js";
 import { needsAdvice, notesEntries, wishesProfile, item, cash, adviceOption, giftCurrency, giftKey, giftText, giftList, doneGifts,
-noExtra, giftIntents, keepForAdvice, differentTerms, adviceForPatterns, giftRequestPatterns } from "./extras.js";
+noExtra, giftIntents, keepForAdvice, differentTerms, adviceForPatterns, giftRequestPatterns, recordedGiftReference } from "./extras.js";
 import { sections } from "./document.js";
 import { profile, planDescription, executionProfile } from "./markets.js";
 import { locationUI } from "./geo.js";
@@ -41,6 +42,7 @@ import {
   recheckEarlierRecipients,
   reopenEligibility,
   revisitChoices,
+  losesDetails,
   withdrawAnswer,
   planningEntries,
   usesEarlierChoicesNotice,
@@ -92,8 +94,8 @@ let remoteRetryAt = 0;
 const sponsorDialog = $("sponsor-dialog"), downloadTerms = $("download-terms"), acceptTerms = $("accept-download-terms"),
 agreementText = $("download-responsibility"), saveZip = $("save-zip"), downloadConsentDialog = $("download-consent-dialo\
 g");
-let downloadTrigger = null, offerReceipt = null, cards = [], part = 0, shown = null, lastQuestion = null, giftCue = null,
-earlyGift = !1, openingRequest = 0;
+let downloadTrigger = null, offerReceipt = null, guestSaving = !1, cards = [], part = 0, shown = null, lastQuestion = null,
+giftCue = null, earlyGift = !1, openingRequest = 0;
 const documentLanguage = () => pageLanguage(), receipts = /* @__PURE__ */ new Map();
 let pendingCheck = null, visibleCheckTitle = "", visibleCheckLines = [];
 const deliberate = [], openForKits = await serviceOpen();
@@ -384,10 +386,14 @@ tn")), review.append(actions), stageTitle(current.label), paintStage(), startOf(
     };
     note.addEventListener("input", update), update(), actions.append(back);
   }
-  let snapshot = null, earlierRemoved = !1;
-  const openNotes = (details) => {
+  let snapshot = null, earlierRemoved = !1, notesRemoveDetails = !1;
+  const openNotes = async (details) => {
+    if (notesRemoveDetails) {
+      const epoch = generation;
+      if (!await confirmAnswerRemoval() || epoch !== generation || stage !== "helper" || was !== active) return;
+    }
     was && saveDetail(snapshot, details), startNotes(data.place, snapshot, !0);
-  }, next = button(goOn, () => {
+  }, next = button(goOn, async () => {
     const id = was?.id || "opening", response = (pressure ? "You said someone may be pressuring you." : choice || reason).
     replace(/[\p{Cc}\p{Cf}]/gu, " ").trim().slice(0, 650), details = readDetail();
     if (details !== null) {
@@ -395,8 +401,16 @@ tn")), review.append(actions), stageTitle(current.label), paintStage(), startOf(
         openNotes(details);
         return;
       }
-      if (was && withdrawAnswer(current, data, id), (data.issues ||= {})[id] = !was && details ? [at, response, details] :
-      [at, response], was) {
+      if (was) {
+        const trial = { ...data.answers, [id]: skipped }, keep = new Set(questions(current, trial).map((q) => q.id)), retained = Object.
+        fromEntries(Object.entries(trial).filter(([key]) => keep.has(key)));
+        if (losesDetails(questions(current, data.answers), data.answers, retained, id)) {
+          const epoch = generation;
+          if (!await confirmAnswerRemoval() || epoch !== generation || stage !== "helper" || was !== active) return;
+        }
+        withdrawAnswer(current, data, id);
+      }
+      if ((data.issues ||= {})[id] = !was && details ? [at, response, details] : [at, response], was) {
         saveDetail(data, details), data.answers[id] = skipped, pausedCards.length && ((data.confirmedChecks ||= {})[id] =
         pausedCards);
         const live = new Set(questions(current, data.answers).map((q) => q.id));
@@ -416,11 +430,17 @@ tn")), review.append(actions), stageTitle(current.label), paintStage(), startOf(
     } catch {
     }
     maineChoice && snapshot && snapshot.record.push(["Find your Maine probate court", maineProbateCourts]);
-    const all = questions(current, noteState.answers), fallbackRows = () => all.filter((q) => Object.hasOwn(noteState.answers,
-    q.id) && noteState.answers[q.id] !== skipped).map((q) => {
+    const all = questions(current, noteState.answers);
+    if (was && snapshot) {
+      const retained = Object.fromEntries(all.filter((q) => Object.hasOwn(noteState.answers, q.id)).map((q) => [q.id, noteState.
+      answers[q.id]]));
+      notesRemoveDetails = losesDetails(questions(current, data.answers), data.answers, retained, was.id);
+    }
+    const fallbackRows = () => all.filter((q) => Object.hasOwn(noteState.answers, q.id) && noteState.answers[q.id] !== skipped).
+    map((q) => {
       const value = noteState.answers[q.id];
-      return [reviewLabel(q), value === YES ? display("Confirmed") : q.values?.includes(value) ? display(friendlyValue(value,
-      current)) : formatValue(value)];
+      return [reviewLabel(q), q.values?.includes(value) ? display(value === YES ? "Confirmed" : friendlyValue(value, current)) :
+      formatValue(value)];
     }), status = el("p", void 0, "helper-status");
     status.setAttribute("role", "status");
     const download = button("Download my answers (PDF)", async () => {
@@ -684,11 +704,12 @@ cle";
     bubble.append(list);
   }
   active.id === "funeral" && funeralSource(current) && bubble.append(link(funeralLabel, funeralSource(current), "help-li\
-nk")), $("reply-hint").textContent = shown.options.length ? "Answer below or type your own" : "", reply.placeholder = active.
-  kind === "names" ? "Full names, separated by commas\u2026" : active.giftField === "extraItem" ? vehicleItem ? "e.g. My\
- blue 2018 Honda Civic" : "e.g. My gold ring engraved June 1984" : active.kind === "amount" ? "e.g. 500" : active.kind ===
-  "notes" ? "Write your message\u2026" : active.kind === "name" ? "Full name\u2026" : "Type your answer\u2026", reply.name =
-  freshChatName(), reply.value = "", reply.maxLength = replyLimit(active), replyLength.reset(), choices.replaceChildren(
+nk")), $("reply-hint").textContent = requiresChoice(active, shown) ? "Use the buttons to answer. You can still type a qu\
+estion." : shown.options.length ? "Answer below or type your own" : "", reply.placeholder = active.kind === "names" ? "F\
+ull names, separated by commas\u2026" : active.giftField === "extraItem" ? vehicleItem ? "e.g. My blue 2018 Honda Civic" :
+  "e.g. My gold ring engraved June 1984" : active.kind === "amount" ? "e.g. 500" : active.kind === "notes" ? "Write your\
+ message\u2026" : active.kind === "name" ? "Full name\u2026" : "Type your answer\u2026", reply.name = freshChatName(), reply.
+  value = "", reply.maxLength = replyLimit(active), replyLength.reset(), choices.replaceChildren(
     ...shown.options.map((o) => {
       const b = button(o.label, () => submit(o.value, { source: "choice", label: o.label }));
       return b.dataset.value = o.value, b;
@@ -697,10 +718,7 @@ nk")), $("reply-hint").textContent = shown.options.length ? "Answer below or typ
       pendingGiftWho = null, editing = null, ask();
     })] : [],
     ...!editing && active.giftStart && (["item", "charity", "amount"].includes(active.kind) || active.giftField === "ext\
-raRecipient") ? [button("Change gift choice", () => {
-      const start2 = active.giftStart;
-      data.answers = priorTo(start2), editing = null, giftCue = null, ask(start2);
-    })] : []
+raRecipient") ? [button("Change gift choice", () => rewindAnswer(active.giftStart))] : []
   ), focusQuestion && !reading && (row.tabIndex = -1, row.focus({ preventScroll: !0 })), showCurrentChoices(row);
 }
 function shortIntro(p) {
@@ -889,7 +907,7 @@ tes, or were you asking me? Nothing has been added yet."), saveNote2 = button("S
     message("assistant", responseHint(active, shown)), focusInput();
     return;
   }
-  const choice = turn.value;
+  const choice = turn.value, typedChoice = source === "typed" && requiresChoice(active, shown);
   if (source === "choice" && stamp(label), shown.yesPass !== void 0 && choice === STOP) {
     const reason = active.id === "eligible" && shown.title === "Are you making this will for yourself?" || shown.topic ||
     ["businessTransfer", "businessWishes", "estateScope"].includes(active.id) ? shown.tip : active.id === "localLaw" ? sentence(
@@ -899,7 +917,7 @@ will for the situation you described.";
     showHelpRoute(reason, { returnable: !0, choice: turn.label || label || v });
     return;
   }
-  if (active.id === "priorContinue" && choice === "Back to this question") {
+  if (!typedChoice && active.id === "priorContinue" && choice === "Back to this question") {
     editing = "priorWill", ask("priorWill");
     return;
   }
@@ -908,19 +926,28 @@ will for the situation you described.";
     showHelpRoute(skipEffect, { returnable: !0, choice: turn.label || label || v });
     return;
   }
-  const result = usingPageLanguage(() => readAnswer(active, choice, data.answers)), acceptedTerms = confirmedOrganizationGift(
-  active.id, result.value, data.answers) || recordsPlanningChoice(active.id, result.value);
-  if (result.value === YES || active.giftField === "extraFit" && result.value === "Yes, that fits" || acceptedTerms) {
+  const result = usingPageLanguage(() => readAnswer(active, choice, data.answers));
+  if (typedChoice && !result.stop) {
+    const row = message("assistant", "Use the buttons to answer. You can still type a question.");
+    showCurrentChoices(row), focusInput();
+    return;
+  }
+  const acceptedTerms = confirmedOrganizationGift(active.id, result.value, data.answers) || recordsPlanningChoice(active.
+  id, result.value), confirmedChoice = result.value === YES && active.values?.includes(YES);
+  if (confirmedChoice || active.giftField === "extraFit" && result.value === "Yes, that fits" || acceptedTerms) {
     const accepted = shown.options.find((o) => o.value === result.value);
     part === 0 && (pendingCheck = { id: active.id, cards: [] }), accepted && pendingCheck?.id === active.id && pendingCheck.
     cards.length >= part && pendingCheck.cards.splice(part, 1 / 0, usingPageLanguage(() => recordedCard(visibleCheckTitle,
     accepted.label, visibleCheckLines)));
   }
-  if (result.value && part + 1 < cards.length && (result.value === YES || result.value === "Yes, that fits")) {
+  if (result.value && part + 1 < cards.length && (confirmedChoice || result.value === "Yes, that fits" && active.values?.
+  includes(result.value))) {
     ask(active.id, part + 1);
     return;
   }
   if (result.value && turn.type === "gift" && (giftCue = { start: active.id, type: turn.cue }), result.cancelAdvice) {
+    const epoch = generation;
+    if (data.answers.extraRequest && (!await confirmAnswerRemoval() || epoch !== generation || stage !== "chat")) return;
     delete data.answers.adviceOverride, delete data.answers.adviceFor, delete data.answers.extraRequest, editing = null,
     ask();
     return;
@@ -964,8 +991,8 @@ eep your answers to use later.", { returnable: !0, choice: turn.label || label |
         id === active.id) + 1).some((q) => Object.hasOwn(data.answers, q.id));
         if (editing && Object.hasOwn(data.answers, active.id) || laterChoices) {
           const existing = giftList(data.answers).find((g) => g.n === n);
-          data.answers.adviceOverride = keepForAdvice, setAdviceFor(existing ? sentence(adviceForPatterns.recordedGift, n,
-          wording(giftText(current, existing)), existing.recipient) : sentence(adviceForPatterns.incompleteGift, n));
+          data.answers.adviceOverride = keepForAdvice, setAdviceFor(existing ? recordedGiftReference(current, existing) :
+          sentence(adviceForPatterns.incompleteGift, n));
         } else
           data.answers = priorTo(source2), data.answers[source2] = adviceOption;
         editing = null, ask("extraRequest"), pendingGiftRequest = requestFormat ? { format: requestFormat, shown: request } :
@@ -988,28 +1015,33 @@ eep your answers to use later.", { returnable: !0, choice: turn.label || label |
   const replacement = pendingGiftWho && id === giftKey("extraRecipient", pendingGiftWho.n);
   replacement && (data.answers[giftKey("extraWho", pendingGiftWho.n)] = pendingGiftWho.who);
   const stableGiftField = ["extraAmount", "extraItem", "extraRecipient", "extraWho"].includes(active.giftField), appendingGift = active.
-  giftMenu && [doneGifts, noExtra].includes(data.answers[id]) && [item, cash].includes(result.value);
-  if (editing && !active.planStep && !active.independentCheck && !appendingGift && Object.hasOwn(data.answers, id) && result.
-  value !== data.answers[id] && !stableGiftField && result.value !== adviceOption) {
-    const list = questions(current, data.answers), idx = list.findIndex((q) => q.id === id);
-    if (idx >= 0 && list.slice(idx + 1).some((q) => Object.hasOwn(data.answers, q.id) && (q.giftField === "extraRecipien\
-t" || /^(?:noteText|pet(?:Carer|Care|Names)|funeralDetails|orgName)/.test(q.id)))) {
-      const old = data.answers[id], expected = active, row = message("assistant", "Changing this choice means re-enterin\
-g later gifts or notes. Keep them, or continue if you intend to replace those later answers.");
-      choices.replaceChildren(
-        button("Keep my gifts and notes", () => {
-          editing = null, ask();
-        }),
-        button("Change and re-enter later answers", () => {
-          active !== expected || data.answers[id] !== old || (revisitChoices(current, data, id, old, result.value), data.
-          answers = priorTo(id), editing = null, submit(choice, { source: "confirmed", label }));
-        })
-      ), showCurrentChoices(row);
-      return;
+  giftMenu && [doneGifts, noExtra].includes(data.answers[id]) && [item, cash].includes(result.value), preservingGift = editing &&
+  result.value === adviceOption && active.giftMenu && Object.hasOwn(data.answers, id) && ![doneGifts, noExtra].includes(
+  data.answers[id]), reopened = !Object.hasOwn(data.answers, id) && (id === "txAdditional" && Object.hasOwn(data.answers,
+  "txOthers") || id === "funeral" && Object.hasOwn(data.answers, "funeralDetails"));
+  if (reopened || editing && !stableGiftField && !appendingGift && !preservingGift && Object.hasOwn(data.answers, id) &&
+  JSON.stringify(data.answers[id]) !== JSON.stringify(result.value)) {
+    const fields = questions(current, data.answers);
+    let retained = answersBefore(id);
+    if (reopened || active.planStep || active.independentCheck) {
+      const trial = { ...data.answers, [id]: result.value }, keep = new Set(questions(current, trial).map((q) => q.id));
+      retained = Object.fromEntries(Object.entries(trial).filter(([key]) => keep.has(key))), /^org(?:Gift|Name|Item|Amount)\d+$/.
+      test(id) && delete retained["orgRequest" + id.match(/\d+$/)[0]];
+    }
+    if (losesDetails(fields, data.answers, retained, id)) {
+      const expected = active, epoch = generation, approved = await confirmAnswerRemoval();
+      if (active !== expected || generation !== epoch || stage !== "chat") return;
+      if (!approved) {
+        editing = null, pendingCheck = null, ask();
+        return;
+      }
+    }
+    if (reopened) {
+      const detail = id === "txAdditional" ? "txOthers" : "funeralDetails";
+      Object.hasOwn(retained, detail) || withdrawAnswer(current, data, detail);
     }
   }
-  if (editing && result.value === adviceOption && active.giftMenu && Object.hasOwn(data.answers, id) && ![doneGifts, noExtra].
-  includes(data.answers[id])) {
+  if (preservingGift) {
     data.answers.adviceOverride = keepForAdvice, setAdviceFor(sentence(adviceForPatterns.earlierChoices, wording(active.
     label))), editing = null, ask("extraRequest");
     return;
@@ -1032,10 +1064,10 @@ g later gifts or notes. Keep them, or continue if you intend to replace those la
   if (editing && !stableGiftField && receipts.clear(), data.answers[id] = result.value, id === "adviceFor" && delete data.
   adviceForFormat, id === "extraRequest" && (pendingGiftRequest?.shown === v ? data.extraRequestFormat = pendingGiftRequest.
   format : delete data.extraRequestFormat, pendingGiftRequest = null), deliberate.push({ id, part }), pendingCheck?.id ===
-  id && pendingCheck.cards.length === cards.length && (result.value === YES || result.value === "Yes, that fits" || acceptedTerms) ?
+  id && pendingCheck.cards.length === cards.length && (confirmedChoice || result.value === "Yes, that fits" || acceptedTerms) ?
   (data.confirmedChecks ||= {})[id] = pendingCheck.cards : data.confirmedChecks && delete data.confirmedChecks[id], pendingCheck =
-  null, result.value === YES) for (const key of coveredLater(id, current, data.answers)) receipts.set(key, id);
-  if (pendingGiftWho = null, editing || id === "funeral" && Object.hasOwn(data.answers, "funeralDetails")) {
+  null, confirmedChoice) for (const key of coveredLater(id, current, data.answers)) receipts.set(key, id);
+  if (pendingGiftWho = null, editing || reopened) {
     const sorted = {};
     for (const q of questions(current, data.answers)) Object.hasOwn(data.answers, q.id) && (sorted[q.id] = data.answers[q.
     id]);
@@ -1141,7 +1173,7 @@ xtraTotal"].includes(q.giftField)) continue;
     if (value === skipped ? answer = el("dd", "For professional review") : savedFormat ? answer = el("dd", restoreWording(
     savedFormat)) : authored ? answer = el("dd", value === YES ? "Confirmed" : friendlyValue(value, current)) : answer =
     verbatim("dd", formatValue(value)), row.append(el("dt", label), answer, b), current.key === "US-TX" && q.id === "mar\
-riage" && value !== skipped && row.append(el("dd", texasInformalMarriage, "review-guidance")), data.answers[q.id] === YES) {
+riage" && value !== skipped && row.append(el("dd", texasInformalMarriage, "review-guidance")), authored && value === YES) {
       const description = el("ul", void 0, "review-conditions");
       for (const c of copyFor(q, all)) {
         const accepted = c.options.find((o) => o.value === YES)?.label || "Confirmed", li = el("li", translatedList([c.title,
@@ -1167,8 +1199,14 @@ function setDownloadTermsLink() {
   downloadTerms.querySelector("a").hash = "responsibility/" + current.key + "/" + pageLanguage(), downloadTerms.querySelector(
   "#download-terms-french").hidden = current.key !== "CA-QC" || pageLanguage() === "fr";
 }
+function finalBusy() {
+  return pending || guestSaving || !1;
+}
 function syncDownloadButtons() {
-  downloadTrigger && (downloadTrigger.disabled = pending), saveZip.disabled = pending;
+  const locked = finalBusy();
+  downloadTrigger && (downloadTrigger.disabled = locked), saveZip.disabled = locked;
+  for (const action of done.querySelectorAll("[data-change-answers], [data-account-save], .client-kit-save button"))
+    action.disabled = locked;
 }
 function updateDownloadConsent() {
   acceptTerms.checked || (cancelDownload(), $("kit-status").textContent = "", $("zip-status").textContent = ""), syncDownloadButtons();
@@ -1181,8 +1219,8 @@ downloadConsentDialog.addEventListener("close", () => {
   stage === "finished" && acceptTerms.focus();
 });
 async function startDownload(allowOffer) {
-  return pending || stage !== "finished" || sponsorDialog.open || !hasDownloadConsent() ? void 0 : generateZip($("kit-st\
-atus"), null);
+  return finalBusy() || stage !== "finished" || sponsorDialog.open || !hasDownloadConsent() ? void 0 : generateZip($("ki\
+t-status"), null);
 }
 $("dismiss-sponsor").addEventListener("click", () => sponsorDialog.close());
 sponsorDialog.addEventListener("click", (event) => {
@@ -1199,7 +1237,7 @@ saveZip.addEventListener("click", () => {
   sponsorDialog.open && offerReceipt && generateZip($("zip-status"), offerReceipt);
 });
 async function generateZip(status, receipt) {
-  if (pending || stage !== "finished" || receipt && !sponsorDialog.open || !hasDownloadConsent()) return;
+  if (finalBusy() || stage !== "finished" || receipt && !sponsorDialog.open || !hasDownloadConsent()) return;
   pending = !0;
   const attempt = ++downloadAttempt, work = downloadWork = new AbortController();
   syncDownloadButtons(), status.className = "", status.textContent = "Preparing your files\u2026";
@@ -1258,10 +1296,12 @@ ning.", wording(businessFile))));
   const editBeforeDownload = button(
     "Review my answers",
     () => {
-      pending || showReview();
+      finalBusy() || showReview();
     },
     "text-btn"
-  ), downloadLabel = notes ? "Download notes" : "Download will";
+  );
+  editBeforeDownload.dataset.changeAnswers = "";
+  const downloadLabel = notes ? "Download notes" : "Download will";
   downloadTrigger = button(downloadLabel, () => startDownload(!0), "primary-btn"), saveZip.textContent = downloadLabel, $(
   "download-consent-title").textContent = downloadLabel, agreementText.textContent = downloadAgreement(output), setDownloadTermsLink(),
   acceptTerms.checked = !1, syncDownloadButtons(), downloadTrigger.setAttribute("aria-describedby", agreementText.id);
@@ -1318,24 +1358,35 @@ for (const item2 of [$("opening"), reply])
   item2.addEventListener("keydown", (e) => {
     e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), item2.form.requestSubmit());
   });
+async function rewindAnswer(id, index, partIndex) {
+  if (losesDetails(questions(current, data.answers), data.answers, answersBefore(id), id)) {
+    const epoch = generation, expected = active;
+    if (!await confirmAnswerRemoval() || generation !== epoch || active !== expected) return;
+  }
+  index !== void 0 && (deliberate.length = Math.max(0, index));
+  const previous = data.confirmedChecks?.[id], at = Array.isArray(previous) && previous.length > partIndex ? partIndex :
+  0;
+  data.answers = priorTo(id), pendingCheck = at ? { id, cards: previous.slice(0, at) } : null, editing = null, ask(id, at);
+}
 $("undo").addEventListener("click", () => {
   if (busy) return;
   if (part > 0) {
     ask(active.id, part - 1);
     return;
   }
-  receipts.clear(), giftCue = null;
-  let last;
-  for (; deliberate.length && !last; ) {
-    const candidate = deliberate.pop();
-    Object.hasOwn(data.answers, candidate.id) && (last = candidate);
-  }
-  const old = last?.id || questions(current, data.answers).findLast((q) => Object.hasOwn(data.answers, q.id))?.id;
-  if (old) {
-    const previous = data.confirmedChecks?.[old], at = Array.isArray(previous) && previous.length > last?.part ? last.part :
-    0;
-    data.answers = priorTo(old), pendingCheck = at ? { id: old, cards: previous.slice(0, at) } : null, ask(old, at);
-  }
+  const index = deliberate.findLastIndex((entry) => Object.hasOwn(data.answers, entry.id)), last = deliberate[index], old = last?.
+  id || questions(current, data.answers).findLast((q) => Object.hasOwn(data.answers, q.id))?.id;
+  old && rewindAnswer(old, index, last?.part);
+});
+guardLanguageChanges(async (requested, signal) => {
+  if (clientLeaving) return;
+  if (!data.place) return () => {
+  };
+  if (finalBusy()) throw Error("Wait for the download to finish.");
+  const epoch = generation;
+  if (await confirmLanguageRestart(documentLanguage(), requested, !1, signal) && !(signal?.aborted || generation !== epoch ||
+  clientLeaving || finalBusy()))
+    return startAgain;
 });
 const resetDialog = $("reset-dialog"), confirmReset = () => {
   stage !== "home" && resetDialog.showModal();
@@ -1344,9 +1395,15 @@ $("back-home").addEventListener("click", confirmReset);
 $("restart").addEventListener("click", confirmReset);
 $("keep").addEventListener("click", () => resetDialog.close());
 $("clear").addEventListener("click", () => {
-  resetDialog.close(), reset(), geo.resetConfirmation(), window.scrollTo({ top: 0, behavior: "instant" }), $("hero-title").
-  focus({ preventScroll: !0 });
+  resetDialog.close(), startAgain();
 });
+function startAgain() {
+  if (reset(), geo.resetConfirmation(), reading) {
+    $("welcome").hidden = !0, clearInfoOnRestore?.(!0);
+    return;
+  }
+  window.scrollTo({ top: 0, behavior: "instant" }), $("hero-title").focus({ preventScroll: !0 });
+}
 let reading = !1;
 const clearInfoOnRestore = setUpInformationNavigation({
   main: $("main"),

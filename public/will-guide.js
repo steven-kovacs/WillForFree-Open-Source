@@ -89,9 +89,13 @@ export function focusDownloadTerms(root, hash) {
 if (typeof document !== "undefined") {
   const terms = document.getElementById("responsibility");
   if (terms) {
-    window.addEventListener("hashchange", () => {
-      setupLocationGuidance(document);
-      if (location.hash) focusDownloadTerms(document, location.hash);
+    window.addEventListener("hashchange", async () => {
+      const requested = location.hash;
+      // Let the language observer translate the new rules above the disclosure
+      // before scrolling. Their final height can differ by several lines.
+      await setupLocationGuidance(document);
+      if (location.hash !== requested) return;
+      if (requested) focusDownloadTerms(document, requested);
       else terms.querySelector("details").open = false;
     });
     const initialHash = location.hash;
