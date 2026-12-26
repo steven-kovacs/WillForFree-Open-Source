@@ -74,12 +74,15 @@ function cancelAnswerPDF() {
 function cancelDownload() {
   downloadAttempt++, downloadWork?.abort(), downloadWork = void 0, pending = !1;
 }
-function loadKitTools() {
+function loadKitTools(signal) {
   if (!kitTools) {
-    const retry = (document.querySelector('meta[name="wff-kit-module"]')?.content || "/kit.js") + "?retry=" + kitLoadAttempts;
-    kitTools = (kitLoadAttempts ? import(retry) : import("./kit.js")).catch((error) => {
-      throw kitTools = null, kitLoadAttempts++, Error("Could not load the document tools. Please retry.", { cause: error });
-    });
+    const retry = (document.querySelector('meta[name="wff-kit-module"]')?.content || "/kit.js") + "?retry=" + kitLoadAttempts,
+    loading = kitLoadAttempts ? import(retry) : import("./kit.js"), forget = () => {
+      kitTools === attempt && (kitTools = null, kitLoadAttempts++);
+    }, attempt = loading.catch((error) => {
+      throw forget(), Error("Could not load the document tools. Please retry.", { cause: error });
+    }).finally(() => signal.removeEventListener("abort", forget));
+    kitTools = attempt, signal.addEventListener("abort", forget, { once: !0 });
   }
   return kitTools;
 }
@@ -451,16 +454,17 @@ tn")), review.append(actions), stageTitle(current.label), paintStage(), startOf(
       const request = answerWork = new AbortController();
       download.disabled = !0, status.textContent = "Preparing your answers PDF\u2026";
       try {
-        const { makeAnswerPDF, save } = await loadKitTools();
+        const { makeAnswerPDF, save } = await loadKitTools(request.signal);
         if (request.signal.aborted || epoch !== generation || !download.isConnected) return;
         const partial = { ...data };
         was && saveDetail(partial, details);
         const record = snapshot?.record || [["Question to discuss", issue], ...maineChoice ? [["Find your Maine probate \
 court", maineProbateCourts]] : []], earlier = snapshot ? usingPageLanguage(() => planningEntries(snapshot.place, record)) :
         [], matters = usingPageLanguage(() => mattersForReview(current, noteState.answers, void 0, all, record, partial.
-        reviewNotes, void 0, savedAnswerText(noteState, "extraRequest"))), filename = usingPageLanguage(() => display("W\
-illForFree-my-answers.pdf")), pdf = await makeAnswerPDF(current, snapshot ? [] : fallbackRows(), { partial: !0, earlier,
-        matters }, request.signal);
+        reviewNotes, void 0, savedAnswerText(noteState, "extraRequest")));
+        !was && details && matters.push(["For local advice", details, !0]);
+        const filename = usingPageLanguage(() => display("WillForFree-my-answers.pdf")), pdf = await makeAnswerPDF(current,
+        snapshot ? [] : fallbackRows(), { partial: !0, earlier, matters }, request.signal);
         if (request.signal.aborted || epoch !== generation || !download.isConnected) return;
         save(new Blob([pdf], { type: "application/pdf" }), filename), status.textContent = "Your answers PDF is download\
 ing.";
@@ -1012,8 +1016,8 @@ eep your answers to use later.", { returnable: !0, choice: turn.label || label |
     ask(editing);
     return;
   }
-  const replacement = pendingGiftWho && id === giftKey("extraRecipient", pendingGiftWho.n);
-  replacement && (data.answers[giftKey("extraWho", pendingGiftWho.n)] = pendingGiftWho.who);
+  const replacement = pendingGiftWho && id === giftKey("extraRecipient", pendingGiftWho.n), previousAnswers = data.answers;
+  replacement && (data.answers = { ...previousAnswers, [giftKey("extraWho", pendingGiftWho.n)]: pendingGiftWho.who });
   const stableGiftField = ["extraAmount", "extraItem", "extraRecipient", "extraWho"].includes(active.giftField), appendingGift = active.
   giftMenu && [doneGifts, noExtra].includes(data.answers[id]) && [item, cash].includes(result.value), preservingGift = editing &&
   result.value === adviceOption && active.giftMenu && Object.hasOwn(data.answers, id) && ![doneGifts, noExtra].includes(
@@ -1047,8 +1051,8 @@ eep your answers to use later.", { returnable: !0, choice: turn.label || label |
     return;
   }
   if (editing && (replacement || JSON.stringify(data.answers[id]) !== JSON.stringify(result.value)))
-    if (revisitChoices(current, data, id, data.answers[id], result.value), ["extraAmount", "extraItem", "extraRecipient",
-    "extraWho"].includes(active.giftField))
+    if (revisitChoices(current, data, id, data.answers[id], result.value, previousAnswers), ["extraAmount", "extraItem",
+    "extraRecipient", "extraWho"].includes(active.giftField))
       active.giftField === "extraWho" && delete data.answers[giftKey("extraRecipient", active.giftNumber)], active.giftField ===
       "extraItem" && (withdrawAnswer(current, data, giftKey("extraFit", active.giftNumber)), giftCue = null);
     else if (active.planStep || active.independentCheck) {
@@ -1244,7 +1248,7 @@ async function generateZip(status, receipt) {
   const valid = () => attempt === downloadAttempt && acceptTerms.checked && stage === "finished" && (!receipt || sponsorDialog.
   open);
   try {
-    const { createKit, save } = await loadKitTools();
+    const { createKit, save } = await loadKitTools(work.signal);
     if (!valid()) return;
     const sponsored = receipt && receipt.until > Date.now() ? receipt : null, language = documentLanguage(), state = structuredClone(
     data);

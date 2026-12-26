@@ -95,7 +95,7 @@ export function giftList(a) {
   const first=ordinaryGifts(a);
   return [...first,...organizationEntries(a).filter(g=>g.recipient && g.recipient!==skipped && ![undefined,skipped].includes(g.amount || g.description)).map(g=>({...g,n:first.length+g.n,organization:true,type:g.kind==="item"?item:cash,confirmedTotal:a["orgTotal"+g.n]}))];
 }
-const cashRecipientKey = gift => (gift.organization || gift.who === "A charity" ? "charity|" : "person|") + giftIdentity(gift.recipient);
+const cashRecipientKey = (gift, identity = giftIdentity) => (gift.organization || gift.who === "A charity" ? "charity|" : "person|") + identity(gift.recipient);
 
 // A total approves the exact entries that precede it, including the spelling
 // to print. California can combine charity payments from both gift menus.
@@ -153,14 +153,19 @@ export function needsAdvice(a) {
   }
   return false;
 }
-export const giftIdentity = v => (v || "").normalize("NFKC").toLocaleLowerCase("en").replace(/[’']/gu,"").replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim();
+// Keep the original separators in free-text notes. A left quotation mark
+// can occur in those notes, but is not accepted in printed recipient names.
+export const earlierGiftIdentity = v => (v || "").normalize("NFKC").toLocaleLowerCase("en").replace(/[’']/gu,"").replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim();
+export const giftIdentity = v => earlierGiftIdentity((v || "").replaceAll("ʼ",""));
 // Compare descriptions in their original language even when the interview
 // has since changed language. These words do not distinguish two objects.
 // Leave the visitor's actual description, markings and numbers intact.
 const itemPrefix = /^(?:(?:my|the|a|an|mon|ma|mes|mi|mis|mein(?:e[rsnm]?)?|il mio|la mia|i miei|le mie|mio|mia|miei|mie|mijn|min|mit|mitt|mine|mina|minun|minu|minn|mín|o meu|a minha|os meus|as minhas|meu|minha|meus|minhas|můj|má|mé|moje|moji|môj|mój|moj|moja|moją|moju|mojí|moich) )+/u;
 const itemSuffix = / (?:min|mitt|mit|minn|mín|mine|tiegħi)$/u;
-export function itemIdentity(v) {
-  const key=giftIdentity(v);
+// Previously distinct keepsakes can now match. Keep both editable until
+// the owner distinguishes them. New entries and preparation use the full check.
+export function itemIdentity(v, draft = false) {
+  const key = draft ? earlierGiftIdentity(v) : giftIdentity(v);
   return key.replace(/^我的\s*/u,"").replace(itemPrefix,"").replace(itemSuffix,"") || key;
 }
 // Identify only the kind of gift in ordinary conversation. Never infer a binding amount, recipient or description.
@@ -168,7 +173,7 @@ export function itemIdentity(v) {
 export function itemOwnershipIssue(text) {
   // Do not treat an explicit no-loan or fully repaid description as current
   // borrowing. Keep checking the rest for any conflicting ownership terms.
-  const description = text.replace(/(?<!\bnot )\b(?:without a loan|with (?:the |my )?loan (?:fully repaid|paid (?:off|in full)))[.!]?$/iu, "");
+  const description = text.replace(/(?<!\bnot )\b(?:without a loan|with (?:no loan|a (?:fully repaid|paid[ -]off) loan|(?:the |my )?loan (?:fully repaid|paid (?:off|in full))))[.!]?$/iu, "");
   return purchaseInProgress(description) || /(?<![\p{L}\p{M}\p{N}_])(?:leased|lease|leasing|financed|financing|rented|rental|borrowed|on loan|lien|mortgaged|encumbered|loan|owing|owe|co[ -]?own(?:ed|s)?|joint(?:ly)?[ -]owned|shared ownership|not (?:mine|solely mine)|(?:does|do) not belong to (?:me|us)|on behalf of|for the account of|(?:has|have) lent (?:it )?to me|(?:lent|loaned) to (?:me|us)|(?:lent|loaned|lends|loans) (?:me|us)|(?:i|we) (?:have|need) to return (?:it )?to|(?:do not|don['’]t|only partly|partially) own|own (?:together|jointly|with)|(?:i|we) (?:(?:am|are) )?(?:still )?paying (?:off|for)|(?:on|in) instal{1,2}ments|(?:i|we) (?:(?:currently|still) )?(?:rent|lease|owe on)|not (?:yet |fully )?paid off|belongs to (?:my|our|another|someone)|owned by (?:my|our|someone))(?![\p{L}\p{M}\p{N}_])/iu.test(description);
 }
 export function giftIntents(v) {
@@ -191,8 +196,16 @@ export function workGiftsForReview(answers) {
   if (answers.businessOwnership !== ownsBusiness) return [];
   return giftList(answers).filter(g => g.type === item && describesWorkEquipment(g.description));
 }
+export const giftNameAdvice = "The will PDF cannot print that spelling faithfully. Keep the exact name for local advice, or change the gift choice.";
+// In both editions only the married-with-children form allows 50 characters
+// in the separate gift recipient boxes. Keep earlier spellings in notes.
+export const texasGiftNameLimit = a => a.marriage === "Married, spouse living" && a.descendants === "I have children or grandchildren" ? 50 : 40;
+export function texasGiftsForReview(p, a) {
+  if (p.key !== "US-TX") return [];
+  return instrumentGifts(p,a).filter(g => !g.organization && g.recipient.length > texasGiftNameLimit(a));
+}
 export function wishesProfile(p, a, issues={}) {
-  return (needsAdvice(a) || Object.keys(issues).length || workGiftsForReview(a).length || planningReview(p,a,ordinaryGifts(a).length)) && !["planning","professional"].includes(p.route)
+  return (needsAdvice(a) || Object.keys(issues).length || workGiftsForReview(a).length || texasGiftsForReview(p,a).length || planningReview(p,a,ordinaryGifts(a).length)) && !["planning","professional"].includes(p.route)
     ? { ...p, route: "planning", use: "planning" } : p;
 }
 export function notesEntries(a) {
@@ -272,7 +285,7 @@ export function extraQuestions(p, a) {
     if (ca) opt("extraWho","Recipient type","Who should receive this cash gift?",["An adult","A charity"]);
     input("extraRecipient","Recipient",ca && g.who==="A charity" ? "Enter the charity’s full registered name exactly as you verified it." : "What is the full legal name of the adult receiving this gift? A relationship like “my sister” alone is not enough.",ca && g.who==="A charity" ? "charity":"name");
     if (g.type===cash && g.recipient && g.amount) {
-      const key=cashRecipientKey(g);
+      const key=cashRecipientKey(g,p.archivedGiftIdentity);
       const earlier=totals.get(key) || 0, total=earlier+Number(g.amount);
       if (earlier) opt("extraTotal","Combined cash gifts",sentence("You have already entered a cash gift for {0}. These entries add up to {1} {2}. Is that the total you want to leave to this recipient?", g.recipient, currency, wholeNumber(total)),[confirmCash(currency,total),correctCash]);
       totals.set(key,total);

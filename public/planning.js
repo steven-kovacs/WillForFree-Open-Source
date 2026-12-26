@@ -115,15 +115,29 @@ export function canGiveToOrganization(p,kind,row) {
   if(p.route==='official')return p.key==='US-CA' && kind==='cash' && row<=5;
   return ['paper','handwriting'].includes(p.route) && (['CA','GB','AU','NZ','IE','SG'].includes(p.country) || ['DE','PL','US-AK','US-HI','US-IA','US-ID','US-MA','US-ME','US-MI','US-MT','US-ND','US-NE','US-NY','US-SC','US-UT','US-WA'].includes(p.key));
 }
+// A California gift awaiting a replacement name still occupies its row.
+// An older draft may already have terms for the final available row.
+// Preserve them until the new recipient has actually been provided.
+function reservedRows(p,a,count) {
+  if (p.key!=='US-CA'||p.route!=='official') return count;
+  let slots=count;
+  for (let n=1;n<=5;n++) {
+    const suffix=n===1?'':n;
+    if (a['extraWho'+suffix] && a['extraAmount'+suffix] && !Object.hasOwn(a,'extraRecipient'+suffix)) slots++;
+  }
+  for (let n=1;slots>count&&n<=5-count;n++)
+    if (a['orgTerms'+n]) slots=Math.min(slots,5-n);
+  return slots;
+}
 export function organizationQuestions(p,a,ordinary,currency,confirmCash,identity) {
-  const list=[],totals=new Map();
+  const list=[],totals=new Map(),offset=reservedRows(p,a,ordinary.length);
   for(const g of ordinary)if(g.who==='A charity' && g.amount)totals.set(identity(g.recipient),(totals.get(identity(g.recipient))||0)+Number(g.amount));
   for(let n=1;;n++) {
     const key=stem=>orgKey(stem,n), val=a[key('Gift')];
     list.push(q(key('Gift'),orgTitle,n===1?'Would you like to leave money or an item to an organization?':'Another gift to an organization?', ['I’m done',orgCash,orgItem],{lines:n===1?[orgGiftHelp]:[]}));
     if(![orgCash,orgItem].includes(val))break;
-    const cash=val===orgCash, supported=canGiveToOrganization(p,cash?'cash':'item',ordinary.length+n);
-    const suffix=(label)=>sentence('Gift {0} · {1}',ordinary.length+n,wording(label));
+    const cash=val===orgCash, supported=canGiveToOrganization(p,cash?'cash':'item',offset+n);
+    const suffix=(label)=>sentence('Gift {0} · {1}',offset+n,wording(label));
     list.push(q(key('Name'),suffix('Organization name'),orgName,[],{kind:supported?'charity':'notes',lines:[supported ? orgAdvice : forReview]}));
     list.push(cash?q(key('Amount'),suffix('Amount'),sentence('Use a whole amount in {0}, between 1 and 999,999.',currency),[],{kind:'amount'}):q(key('Item'),suffix('Keepsake'),'Which item would you like to give?',[],{kind:supported?'item':'notes'}));
     if(supported){
@@ -142,6 +156,7 @@ export function organizationQuestions(p,a,ordinary,currency,confirmCash,identity
   return list;
 }
 export function planningReview(p,a,ordinaryCount=0) {
+  ordinaryCount=reservedRows(p,a,ordinaryCount);
   return Object.values(a).includes(skipped) || Object.entries(a).some(([id,value])=>/^org(?:Terms|Total)\d+$/.test(id) && value===deferred) || a.petPlan===customPet ||
     a.petPlan===transfer && (!canTransferPets(p) || !hasCareAnswer(a.petCarer)) ||
     organizationEntries(a).some(g=>!canGiveToOrganization(p,g.kind,ordinaryCount+g.n));

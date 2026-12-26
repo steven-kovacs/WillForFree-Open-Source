@@ -1833,6 +1833,17 @@ const giftRefusals = {
   sv: /lägg inte till|inte lägga till|vill inte (?:ge|lägga till|testamentera)/u,
   "zh-Hans": /(?:不(?:要|用|必|想|打算)|别|別)(?:再)?(?:添加|增加|加入|写入|寫入|纳入|納入|留下|赠与|贈與)/u,
 };
+// The menu already recognizes requests to leave out a gift. At a name
+// or item field, check for an explicit instruction at the start of the entry
+// even if a saved answer is reopened in another language.
+const omissionRequests = [
+  /^(?:please )?(?:do not|don't) (?:add|include|list|name|appoint|give|leave)(?: |$)/u,
+  /^(?:(?:please )?(?:exclude|remove|delete|omit|leave out)|please skip|i refuse|no gifts? (?:to|for)|(?:anyone|anybody|everyone|everybody) (?:but|except)) \S/u,
+  /^neither .+ nor \S/u,
+  ...Object.values(giftRefusals),
+];
+const requestsOmission = text => omissionRequests.some(rule => rule.exec(text)?.index === 0);
+
 export function declinesGift(raw) {
   return Boolean(giftRefusals[currentLanguage()]?.test(normalize(raw)));
 }
@@ -2234,6 +2245,7 @@ const unnamedPeople = [
 ];
 export function unnamedPerson(text) {
   const value=normalize(text).replace(/[.!?;,，。！？]+$/u,"").trim();
+  if (requestsOmission(value) || /^(?:not \S+ \S+.*|no one else|nobody else)$/u.test(value)) return true;
   const plain=recipientDescription(value,currentLanguage());
   // The answer can be in a different supported language from the interview.
   // Require a complete description, never a surname match on its own.
@@ -2292,6 +2304,7 @@ const nameConditions = [
 ].map(pattern => new RegExp("(?<![\\p{L}\\p{M}])(?:" + pattern.source + ")(?![\\p{L}\\p{M}])", "u"));
 export function includesNameCondition(raw) {
   const value = normalize(raw);
+  if (requestsOmission(value)) return true;
   return /(?:若|假如|如果|倘若)(?:他|她|该人|受益人)?(?:在我去世后仍(?:然)?(?:在世|健在|活着)|比我活得久|后于我去世)/u.test(value)
     || nameConditions.some(pattern => pattern.test(value));
 }
@@ -2319,6 +2332,46 @@ export function describesSecurities(raw) {
   const value = normalize(raw).replace(/[.!?;,，。]+$/u, "").trim();
   return value === "actions" || /(?:股票|股份|有价证券)/u.test(value) ||
     stockNames.some(term => includesTerm(value,term,false));
+}
+
+// Only a complete monetary expression counts here. Preserve a coin, photograph,
+// model number or engraving that happens to mention its denomination or value.
+const moneyUnit = /^(?:aud|cad|chf|czk|dkk|eur|gbp|isk|nok|nzd|pln|sek|sgd|usd|(?:us |canadian |australian |new zealand |singapore )?dollars?(?: canadiens?| américains?)?|d[oó]lar(?:es)?(?: estadounidenses?| canadienses?)?|dolár(?:e|ov)?|(?:british )?pounds?(?: sterling)?|(?:swiss )?francs?|euros?|euroa|eurot|eura|ewro|korun(?:a|y)?|kč|kr[oó]n(?:a|e|er|or|ur)|zł|z[łl]ot(?:y|e|ych)|元|美元|加元|澳元|欧元|英镑)$/u;
+const sharedItem = /(?<![\p{L}\p{M}\p{N}_])(?<!no longer |formerly |previously |not )(?:jointly held|held jointly|held in common|co held|(?:partly|partially) owned|i own in part|i sameje|jestem współwłaściciel(?:em|ką)|[fb]'koproprjetà)(?![\p{L}\p{M}\p{N}_])/u;
+const unpaidItem = /(?:^| )(?:with (?:an outstanding balance|outstanding payments|payments (?:still )?(?:outstanding|remaining))|not (?:yet |fully )?paid(?: in full| for)?|(?:partly|partially) paid|on a payment plan|(?:am |are )?buying on credit|still (?:make|have) payments on)$/u;
+
+const numberWords = new Set(("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen " +
+  "seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion " +
+  "un deux trois quatre cinq sept huit neuf dix cent cents mille millier milliers millions " +
+  "cien doscientos trescientos cuatrocientos quinientos seiscientos setecientos ochocientos novecientos mil " +
+  "cem duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos").split(" "));
+const amountWord = word => numberWords.has(word) || /^(?:ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)?(?:hundert|tausend)$/u.test(word);
+function monetaryAmount(key) {
+  const value = key.replace(/^(?:(?:sum|gift|amount) of |(?:cheque|check) for )/u,"")
+    .replace(/ (?:only|en efectivo|in cash)$/u,"");
+  if (/^[零〇一二两三四五六七八九十百千万亿]+(?:元|美元|加元|澳元|欧元|英镑)$/u.test(value)) return true;
+  // A payee appended to an amount does not turn it into a physical item.
+  const payment = /^\p{Nd}[\p{Nd} ]*([\p{L} ]+?) to \S/u.exec(value);
+  if (payment && moneyUnit.test(payment[1])) return true;
+  const unit = value.replace(/^\p{Nd}[\p{Nd} ]*|[\p{Nd} ]*\p{Nd}$/u, "").trim();
+  if (unit !== value) return !unit || unit === "us" || moneyUnit.test(unit);
+  const words = value.split(" ");
+  const prefix = moneyUnit.test(words[0]);
+  if (prefix) words.shift();
+  if (!amountWord(words[0])) return false;
+  const end = words.findIndex(word => !amountWord(word) && word !== "and");
+  if (prefix) return end === -1;
+  return end > 0 && moneyUnit.test(words.slice(end).join(" ").replace(/^de /u,""));
+}
+
+export function keepsakeIssue(raw, itemIdentity) {
+  const {description} = keepsakeDescription(raw);
+  if (requestsOmission(description)) return "reword";
+  if (monetaryAmount(itemIdentity(description))) return "ineligible";
+  const text = description.replace(/[\p{Pd}\s]+/gu," ");
+  if (sharedItem.test(text) || unpaidItem.test(text) || /^not (?:my|our) | belonging to someone else$/u.test(text))
+    return "ownership";
+  return describesSecurities(raw) ? "ineligible" : "";
 }
 
 export function localWordingIssue(raw,kind,{specific=false}={}) {

@@ -1223,3 +1223,35 @@ test("localized instructions to leave a cash gift out keep the current gift choi
     }
   }
 }));
+
+test("an instruction to omit a person or keepsake cannot become a name or a gift",()=>withCatalogs(async()=>{
+  const place={country:"CA",region:"ON"};
+  const state=fixture(place,{household:"Children first",extra:cash,extraAmount:"550",
+    extraRecipient:"Luca Quill",extraAfter:item,extraItem2:"my gold watch",extraRecipient2:"Mae Reed"});
+  const fields=questions(on,state.answers);
+  for(const [id,raw] of [
+    ["children","Luca Quill, not Mae Reed"],["extraRecipient","Not Luca Quill."],
+    ["extraRecipient","No incluyas a Luca Quill"],["extraRecipient","N’ajoutez pas Mae Reed"],
+    ["extraItem2","Don’t add my watch"],["extraItem2","Do not include my gold watch"],
+    ["children","Luca Quill, exclude Mae Reed"],["extraRecipient","Please exclude Luca Quill"],
+    ["extraRecipient","No gift for Luca Quill"],["extraRecipient","Remove Luca Quill"],
+    ["extraRecipient","Anyone except Luca Quill"],["extraRecipient","Neither Luca Quill nor Mae Reed"],
+    ["extraRecipient","I refuse Luca Quill"],["extraRecipient","Please delete Luca Quill"],
+    ["extraRecipient","Exclude Luca Quill"],["extraItem2","Remove my watch"],
+  ]){
+    const field=fields.find(q=>q.id===id);
+    assert.ok(readAnswer(field,raw,state.answers).error,raw);
+    const old=structuredClone(state);
+    old.answers[id]=id==="children"?raw.split(", "):raw;
+    const draft=validateState(old,false,true);
+    assert.deepEqual(draft.answers[id],old.answers[id]);
+    assert.throws(()=>validateState(draft,true),{answerId:id});
+    assert.equal(readAnswer(note,raw).value,raw);
+  }
+  await setLanguage("es",{remember:false});
+  const who=fields.find(q=>q.id==="extraRecipient");
+  assert.ok(readAnswer(who,"No incluyas a Luca Quill",state.answers).error);
+  for (const raw of ["No Kim","Noël Notte","Nora Notley","Mae Not","Skip Reed","Will Baker","Noelle Reed"])
+    assert.equal(readAnswer(who,raw).value,raw);
+  assert.deepEqual(validateState(state,true).answers,state.answers);
+}));

@@ -1134,3 +1134,33 @@ test("conditions must not become part of a name, including after changing langua
     assert.deepEqual(validateState(state,true),state);
   } finally { await setLanguage("en",{remember:false}); }
 });
+
+test("former paper gifts remain readable only in planning transcripts after a move to fixed forms",()=>{
+  const cash="Give a fixed sum of money", item="Give a particular keepsake";
+  const inputs={extra:cash,extraRecipient:"Sam O'Neill",extraAmount:"500",extraAfter:cash,
+    extraRecipient2:"Sam OʼNeill",extraAmount2:"300",extraAfter2:cash,
+    extraRecipient3:"Sam O'Neill",extraAmount3:"250",extraAfter3:item,
+    extraRecipient4:"Ari Bell",extraItem4:"Blue watch",extraAfter4:"I’m done"};
+  const old=fixture(home("US","UT"),inputs);
+  let drop=false;
+  for(const key of Object.keys(old.answers)){
+    drop ||= key==="firstInstrument";
+    if(drop)delete old.answers[key];
+  }
+  // The earlier recipient keys grouped only payments one and three.
+  delete old.answers.extraTotal2;
+  old.answers.extraTotal3="Yes, USD 750 in total";
+  old.answers.extraItem4="USD 500";
+  for(const region of ["AZ","CO","FL","KY","MN","NC","OH"]){
+    const prior={...old,place:home("US",region)};
+    const notes=validateState(prior,false,true);
+    assert.equal(notes.purpose,"planning");
+    assert.deepEqual(validateState(notes),notes);
+    const entries=notes.record.map(([,value])=>value);
+    for(const expected of ["Sam O'Neill","Sam OʼNeill","500","300","250","Yes, USD 750 in total","USD 500","Ari Bell"])
+      assert.ok(entries.includes(expected),region+" "+expected);
+    assert.throws(()=>validateState(prior,true));
+    const altered={...prior,answers:{...prior.answers,extraTotal3:"Yes, USD 1,050 in total"}};
+    assert.throws(()=>validateState(altered,false,true));
+  }
+});

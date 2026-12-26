@@ -1,15 +1,15 @@
 import {earlierQuestions, careQuestions, petTerms, canTransferPets, transfer, organizationQuestions, orgItem, orgCash, orgFit, orgTerms, skipped, deferred, orgAdvice, questionToDiscuss, retainedCheckRows, skipEffect} from "./planning.js";
-import {unnamedPerson, describedWill, describesDepiction, describesSecurities, describesWorkEquipment, disclosesPressure, introducedName, includesNameCondition, keepsakeDescription, localWordingIssue, makerConcern, noteConcern, recipientClarification, representsSomeoneElse} from "./local-wording.js";
+import {unnamedPerson, describedWill, describesDepiction, keepsakeIssue, describesWorkEquipment, disclosesPressure, introducedName, includesNameCondition, keepsakeDescription, localWordingIssue, makerConcern, noteConcern, recipientClarification, representsSomeoneElse} from "./local-wording.js";
 import {looksLikeQuestion,localControl} from "./help-language.js";
 import { currentCopy, captureWording, currentLanguage, languages, parseWholeAmount, display, restoreWording, sentence, translatedList, wording } from "./locale.js";
-import { californiaSpouseChoice, offersSurvival, partnerResidue, refusalToBackup, residueRefusalKey, survivalHelp, texasResidueChoices } from "./survival.js";
+import { californiaSpouseChoice, offersSurvival, partnerResidue, refusalToBackup, residueRefusalKey, survivalHelp, texasChildlessSpouseGift, texasResidueChoices } from "./survival.js";
 import { noBusiness, ownsBusiness, soleHeirBusiness } from "./business.js";
 import { interviewCards, namedHeirs, coveredLater, friendlyValue, homeAgeHelp, YES } from "./interview-copy.js";
 import { currentChecks, ownChoicesHelp, priorSpouseHeirsPrompt, undividedEstatePrompt } from "./suitability.js";
 import { estonianRevival, jointWillRules, isMaineCourtReferral, limitsAppointiveProperty, maineChoicePrompt, maineEarlierChoice, mainePaperChoices } from "./procedures.js";
 import { printableName } from "./characters.js";
 import { eligibleAdultName } from "./executor-residence.js";
-import { businessItemAdvice, itemConfirmationIds, ordinaryGifts, giftCurrency, confirmCash, cashApprovals, giftIdentity, extraQuestions, needsAdvice, giftList, itemIdentity, itemOwnershipIssue, doneGifts, finishNotes, bespoke, differentTerms, noExtra, item, cash, adviceOption, correctCash, cancelAdvice, adviceForPatterns, giftRequestPatterns, recordedGiftReference } from "./extras.js";
+import { businessItemAdvice, giftNameAdvice, texasGiftNameLimit, itemConfirmationIds, ordinaryGifts, giftCurrency, confirmCash, cashApprovals, giftIdentity, earlierGiftIdentity, extraQuestions, needsAdvice, giftList, itemIdentity, itemOwnershipIssue, doneGifts, finishNotes, bespoke, differentTerms, noExtra, item, cash, adviceOption, correctCash, cancelAdvice, adviceForPatterns, giftRequestPatterns, recordedGiftReference } from "./extras.js";
 import { hasSensitive } from "./flow.js";
 import { profile, validPlace, copyByHand } from "./markets.js";
 import { benefitsQuestion, supportQuestion, estateConcerns, ctChoices } from "./estate-planning.js";
@@ -64,7 +64,7 @@ export function questions(p, answers = {}) {
     );
   }
   const blank=["fixed","statutory"].includes(p.route);
-  const wishes=[...careQuestions(p,answers),...(blank?[]:extraQuestions(p,answers)),...organizationQuestions(p,answers,ordinaryGifts(answers),giftCurrency(p),confirmCash,giftIdentity)];
+  const wishes=[...careQuestions(p,answers),...(blank?[]:extraQuestions(p,answers)),...organizationQuestions(p,answers,ordinaryGifts(answers),giftCurrency(p),confirmCash,p.archivedGiftIdentity || giftIdentity)];
   // New screens never inherit the answer to a former bundled question. A
   // returning visitor keeps later answers and must complete each new check.
   const riskChecks = ["planning","professional"].includes(p.route) ? [] : [
@@ -606,10 +606,10 @@ const normalize = (s) =>
   s.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en");
 // Compare equivalent printed punctuation while retaining the visitor’s spelling in the will.
 const nameIdentity = value => normalize(value)
-  .replace(/[‘’]/gu, "'").replace(/[‐‑]/gu, "-")
-  // J.P. and J. P. identify the same initials. Leave an undotted name
-  // such as JP and longer words containing periods intact.
-  .replace(/(^| )(?:\p{L}\p{M}*\.)+\p{L}\p{M}*\.?(?= |$)/gu, run => run.replace(/\.(?=\p{L})/gu," "))
+  .replace(/[‘’ʼ]/gu, "'").replace(/ *\p{Pd} */gu, "-")
+  // J.P.Reed, J.P. Reed and J. P. Reed use the same initials. A name
+  // such as JP or a period inside a longer word remains distinct.
+  .replace(/(^|[ -])(?:\p{L}\p{M}*\.)+(?=\p{L})/gu, run => run.replaceAll(".", ". "))
   // A terminal period on a name, suffix or initial does not identify
   // another person. Keep word boundaries and the actual suffix (Jr vs Sr).
   .replace(/ *\.+(?= |$)/gu, "").trim();
@@ -677,6 +677,8 @@ const charityNameError = id => /^orgName\d+$/.test(id) ? orgAdvice
 
 export function readAnswer(q, raw, answers = {}, seenItems = null, compareName = nameIdentity) {
   const result = parseAnswer(q,raw,answers,seenItems,compareName);
+  if (q.texasConflicts && q.giftField === "extraRecipient" && result.value?.length > texasGiftNameLimit(answers))
+    return {advice:result.value,error:giftNameAdvice};
   if (q.kind === "item" && result.value && answers.businessOwnership === ownsBusiness && describesWorkEquipment(result.value))
     return {advice:result.value,error:businessItemAdvice};
   return result;
@@ -740,8 +742,10 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
     return {error:"Enter a full legal name only. If you want to set a condition, use local advice."};
   }
   if (Object.hasOwn(itemErrors, issue)) return {advice:v,error:itemErrors[issue]};
-  if (q.kind === "item" && enteringOrPreparing && !describesDepiction(v) && describesSecurities(v))
-    return {advice:v,error:itemErrors.ineligible};
+  if (q.kind === "item" && enteringOrPreparing && !describesDepiction(v)) {
+    const conflict = keepsakeIssue(v,itemIdentity);
+    if (conflict) return {advice:v,error:itemErrors[conflict]};
+  }
   if (q.giftField === "extraRecipient" || /^orgName\d+$/.test(q.id) && q.kind==="charity") {
     const phrase = v.normalize("NFKC").replace(/\s+/g," ");
     const terms = /\b(?:if|unless|when|whenever|until|after|before|provided|providing|otherwise|conditional|subject to|on condition|only (?:for|at|when|on)|as (?:a |the )?(?:trustee|guardian|executor|custodian|agent)|in trust|on behalf of|for the benefit of|turns|at age|graduates?|graduating|divid(?:e|ed)|equally|instead|must|shall|should)\b/i;
@@ -757,7 +761,7 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
   const unpositioned = enteringOrPreparing && /\p{M}/u.test(v.normalize("NFC"));
   if ((q.giftField === "extraRecipient" && (unpositioned || !printableName(v.normalize("NFC")))) ||
       (unpositioned && ["item","charity"].includes(q.kind)))
-    return { advice: v, error: "The will PDF cannot print that spelling faithfully. Keep the exact name for local advice, or change the gift choice." };
+    return { advice: v, error: giftNameAdvice };
   if (
     ["name", "names", "town"].includes(q.kind) &&
     (unpositioned || !printableName(v.replace(/[,;，、；\n]/g, " ").normalize("NFC")))
@@ -805,8 +809,8 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
           (!depiction && /(?<![\p{L}\p{M}\p{N}_])(?:estate|account|cash|money|land|house|shares|property)(?![\p{L}\p{M}\p{N}_])/iu.test(itemTerms)))))
       return { advice: v, error: q.kind === "item" ? itemErrors.identifying : charityNameError(q.id) };
     const orgNumber=/^orgItem(\d+)$/.exec(q.id || "");
-    if (q.kind==="item" && orgNumber && (seenItems?seenItems.has(itemIdentity(label)):giftList(answers).some(g=>g.type===item && !(g.organization && g.n===ordinaryGifts(answers).length+Number(orgNumber[1])) && itemIdentity(g.description)===itemIdentity(label))))return {error:"That keepsake is already in your list. For two different items, describe what distinguishes this one. To change the earlier gift, edit that entry."};
-    const duplicate = q.kind === "item" && q.giftNumber && (seenItems ? seenItems.has(itemIdentity(label))
+    if (q.kind==="item" && orgNumber && (seenItems?seenItems.has(itemIdentity(label,!enteringOrPreparing)):giftList(answers).some(g=>g.type===item && !(g.organization && g.n===ordinaryGifts(answers).length+Number(orgNumber[1])) && itemIdentity(g.description)===itemIdentity(label))))return {error:"That keepsake is already in your list. For two different items, describe what distinguishes this one. To change the earlier gift, edit that entry."};
+    const duplicate = q.kind === "item" && q.giftNumber && (seenItems ? seenItems.has(itemIdentity(label,!enteringOrPreparing))
       : giftList(answers).some(g => g.type === item && g.n !== q.giftNumber && itemIdentity(g.description) === itemIdentity(label)));
     if (duplicate)
       return { error: "That keepsake is already in your list. For two different items, describe what distinguishes this one. To change the earlier gift, edit that entry." };
@@ -826,6 +830,9 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
       names.length < (q.min || 1) ||
       names.length > (q.max || 8) ||
       names.some((x) => !x) ||
+      // A comma before Jr. or III must not create another beneficiary.
+      // Keep an earlier split list editable until the names are corrected.
+      (enteringOrPreparing && names.slice(1).some(x => /^(?:jn?r|sn?r|ii|iii|iv)\.*$/iu.test(x))) ||
       new Set(names.map(compareName)).size !== names.length
     )
       return {
@@ -1481,6 +1488,18 @@ function earlierConfirmations(state) {
   // preference. Only the latter needs to be answered again.
   const stale = state.answers?.funeral === burialOption && !recordedBurial(state.confirmedChecks?.funeral)
     ? ["funeral"] : [];
+  // A previously separate payee can now belong to an existing group. A
+  // third payment may still carry the old subtotal. Reopen that approval
+  // without discarding individual payments or a request for advice.
+  const a = state.answers;
+  if (a && validPlace(state.place) && Object.keys(a).some(id => /^(?:extraTotal|orgTotal)\d+$/.test(id)) &&
+      Object.entries(a).some(([id,v]) => /^(?:extraRecipient|orgName)\d*$/.test(id) && typeof v === "string" && v.includes("ʼ"))) {
+    for (const q of questions(profile(state.place),a)) {
+      if ((q.giftField==="extraTotal" || /^orgTotal\d+$/.test(q.id)) &&
+          typeof a[q.id]==="string" && /^Yes, .+ in total$/u.test(a[q.id]) && a[q.id]!==q.values[0])
+        stale.push(q.id);
+    }
+  }
   if (state.purpose === "planning") return stale;
   const {country, region} = state.place || {};
   stale.push(...earlierGiftTerms(state));
@@ -1506,6 +1525,16 @@ function earlierConfirmations(state) {
         careQuestions(p,state.answers).some(q => q.id === "petPlan" && q.lines.includes(petTerms)))
       stale.push("petPlan");
     checkDistributionTerms(p,check);
+    // A saved edit from the parent form could still carry its outright
+    // approval after switching to the childless form. Section 2.3 needs
+    // its own confirmation, including on older or relabelled drafts.
+    if (p.key === "US-TX" && state.answers?.marriage === "Married, spouse living" &&
+        state.answers.descendants === "No children or grandchildren" && state.answers.courtOutright === YES) {
+      const cards = state.confirmedChecks?.courtOutright;
+      if (!validCheckCards(cards) || !cards.some(([, , ,...lines]) => lines.some(line =>
+          (typeof line === "string" ? line : line[0]) === texasChildlessSpouseGift)))
+        stale.push("courtOutright");
+    }
     // A saved Yes may refer to a wider group than the court form allows.
     // Revisit only the affected wording, even if the draft changed language.
     if (p.key === "US-TX" || p.key === "US-CA") check("courtOutright", {
@@ -1911,13 +1940,13 @@ export function reopenEligibility(place,state,id){
 }
 // An unchanged question can refer to different people after an edit. Only
 // withdraw positive answers. Preserve unresolved issues and unrelated terms.
-export function revisitChoices(p,state,id,previous,next){
+export function revisitChoices(p,state,id,previous,next,previousAnswers=state.answers){
   const a=state.answers;
   const clear=(...keys)=>{
     for(const key of keys)if(a[key]===YES)withdrawAnswer(p,state,key);
   };
   if (/^(?:extra(?:Recipient|Who|Amount|After)?|org(?:Name|Amount|Gift)|afterPersonal|afterCourt)\d*$/u.test(id)) {
-    const before = cashApprovals({...a,[id]:previous});
+    const before = cashApprovals({...previousAnswers,[id]:previous});
     const after = cashApprovals({...a,[id]:next});
     for (const [key, entries] of before) {
       if (a[key] !== skipped && a[key] !== deferred && entries !== after.get(key))
@@ -1937,6 +1966,8 @@ export function revisitChoices(p,state,id,previous,next){
       if (id === "children") clear("guardianGB");
     }
   }
+  // The same answer key covers two distinct Texas forms.
+  if (id === "descendants" && p.key === "US-TX" && previous !== next) clear("courtOutright");
   if(["executor","alternate"].includes(id))
     clear("fiduciaryFit","executorAgeFit","usExecutorQualification");
   if(/^note(?:Topic|Text)\d+$/u.test(id) && recordsPlanningChoice("noteCheck",a.noteCheck))
@@ -1944,7 +1975,7 @@ export function revisitChoices(p,state,id,previous,next){
   const pet=["petCarer","petBackup"].includes(id) && a.petPlan===transfer;
   if(pet)withdrawAnswer(p,state,"petPlan");
   const residue=["recipient","backup","oneAdult","multiple","txOthers","txAlternates","caBalance","txChoice","txAdditional"].includes(id);
-  const family=["children","partner","spouse","formChildren","household","marriage","descendants"].includes(id);
+  const family=["children","partner","spouse","formChildren","txLiving","household","marriage","descendants"].includes(id);
   const transferChanged=id==="petPlan" && [previous,next].includes(transfer);
   if(/^orgName\d+$/u.test(id)) clear("quebecCareRecipients");
   if(residue || family || pet || transferChanged || /^extra(?:Recipient|Who)\d*$/u.test(id)){
@@ -2258,8 +2289,11 @@ function checkState(state, complete, importing, documentLanguage, editingDraft) 
   // wishes on import; do not use them to select or fill any will in that state.
   const oldSlovakWill = p.key === "SK" && Object.hasOwn(incoming,"backup");
   if (importing && !purpose && ((p.route === "fixed" && Object.keys(incoming).some(id=>!questions(p,incoming).some(q=>q.id===id))) || oldSlovakWill)) {
-    const previous = oldSlovakWill ? {...p,legacySlovakBackup:true} : {...p,route:"paper"};
-    const checked = {};
+    // Preserve the groups whose totals the maker actually approved. These
+    // older entries are for the private transcript only, never a new will.
+    const previous = {...p, archivedGiftIdentity:earlierGiftIdentity,
+      ...(oldSlovakWill ? {legacySlovakBackup:true} : {route:"paper"})};
+    const checked = {}, priorItems = new Set();
 
     let qs;
     try { qs = questions(previous,incoming); } catch { throw Error("Invalid earlier interview."); }
@@ -2267,9 +2301,10 @@ function checkState(state, complete, importing, documentLanguage, editingDraft) 
       if (!Object.hasOwn(incoming,q.id)) continue;
       const value=incoming[q.id];
       if (q.kind==="names" ? !Array.isArray(value) || value.some(v=>typeof v!=="string") : typeof value!=="string") throw Error("Invalid earlier answer.");
-      const r=parseAnswer(q,Array.isArray(value)?value.join(","):value,checked,null,normalize);
+      const r=parseAnswer(q,Array.isArray(value)?value.join(","):value,checked,priorItems,normalize,false);
       if (!r.value) throw Error("Please keep the original file to read these earlier answers.");
       checked[q.id]=r.value;
+      if (q.kind==="item") priorItems.add(itemIdentity(r.value,true));
     }
     if (Object.keys(checked).length!==Object.keys(incoming).length) throw Error("Invalid earlier interview.");
     return preserveAsNotes(previous,{...state,answers:checked});
@@ -2371,7 +2406,7 @@ function checkState(state, complete, importing, documentLanguage, editingDraft) 
     if (!result.value || (q.giftField==="extraTotal" && result.value!==raw))
       throw Object.assign(new Error("Please check the answers in the chat."), {answerId:q.id});
     answers[q.id] = result.value;
-    if (q.giftField==="extraItem" || /^orgItem\d+$/.test(q.id)) seenItems.add(itemIdentity(result.value));
+    if (q.giftField==="extraItem" || /^orgItem\d+$/.test(q.id)) seenItems.add(itemIdentity(result.value,!complete));
   }
   // Aliases may normalize a choice, but may never change which fields a complete file requires.
   if (Object.hasOwn(answers,"adviceOverride") && !Object.hasOwn(answers,"adviceFor") && Object.hasOwn(answers,"extraRequest"))

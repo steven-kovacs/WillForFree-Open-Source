@@ -7,7 +7,7 @@ import {backupOnDeath, britishPosthumousBirth, independentDecisions, protectedFa
 import {limitsAppointiveProperty,  appointmentInterpreter, appointmentRequest, californiaBond, californiaCommunityShare, californiaCustodianScope, californiaGuardianScope, executorAgeInstruction, maineRemainder, maineSpouseAmount, maineSpouseRights, texasFamilyHome, texasGuardianGuidance, texasUnsignedChoice, texasInformalMarriage, estatePropertyGuide } from "./procedures.js";
 import { businessHelp, ownsBusiness } from "./business.js";
 import { adviceFor, estateConcerns, noDetails, propertyExamples } from "./estate-planning.js";
-import { businessItemAdvice, workGiftsForReview, item, cash, ordinaryGifts, giftList, giftText, giftValue, personal, personalNotesChoice, adviceOption, adviceChoice, finishForm, finishNotes, differentTerms, giftCurrency, keepForAdvice, cancelAdvice, combinedGiftHint, giftEntryLimit, moreGiftsTitle } from "./extras.js";
+import { businessItemAdvice, workGiftsForReview, giftNameAdvice, texasGiftsForReview, item, cash, ordinaryGifts, giftList, giftText, giftValue, personal, personalNotesChoice, adviceOption, adviceChoice, finishForm, finishNotes, differentTerms, giftCurrency, keepForAdvice, cancelAdvice, combinedGiftHint, giftEntryLimit, moreGiftsTitle } from "./extras.js";
 
 export const YES = "Yes, all apply", STOP = "No or unsure";
 const option = (value, label = value) => ({ value, label });
@@ -302,6 +302,7 @@ export function mattersForReview(p,a,issues={},all=[],record=[],reviewNotes=[],c
   const rows=record.filter(([label])=>label===questionToDiscuss).flatMap(([label,value,saved])=>
     Array.isArray(saved) ? savedMatters(saved.slice(-1)) : [[label,value,true]]);
   for (const gift of workGiftsForReview(a)) rows.push([businessItemAdvice,gift.description,true]);
+  for (const gift of texasGiftsForReview(p,a)) rows.push([giftNameAdvice,gift.recipient,true]);
   if(hasPrior(a))rows.push([earlierQuestions(a)[0].prompt,a.priorWill,false]);
   const questionAt=(id,part)=>{
     const q=all.find(q=>q.id===id);

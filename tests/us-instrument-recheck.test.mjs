@@ -213,3 +213,26 @@ test("the two unmarried Texas court forms require resolution of informal marital
   }
   assert.ok(!("texasUnmarried" in fixture(place,{marriage:"Married, spouse living"}).answers));
 });
+
+test("a comma before a name suffix cannot add a person or meet the two-person minimum", () => {
+  const ca={country:"US",region:"CA"},tx={country:"US",region:"TX"};
+  const childless={descendants:"No children or grandchildren"};
+  for (const [place,options,id] of [
+    [ca,{caBalance:"4 · Two to four named people"},"multiple"],
+    [tx,childless,"txAlternates"],
+    [tx,{...childless,marriage:"Single, widowed or divorced",txAdditional:"Add more names"},"txOthers"],
+    [tx,{},"formChildren"],
+    [{country:"CA",region:"ON"},{household:"Children first"},"children"],
+  ]) {
+    const state=fixture(place,{...options,[id]:"Luca Quill Jr., Mae Quill III"});
+    const q=questions(profile(place),state.answers).find(q=>q.id===id);
+    assert.deepEqual(validateState(state,true).answers[id],["Luca Quill Jr.","Mae Quill III"]);
+    for (const raw of ["Luca Quill, Jr.","Luca Quill, SR, Mae Quill","Luca Quill, Mae Quill, III"])
+      assert.ok(readAnswer(q,raw,state.answers).error,id+" "+raw);
+    const older=structuredClone(state);
+    older.answers[id]=["Luca Quill","Jr.","Mae Quill"];
+    const draft=validateState(older,false,true);
+    assert.deepEqual(draft.answers[id],older.answers[id]);
+    assert.throws(()=>validateState(draft,true),err=>err.answerId===id);
+  }
+});

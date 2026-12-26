@@ -405,7 +405,7 @@ async function courtForm(p, a, gifts) {
       ) || 11;
     const em = font.widthOfTextAtSize(value, 1),
       height = font.heightAtSize(1, { descender: false });
-    const fitted =
+    let fitted =
       Math.floor(
         10 *
           Math.min(
@@ -415,7 +415,26 @@ async function courtForm(p, a, gifts) {
             ...sizes.map((s) => (s.height - 1) / height),
           ),
       ) / 10;
-    if (fitted < 7)
+    // Preserve existing one-line appearances. Texas supplies multiline item
+    // boxes in both editions. Measure the same layout used by pdf-lib before
+    // allowing a longer keepsake description to wrap at word boundaries.
+    if (fitted < 7 && texas && f.isMultiline()) {
+      const rows = currentLanguage() === "es" ? bilingualTexas[file].gifts : texasGiftRows[file];
+      if (rows.some(([property]) => property === f.getName())) {
+        for (let size = designed; size >= 7; size--) {
+          const fits = widgets.every((widget, i) => {
+            const inset = 1 + (widget.getBorderStyle()?.getWidth() ?? 0);
+            const bounds = { x: 0, y: 0, width: sizes[i].width - 2*inset, height: sizes[i].height - 2*inset };
+            const { lines } = pdf.layoutMultilineText(value, { font, fontSize:size, alignment:f.getAlignment(), bounds });
+            const descent = font.heightAtSize(size) - font.heightAtSize(size, { descender:false });
+            return lines.map(row => row.text).join(" ") === value &&
+              lines.every(row => row.width <= bounds.width - 2 && row.y >= descent + 1);
+          });
+          if (fits) { fitted = size; break; }
+        }
+      }
+    }
+    if (fitted < 7 || value.length > (f.getMaxLength() ?? Infinity))
       throw Error(
         "An entry cannot fit legibly in the official form. Keep the correct spelling. Return to your answers or use the original court form linked on the kit page.",
       );

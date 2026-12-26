@@ -49,6 +49,7 @@ export function fixture(place, overrides = {}, purpose) {
           q.id === "estonianPriorNotarial" && p.key === "EE" ||
           q.id === "giftFit" && p.key === "US-TX" ||
           q.id === "alaskaNativeStock" && p.key === "US-AK" ||
+          q.id === "courtOutright" && p.key === "US-TX" && answers.descendants === "No children or grandchildren" ||
           q.id === "txFamilyScope" && answers.descendants === "I have children or grandchildren" ||
           q.id === "quebecCareRecipients" && p.key === "CA-QC" ||
           q.id === "familyMeaning" && p.key === "CA-ON" ||
