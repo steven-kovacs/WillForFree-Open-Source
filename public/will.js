@@ -213,7 +213,7 @@ function baseQuestions(p, answers) {
       name(
         "maker",
         "Your legal name",
-        "What is your full legal name, exactly as you want it on the court form?",
+        p.key === "US-CA" ? "What’s your full legal name?" : "What is your full legal name, exactly as you want it on the court form?",
       ),
       name(
         "executor",
@@ -355,7 +355,7 @@ function baseQuestions(p, answers) {
       check(
         "formFinish",
         "Completing the form",
-        "Will you read the complete court form and follow its signing instructions? You can make your remaining simple choices in this chat or explicitly choose to finish optional provisions in the PDF.",
+        p.key === "US-CA" ? "Will you read the entire form and follow its signing instructions?" : "Will you read the complete court form and follow its signing instructions? You can make your remaining simple choices in this chat or explicitly choose to finish optional provisions in the PDF.",
       ),
     );
     if (p.key === "US-CA") {
@@ -673,7 +673,7 @@ const itemErrors = {
 };
 const timedRecipient = "Enter just the recipient’s name. If the timing, role or condition matters, keep the exact request for local advice.";
 const charityNameError = id => /^orgName\d+$/.test(id) ? orgAdvice
-  : "Enter the verified charity name as it must appear. If it cannot be entered exactly, use the court PDF or local advice.";
+  : "Enter the verified charity name as it must appear. If it cannot be entered exactly, use the PDF or local advice.";
 
 export function pendingClarifications(state, fields) {
   const pending = [];
@@ -2491,8 +2491,8 @@ export function authority(p) {
     ];
   if (p.key === "US-CA")
     return [
-      "California Courts statutory will",
-      "https://selfhelp.courts.ca.gov/wills-estates-probate/legal-documents",
+      "California statutory will",
+      "https://www.leginfo.ca.gov/pub/15-16/bill/sen/sb_1001-1050/sb_1005_bill_20160627_enrolled.pdf#page=102",
     ];
   return ["Local succession rules", p.legalSource];
 }

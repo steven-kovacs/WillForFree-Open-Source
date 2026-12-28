@@ -1,10 +1,5 @@
 [
   {
-    "name": "ca-statutory",
-    "url": "https://selfhelp.courts.ca.gov/sites/default/files/2026-02/6240-Statutory-will-form.pdf",
-    "sha256": "91c235c421e1de9604b35fb6eeaf7a51c4e49615be34436612cfd589076345b2"
-  },
-  {
     "name": "tx-single-children",
     "url": "https://www.txcourts.gov/media/1456662/will-unmarried-w-children-english.pdf",
     "sha256": "8f7cf212b5d75eb4292b45c1b2dba255c9cf941e50f71f406da0abdbfd9cd7e9"

@@ -49,7 +49,7 @@ export function guardLanguageChanges(check) {
 const catalogCache = new Map();
 const catalogControls = ["Language", "Loading…", "Try again", startupLanguageRecovery.en[0]];
 // Later releases can add messages while an existing tab still uses this bundle.
-const minimumCatalogEntries = 2809;
+const minimumCatalogEntries = 2818;
 let catalog = {}, locale = "en", choice = "", revision = 0, generating = 0;
 let kitLocale = null, kitTail = Promise.resolve();
 function catalogFor(language) {
@@ -225,6 +225,7 @@ export function hasCopy(key) { return Object.hasOwn(currentCatalog(), currentCop
 const kitFiles = {
   "00-Start-here.pdf":"Start here", "01-Last-will-and-testament.pdf":"Last will and testament",
   "01-Will-for-formal-completion.pdf":"Will requiring formal completion", "01-Maine-statutory-will.pdf":"Maine statutory family will",
+  "01-California-statutory-will.pdf":"California statutory will",
   "01-Official-will-form.pdf":"Official will form", "01-Simple-will-form.pdf":"Blank will form",
   "01-Will-text-to-handwrite.pdf":"Text to copy entirely by hand", "01-Will-text-to-copy.pdf":"Will text to copy",
   "01-My-planning-notes.pdf":"My planning notes",
@@ -290,6 +291,7 @@ export function editionNotice(place, locale = place?.documentLanguage || current
   if (place.route === "fixed" || place.route === "statutory")
     return "The blank will is in English. The signing guide is in your chosen language. Use the form only if you understand the entire will.";
   if (place.route !== "official") return "";
+  if (place.key === "US-CA") return "The will is in English. Use it only if you understand it in full. Your guide and answers are in your chosen language.";
   return place.key === "US-TX" && locale === "es" ? "The official Texas form is bilingual in English and Spanish."
     : "The official form is in English. Your signing instructions and interview answers are in your chosen language. Only use the form if you can read and understand all of it.";
 }

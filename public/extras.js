@@ -245,7 +245,7 @@ export function extraQuestions(p, a) {
     const { n,slot }=step;
     if (step.kind==="notes" || step.kind==="court") {
       if (step.kind==="court" && !step.notes)
-        list.push(choice("formNotes","Notes alongside the court form","You can complete other available sections in your court PDF. Would you also like separate practical notes for your family?", [finishNotes, personal]));
+        list.push(choice("formNotes",ca ? "Personal wishes" : "Notes alongside the court form",ca ? "Would you like to leave a separate message for your family?" : "You can complete other available sections in your court PDF. Would you also like separate practical notes for your family?", [finishNotes, personal]));
       const notes=step.notes || step.kind==="notes" || a.formNotes===personal;
       const court=step.court || step.kind==="court";
       if (!step.notes && notes) appendNotes(list,a);

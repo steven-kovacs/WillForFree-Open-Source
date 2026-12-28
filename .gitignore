@@ -7,3 +7,4 @@ node_modules/
 *.log
 public/vendor/*.min.js
 public/forms/*.pdf
+!public/forms/ca-statutory.pdf

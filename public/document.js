@@ -187,6 +187,7 @@ export function signing(p) {
   if (p.route === "deposit") return [...procedures[p.country]];
   if (p.route === "statutory" && p.key === "US-ME") return [
     mainePrint,
+    "The county form prints “descendents” on page 3 and “notary pubic” on page 6. Maine law uses “descendants” and “notary public”. Leave the printed words unchanged.",
     restrictedUSProperty,
     publisherPowerGuides[p.key],
     "Fill the blanks in your own handwriting or with a typewriter. Do not add, remove or change the printed words. Mark through unused sections as the form directs. You may use the sections for a spouse, children, distributions and a guardian or conservator where appropriate. Each person needs a separate will.",
@@ -247,7 +248,7 @@ export function signing(p) {
   }
   if (p.route === "official")
     return [
-      "Open the official PDF in a PDF reader. Read its first page and every option. Fields entered during the chat are the starting entries. Finish all applicable gifts, alternates and family details on the form. Resolve any part you do not understand before signing.",
+      p.key === "US-CA" ? "Open the PDF in a PDF reader. Read its first page and every option. Fields entered during the chat are the starting entries. Finish all applicable gifts, alternates and family details on the form. Resolve any part you do not understand before signing." : "Open the official PDF in a PDF reader. Read its first page and every option. Fields entered during the chat are the starting entries. Finish all applicable gifts, alternates and family details on the form. Resolve any part you do not understand before signing.",
       publisherPowerGuides[p.key],
       ...(p.region === "TX"
         ? [
@@ -263,7 +264,7 @@ export function signing(p) {
             "For choices requiring a signature in a box, make your choice exactly as the California form instructs. Do not change its printed words. Read the Notice to Witnesses.",
             "With both adult witnesses present, first read aloud the sentence on the California form declaring this is your will and asking them to witness. Sign in front of both. Each witness reads the declaration and signs while you and the other witness are present.",
           ]),
-      "Print the official form. Check who the form requires to attend the signing, and make sure everyone it requires is present. Leave all signature and witness fields for the signing itself. Only the official will form is to be signed.",
+      p.key === "US-CA" ? "WillForFree prepared this fillable version of the California statutory will. Print the entire form. Leave all signatures for the signing ceremony. Sign only the will." : "Print the official form. Check who the form requires to attend the signing, and make sure everyone it requires is present. Leave all signature and witness fields for the signing itself. Only the official will form is to be signed.",
     ];
   if (["GB-ENG","GB-WLS"].includes(p.key)) return [
     "Read the complete printed original. Choose two independent witnesses over 18 who can see you sign. If a beneficiary or their spouse or civil partner witnesses the will, the beneficiary could lose their gift. Choose someone else. Someone named as executor can be a witness if they meet the other requirements.",
@@ -424,7 +425,7 @@ export function after(p, a = {}) {
     ...(p.key === "NZ" ? ["Review this will if a parent or partner may be able to claim support from your estate or if you promised someone a testamentary gift in return for services."] : []),
     ...(p.route === "official"
       ? [
-          "Save a copy of the court PDF you fill in. Use your PDF reader to save any changes you make to the downloaded file.",
+          p.key === "US-CA" ? "Save the completed PDF and any changes in your PDF reader." : "Save a copy of the court PDF you fill in. Use your PDF reader to save any changes you make to the downloaded file.",
         ]
       : []),
     ...(limitsAppointiveProperty(p) && p.key !== "AU-TAS" ? [appointmentPowerGuide] : []),

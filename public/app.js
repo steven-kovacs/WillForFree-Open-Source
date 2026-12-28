@@ -60,7 +60,7 @@ import {
   isQuestion,
   topicsFor
 } from "./flow.js";
-import { hasPublisherForm, mainePreviewUrl } from "./publisher-forms.js";
+import { hasPublisherForm, mainePreviewUrl, unavailableKitFile } from "./publisher-forms.js";
 import { topicHelpEnabled, placeForSession, serviceOpen } from "./release.js";
 import { createTopicRequest } from "./topic-request.js";
 import { setupChatAI } from "./chat-ai.js";
@@ -737,14 +737,16 @@ function shortIntro(p) {
 async function missingForm(p, epoch) {
   if (await hasPublisherForm(p)) return !1;
   if (generation !== epoch) return !0;
-  setThread(), formVisible(!1), stage = "route", paintStage(), review.hidden = !1, review.className = "helper-card", review.
-  replaceChildren(el("h2", "The publisher\u2019s form is unavailable here."), el("p", "You can get the original form dir\
-ectly from its publisher."));
-  const publisher = p.key === "US-CA" ? "https://selfhelp.courts.ca.gov/wills-estates-probate/legal-documents" : p.key ===
-  "US-TX" ? "https://www.txcourts.gov/rules-forms/forms/" : maineOriginal;
-  return review.append(link("Open the official form", publisher, "help-link with-arrow"), button(goOn, () => startNotes(
-  data.place, { version: 2, purpose: "planning", place: data.place, answers: {}, issues: { opening: [0, "The publisher\u2019s\
- form is unavailable here."] } }, !0), "primary-btn"), button("Back to start", () => reset(), "outline-btn")), browseHelp(
+  setThread(), formVisible(!1), stage = "route", paintStage(), review.hidden = !1, review.className = "helper-card";
+  const california = p.key === "US-CA", problem = california ? unavailableKitFile : "The publisher\u2019s form is unavailable\
+ here.";
+  if (review.replaceChildren(el("h2", problem)), !california) {
+    const publisher = p.key === "US-TX" ? "https://www.txcourts.gov/rules-forms/forms/" : maineOriginal;
+    review.append(el("p", "You can get the original form directly from its publisher."), link("Open the official form", publisher,
+    "help-link with-arrow"));
+  }
+  return review.append(button(goOn, () => startNotes(data.place, { version: 2, purpose: "planning", place: data.place, answers: {},
+  issues: { opening: [0, problem] } }, !0), "primary-btn"), button("Back to start", () => reset(), "outline-btn")), browseHelp(
   review), historyAt(review, !0), stageTitle(p.label), startOf(review), !0;
 }
 function start(raw = "", source = "typed") {
@@ -1182,7 +1184,7 @@ xtraTotal"].includes(q.giftField)) continue;
       "text-btn"
     );
     b.setAttribute("aria-label", sentence("Edit {0}", wording(q.label)));
-    const label = gifts.length && ["caExtras", "txSpecific"].includes(q.id) ? "Other court form gifts" : reviewLabel(q),
+    const label = gifts.length && ["caExtras", "txSpecific"].includes(q.id) ? "Other gifts on the form" : reviewLabel(q),
     value = data.answers[q.id], savedFormat = savedAdviceFormat(data, q.id), authored = q.values?.includes(value) || q.id ===
     "wishes" && usesEarlierChoicesNotice(data);
     let answer;
@@ -1309,10 +1311,11 @@ ill kit is ready."
 vice. There is no will to sign in this kit." : planDescription(output)),
     el(
       "p",
-      output.route === "official" ? "Keep the court PDF after you fill it in. Save changes you make after downloading in\
- the PDF file." : ["fixed", "statutory"].includes(output.route) ? blankAdvice : notes ? "Your ZIP includes your private \
-notes, your answers and local guidance as PDFs." : output.route === "paper" ? completionSummary(output) : "Read the full\
- wording and follow the completion instructions enclosed with your will."
+      output.route === "official" ? output.key === "US-CA" ? "Save the completed PDF and any changes in your PDF reader." :
+      "Keep the court PDF after you fill it in. Save changes you make after downloading in the PDF file." : ["fixed", "s\
+tatutory"].includes(output.route) ? blankAdvice : notes ? "Your ZIP includes your private notes, your answers and local \
+guidance as PDFs." : output.route === "paper" ? completionSummary(output) : "Read the full wording and follow the comple\
+tion instructions enclosed with your will."
     )
   ), showReviewWarning(card, notes), (notesEntries(data.answers).length || careEntries(data.answers).length) && card.append(
   el("p", "Find your family notes in 04-Personal-wishes.pdf.")), !notes && data.answers.businessOwnership === ownsBusiness &&

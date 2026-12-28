@@ -116,7 +116,7 @@ export function currentChecks(p, a, check) {
   if (limitsAppointiveProperty(p) && hasPrior(a)) {
     qs.push(y("earlierPowerOfAppointment", "What this will covers", "If an earlier will chose who would receive property held under a trust, will or deed, revoking that will can cancel that choice. This new will leaves any power of appointment over property unused. Have you checked that this gives the result you want? If your earlier will made no such choice, choose Yes."));
   } else if (p.route === "official") {
-    qs.push(y("courtPowerOfAppointment", "What this will covers", "If a trust, will or deed gives you the power to choose who receives its property, have you checked how the court form and revocation of any earlier will affect that choice? The form has no separate box for exercising that power. If you hold no such power and have never used one, choose Yes."));
+    qs.push(y("courtPowerOfAppointment", "What this will covers", "If a trust, will or deed gives you the power to choose who receives its property, have you checked how the form and revocation of any earlier will affect that choice? The form has no separate box for exercising that power. If you hold no such power and have never used one, choose Yes."));
   }
   return qs;
 }

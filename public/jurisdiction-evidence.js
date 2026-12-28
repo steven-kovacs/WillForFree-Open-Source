@@ -100,8 +100,8 @@ export const evidence = Object.freeze(
     "caveat": "Local provisions for gifts to minors, supervision, alternate guardians, other parents and court appointment have not been verified for a generated family will. Additional identifying statements apply when signing by mark or by another person."
   },
   "US-CA": {
-    "source": "https://selfhelp.courts.ca.gov/sites/default/files/2026-02/6240-Statutory-will-form.pdf",
-    "rule": "To sign the California statutory will, follow the form’s instructions. First read the declaration on the form to both adult witnesses. Date and sign the will in front of both of them. Each witness must read the witness declaration and sign in your presence and in the presence of the other witness.",
+    "source": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=6240.",
+    "rule": "With both adult witnesses present, first read aloud the sentence on the California form declaring this is your will and asking them to witness. Sign in front of both. Each witness reads the declaration and signs while you and the other witness are present.",
     "caveat": "Official Probate Code §6240 form includes choices for a child’s guardian and for the person managing a beneficiary’s property. The precise printed instructions and fixed gift choices control; eligibility for a given family requires checking."
   },
   "US-CO": {

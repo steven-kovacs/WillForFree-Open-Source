@@ -1,7 +1,7 @@
 import { kitArchiveName, kitFileName, duringKit, currentLanguage, display, editionNotice, sentence, translatedList, wording } from "./locale.js";
 import { usWillGuidance } from "./us-sources.js";
 import { connecticutService, executorResidenceGuide } from "./executor-residence.js";
-import { invalidateTexasForms, loadMaineForm, loadTexasForms, unavailableKitFile } from "./publisher-forms.js";
+import { verifyFormTemplate, invalidateTexasForms, loadMaineForm, loadTexasForms, unavailableKitFile } from "./publisher-forms.js";
 import {ownEstateClause, jointWillRules, priorDesignationGuide, priorDesignationSources, appointmentContacts, appointmentPapers, appointmentRequest, californiaBond, californiaCommunityShare, californiaCustodianScope, californiaDefaultHeirs, californiaDescendantShares, californiaGuardianScope, custodySources, executorAgeInstruction, procedureTitle, extraSources, hasMaineCourtReferral, maineProbateCourts, mainePublisher, maineSpouseAmount, maineStatuteNotice, texasCustody, texasFamilyHome, texasGuardianGuidance, texasUnsignedChoice, superannuationSource } from "./procedures.js";
 import { executionProfile, nunavutWritingInstructions } from "./markets.js";
 import { downloadNotice } from "./download-notice.js";
@@ -334,7 +334,10 @@ async function courtForm(p, a, gifts) {
   const invalidateOriginal = texas ? () => invalidateTexasForms(request) : () => invalidateAsset(path, request);
   let doc;
   try {
-    doc = await pdf.PDFDocument.load(texas ? original.get(file) : original);
+    const data = texas ? original.get(file) : original;
+    const edition = texas && currentLanguage() === "es" ? "-es" : "";
+    await verifyFormTemplate(file + edition + ".pdf", data);
+    doc = await pdf.PDFDocument.load(data);
   } catch (cause) {
     invalidateOriginal();
     throw Error(unavailableKitFile, { cause });
@@ -380,14 +383,10 @@ async function courtForm(p, a, gifts) {
       bottom = !dual ? 7.3 : file === "tx-married-children" ? 5.2 : singleParent ? 2.2 : 1;
       top = singleParent && alias ? 17.6 : height - 1;
     } else {
-      const balance = name.startsWith("Balance Person");
-      const amount = name.startsWith("Amount ");
-      if (!balance && !amount && !/^(Cash Gift |Name of (First|Second) Choice for )/.test(name)) return null;
-      // On page 3 the name boxes extend 7.7 points below the rule. The
-      // appointment boxes on pages 4 and 5 extend as much as 9 points below it.
-      // The amount boxes have the opposite problem, with a rule near the top.
-      bottom = balance || amount ? 0.7 : 10.5;
-      top = height - (balance ? 0.8 : amount ? 2.6 : 1.4);
+      // California widgets sit entirely inside their printed writing space.
+      // Measure every entered name, amount and age, including tall accents.
+      bottom = 1;
+      top = height - 1;
     }
     const { glyphs } = formFont.layout(value, { locl: false, liga: false });
     const up = Math.max(0, ...glyphs.map(g => g.bbox.maxY)) / formFont.unitsPerEm;
@@ -436,7 +435,7 @@ async function courtForm(p, a, gifts) {
     }
     if (fitted < 7 || value.length > (f.getMaxLength() ?? Infinity))
       throw Error(
-        "An entry cannot fit legibly in the official form. Keep the correct spelling. Return to your answers or use the original court form linked on the kit page.",
+        !texas ? "A word is too long to fit in the legal document. Ask a local professional how to record it without changing the spelling." : "An entry cannot fit legibly in the official form. Keep the correct spelling. Return to your answers or use the original court form linked on the kit page.",
       );
     f.setText(value);
     if (line) {
@@ -467,7 +466,7 @@ async function courtForm(p, a, gifts) {
     const list = fields.filter((f) => match(f.getName()));
     if (list.length !== 1) {
       invalidateOriginal();
-      throw Error("The court form changed. Check the original form.");
+      throw Error(texas ? "The court form changed. Check the original form." : unavailableKitFile);
     }
     return list[0];
   }
@@ -631,6 +630,7 @@ async function instrument(p, a, gifts) {
   if (p.route === "fixed") {
     const { pdf } = await pdfTools();
     return decodeAsset("/forms/basic/" + p.region + ".pdf", async data => {
+      await verifyFormTemplate("basic/" + p.region + ".pdf", data);
       const original = await pdf.PDFDocument.load(data);
       if (!original.getPageCount()) throw Error("The blank form contains no pages.");
       return new Uint8Array(data);
@@ -982,7 +982,7 @@ async function buildKit(incoming, offer, signal) {
     : p.route === "statutory" ? "01-Maine-statutory-will.pdf"
     : p.route === "fixed" ? "01-Simple-will-form.pdf"
     : p.route === "official"
-      ? "01-Official-will-form.pdf"
+      ? (p.key === "US-CA" ? "01-California-statutory-will.pdf" : "01-Official-will-form.pdf")
       : p.route === "handwriting"
         ? (nunavutWriting ? "01-Will-text-to-copy.pdf" : "01-Will-text-to-handwrite.pdf")
         : "01-Last-will-and-testament.pdf";
@@ -1094,7 +1094,7 @@ async function buildKit(incoming, offer, signal) {
           }
           if(p.key==="US-TX")links.set("https://www.txcourts.gov/rules-forms/forms/","Original Texas court forms");
           if(bilingualTexas)links.set("https://tcss.legis.texas.gov/resources/ES/htm/ES.254.htm#254.002","Further local guidance");
-          if(p.key==="US-CA")links.set("https://selfhelp.courts.ca.gov/sites/default/files/2026-02/6240-Statutory-will-form.pdf","Original California court form");
+          if(p.key==="US-CA")links.set("https://www.leginfo.ca.gov/pub/15-16/bill/sen/sb_1001-1050/sb_1005_bill_20160627_enrolled.pdf#page=102","California statutory will");
           for(const [url,source] of links)link(source,url);
           if(p.route==="statutory")body(maineStatuteNotice,true);
         }

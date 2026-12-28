@@ -99,7 +99,7 @@ test("an uncertain Chinese recipient statement gets help for the current name fi
     if (recipient === "A charity") {
       assert.deepEqual(turn, {type:"field", value:statement});
       assert.equal(readAnswer(question, turn.value).error, recipient === "A charity"
-        ? "Enter the verified charity name as it must appear. If it cannot be entered exactly, use the court PDF or local advice."
+        ? "Enter the verified charity name as it must appear. If it cannot be entered exactly, use the PDF or local advice."
         : "Enter a full legal name only. If you want to set a condition, use local advice.");
     } else {
       assert.equal(turn.type, "guide");

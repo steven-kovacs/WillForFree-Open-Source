@@ -31,9 +31,9 @@ The original code in this edition uses the [MIT License](LICENSE). [Third-party 
 
 The company's sponsor brochures and their download card are omitted from this source distribution. Their published PDFs retain WillForFree's branding and are not part of the MIT-licensed code. The download implementation and country manifest remain available for inspection; substitute your own documents and card when reusing them.
 
-The site includes 19 language choices. Translations are local files. The browser inserts the maker’s own words after it selects the document language. The four Texas English–Spanish originals have their own field map. California and Maine keep their publisher’s English form, with a signing guide in the selected language.
+The site includes 19 language choices. Translations are local files. The browser inserts the maker’s own words after it selects the document language. The four Texas English–Spanish originals have their own field map. California uses an English statutory form built from the legislation. Maine uses an English county form. Both include a signing guide in the selected language.
 
-Seven project-authored fixed forms are included. The ten publisher PDFs for California, Texas and Maine are acquired separately. Follow [the source list and hashes](docs/forms.md). Where you have the applicable rights, run `node scripts/import-forms.mjs /path/to/originals` to install matching copies. The interview checks availability before using those forms. Ontario and the other independent templates run without this step.
+Seven project-authored fixed forms and the California statutory will are included. Verify the California build with `node scripts/build-california.mjs --check`. The nine publisher PDFs for Texas and Maine are acquired separately. Follow [the source list and hashes](docs/forms.md). Where you have the applicable rights, run `node scripts/import-forms.mjs /path/to/originals` to install matching copies. The interview checks availability before using those forms. Ontario and the other independent templates run without this step.
 
 ## Verification and contributions
 

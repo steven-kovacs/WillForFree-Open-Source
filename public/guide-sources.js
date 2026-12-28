@@ -18,7 +18,7 @@ const familyGuides = {
   "US-AK": "https://www.courts.alaska.gov/shc/probate/probate-wills.htm",
   "US-AZ": "https://azcourthelp.org/faq/probate-mental-health/565-valid-will",
   "US-AR": "https://a.arlawhelp.org/wills-and-estates/introduction",
-  "US-CA": "https://selfhelp.courts.ca.gov/wills-estates-probate/legal-documents",
+  "US-CA": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=PROB&sectionNum=6240.",
   "US-CO": "https://www.coloradojudicial.gov/self-help/open-estate",
   "US-CT": "https://www.ctprobate.gov/trusts-estates/trusts-estates-user-guides",
   "US-DE": "https://delcode.delaware.gov/title12/c002/sc01/",

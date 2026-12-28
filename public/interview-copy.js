@@ -246,7 +246,7 @@ export function interviewCards(q,p,a={}, legacyChecks=[]) {
     case "custodian": return one(q,q.prompt,[californiaCustodianScope]);
     case "custodyAge": return one(q,q.label,["Choose any age from 18 through 25.",californiaCustodianScope]);
     case "txLiving": return one(q,"Are all your children living, and do you have between one and seven children?",["If so, you can list them here. Otherwise, fill in the family details on the court form."]);
-    case "formFinish": return [check("Will you read the whole court form and follow its signing instructions?",courtFormLines(p),"Yes","No")];
+    case "formFinish": return [check(p.key === "US-CA" ? "Will you read the entire form and follow its signing instructions?" : "Will you read the whole court form and follow its signing instructions?",courtFormLines(p),"Yes","No")];
     case "caExtras": return one(q,"Would you like to fill in any other gift boxes on the printed form?",["For now, your home, personal belongings and money can go to the people you already chose. You can still add up to five cash gifts in this chat."]);
     case "txSpecific": return one(q,"Would you like to fill in other gift boxes on the Texas form?",["You can use your choice in section 2 for everything. You can still add up to eight gifts here."]);
     case "caBond": return one(q,"Do you want your executor to be excused from posting a bond?",["A bond is a financial safeguard. To waive it, you sign the box in paragraph 9. If you don’t want to waive it, leave that box unsigned.",californiaBond]);
@@ -315,7 +315,7 @@ export function mattersForReview(p,a,issues={},all=[],record=[],reviewNotes=[],c
     else {
       const {card,title:question}=questionAt(id,part);
       const title=card?translatedList([question,...card.lines,...adviceFor(p,card.topic)]," · "):question;
-      rows.push([title,answer,!(card?.options.some(o=>o.label===answer) || [deferred,"You said someone may be pressuring you.","The publisher’s form is unavailable here."].includes(answer))]);
+      rows.push([title,answer,!(card?.options.some(o=>o.label===answer) || [deferred,"You said someone may be pressuring you.","The publisher’s form is unavailable here.","A file needed to create your documents could not be loaded. Please try again."].includes(answer))]);
     }
     if(note)rows.push(["For local advice",note,true]);
   }

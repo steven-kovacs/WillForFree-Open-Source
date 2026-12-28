@@ -499,9 +499,9 @@ test("Oklahoma's court restriction and the relevant U.S. signing instructions su
 test("California's statutory will instructions require the witnesses to see the maker sign the form", () => {
   const california = profile(home("US", "CA"));
   assert.equal(california.route, "official");
-  assert.match(california.rule, /read the declaration.*both adult witnesses/i);
-  assert.match(california.rule, /sign the will in front of both/);
-  assert.match(california.rule, /sign in your presence and in the presence of the other witness/);
+  assert.match(california.rule, /both adult witnesses present.*read aloud/i);
+  assert.match(california.rule, /Sign in front of both/);
+  assert.match(california.rule, /Each witness reads the declaration and signs while you and the other witness are present/);
   assert.doesNotMatch(california.rule, /acknowledg|confirming the signature/i);
   assert.match(signing(california).join(" "), /Sign in front of both.*you and the other witness are present/);
 });
@@ -652,11 +652,11 @@ test("the court-form reading confirmation identifies the current signed language
   };
   try {
     await setLanguage("fr",{remember:false});
-    assert.match(courtCard("CA")[0],/official form is in English/);
+    assert.match(courtCard("CA")[0],/will is in English/);
     assert.match(courtCard("TX")[0],/official form is in English/);
     await setLanguage("es",{remember:false});
     assert.match(courtCard("TX")[0],/bilingual in English and Spanish/);
-    assert.match(courtCard("CA")[0],/official form is in English/);
+    assert.match(courtCard("CA")[0],/will is in English/);
   } finally {
     await setLanguage("en",{remember:false});
   }
@@ -683,7 +683,7 @@ test("court form guidance follows the Guest edition and the saved Client edition
           assert.deepEqual(lines,courtFormLines(p));
           assert.equal(lines.length,edition==="en"?1:2);
           if(edition!=="en") {
-            assert.match(lines[0],bilingual?/bilingual in English and Spanish/:/official form is in English/);
+            assert.match(lines[0],bilingual?/bilingual in English and Spanish/:region===ca?/will is in English/:/official form is in English/);
             assert.equal(helpFor("edition",p),lines[0]);
           }
           if(region!==tx)continue;
