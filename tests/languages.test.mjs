@@ -1086,8 +1086,16 @@ test("localized names and outright gifts distinguish legal restrictions from des
     ]) {
       await setLanguage(language, {remember: false});
       const people = {id: "children", kind: "names"};
-      assert.ok(readAnswer(recipient, joined).error, language);
-      assert.ok(readAnswer(people, joined).error, language);
+      for (const field of [recipient,people]) {
+        const result=readAnswer(field,joined);
+        if (language === "es") {
+          assert.equal(result.clarification?.kind,"person");
+          assert.deepEqual(result.clarification.entries,[joined]);
+          const old=fixture({country:"CA",region:"ON"},field.kind==="names"
+            ? {household:"Children first",children:joined} : {recipient:joined});
+          assert.throws(()=>validateState(old,true),{answerId:field.kind==="names"?"children":"recipient"});
+        } else assert.ok(result.error, language);
+      }
       assert.deepEqual(readAnswer(people, first + ", " + second).value, [first, second], language);
       assert.equal(readAnswer(recipient, compound).value, compound, language);
     }

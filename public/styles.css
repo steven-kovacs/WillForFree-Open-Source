@@ -940,6 +940,14 @@ dialog p {
   margin: 0 0 20px;
   color: var(--muted);
 }
+dialog[data-will-change="clarify"] {
+  overflow-wrap: anywhere;
+}
+dialog[data-will-change="clarify"] p {
+  color: var(--ink);
+  font-weight: 600;
+  unicode-bidi: plaintext;
+}
 .choice-picker {
   position: fixed;
   inset: 0;

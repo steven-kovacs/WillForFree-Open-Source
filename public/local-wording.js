@@ -1544,16 +1544,32 @@ const commonHanSurname =
   /^(?:歐陽|欧阳|司馬|司马|上官|諸葛|诸葛|慕容|尉遲|尉迟|公孫|公孙|令狐|王|李|張|张|劉|刘|陳|陈|楊|杨|黃|黄|趙|赵|吳|吴|周|徐|孫|孙|馬|马|朱|胡|郭|何|高|林|羅|罗|鄭|郑|梁|謝|谢|宋|唐|許|许|韓|韩|鄧|邓|曹|彭|曾|蕭|萧|肖|田|董|潘|袁|蔡|蔣|蒋|余|于|杜|葉|叶|程|蘇|苏|魏|呂|吕|丁|任|沈|姚|盧|卢|姜|崔|鍾|钟|譚|谭|陸|陆|汪|范|金|石|廖|賈|贾|夏|韋|韦|付|傅|方|白|鄒|邹|孟|熊|秦|邱|江|尹|薛|閆|闫|段|雷|侯|龍|龙|史|陶|黎|賀|贺|顧|顾|毛|郝|龔|龚|邵|萬|万|錢|钱|戴|文|莫)/u;
 const nameParticle = /^(?:al|da|das|de|del|della|den|der|di|do|dos|du|el|la|las|le|les|los|van|von|zu|zur)$/u;
 
-function describesJoinedNames(value, language) {
-  if (language === "zh-Hans") {
-    const parts = value.split(joinedHanNames);
-    return parts.length > 1 && parts.every(part =>
-      /^\p{Script=Han}{2,4}$/u.test(part) && commonHanSurname.test(part));
-  }
+// The name can be in a different language from the interview. A single y
+// or e can be part of a surname. Never infer a split or drop the connector.
+const nameConnectors = new Set(Object.values(itemConjunction).flat());
+function nameJoin(value, language) {
+  const parts = value.split(joinedHanNames);
+  if (parts.length > 1 && parts.every(part =>
+    /^\p{Script=Han}{2,4}$/u.test(part) && commonHanSurname.test(part))) return "list";
   const words = value.split(" ");
-  return words.some((word, i) =>
-    i >= 2 && i <= words.length - 3 && itemConjunction[language].includes(word) &&
-    !nameParticle.test(words[i - 1]) && !nameParticle.test(words[i + 1]));
+  let join = "";
+  for (let i = 1; i < words.length - 1; i++) {
+    const word = words[i];
+    if (!nameConnectors.has(word)) continue;
+    if (word === "y" || word === "e") {
+      // Even two short names can mean two people. An unnamed relative,
+      // omission request or another joined person cannot be confirmed away.
+      const left=words.slice(0,i).join(" "),right=words.slice(i+1).join(" ");
+      if (join || unnamedPerson(left) || unnamedPerson(right) || includesNameCondition(right)) return "list";
+      join = "ambiguous";
+      continue;
+    }
+    if (i<2 || i>words.length-3 || nameParticle.test(words[i-1]) || nameParticle.test(words[i+1])) continue;
+    // An undotted middle initial can be a conjunction in another language.
+    if (word.length > 1 || itemConjunction[language]?.includes(word)) return "list";
+    join = "ambiguous";
+  }
+  return join;
 }
 
 
@@ -2288,7 +2304,7 @@ const nameConditions = [
   /(?:pokud|jestliže) (?:mě|mne) přežije/u,
   /(?:hvis|såfremt|om) (?:hun|han|de) overlever (?:mig|meg)/u,
   /(?:wenn|falls|sofern) (?:sie|er) mich überlebt/u,
-  /(?:si|siempre que) me sobreviv[ae]/u,
+  /(?:si|siempre que) (?:me sobreviv[ae]|se (?:casa|case|gradúa|gradúe)|cumple la condición)/u,
   /(?:juhul )?kui ta elab minust kauem/u,
   /(?:jos|mikäli) hän elää minua (?:pidempään|kauemmin)/u,
   /(?:si elle|s'il) me survit|à condition qu'(?:il|elle) me survive/u,
@@ -2338,7 +2354,47 @@ export function describesSecurities(raw) {
 // model number or engraving that happens to mention its denomination or value.
 const moneyUnit = /^(?:aud|cad|chf|czk|dkk|eur|gbp|isk|nok|nzd|pln|sek|sgd|usd|(?:us |canadian |australian |new zealand |singapore )?dollars?(?: canadiens?| américains?)?|d[oó]lar(?:es)?(?: estadounidenses?| canadienses?)?|dolár(?:e|ov)?|(?:british )?pounds?(?: sterling)?|(?:swiss )?francs?|euros?|euroa|eurot|eura|ewro|korun(?:a|y)?|kč|kr[oó]n(?:a|e|er|or|ur)|zł|z[łl]ot(?:y|e|ych)|元|美元|加元|澳元|欧元|英镑)$/u;
 const sharedItem = /(?<![\p{L}\p{M}\p{N}_])(?<!no longer |formerly |previously |not )(?:jointly held|held jointly|held in common|co held|(?:partly|partially) owned|i own in part|i sameje|jestem współwłaściciel(?:em|ką)|[fb]'koproprjetà)(?![\p{L}\p{M}\p{N}_])/u;
-const unpaidItem = /(?:^| )(?:with (?:an outstanding balance|outstanding payments|payments (?:still )?(?:outstanding|remaining))|not (?:yet |fully )?paid(?: in full| for)?|(?:partly|partially) paid|on a payment plan|(?:am |are )?buying on credit|still (?:make|have) payments on)$/u;
+const unpaidItem = /(?:^| )(?:with (?:an outstanding balance|outstanding payments)|not (?:yet |fully )?paid(?: in full| for)?|(?:partly|partially) paid|on a payment plan|(?:am |are )?buying on credit|still (?:make|have) payments on|(?:payments?|balance) still (?:due|owing)|still making payments|still paying (?:off|for))(?= |$)/u;
+const paymentsDue = /(?<!no |without )(?<!\S)(?:payments?|instal{1,2}ments?) (?:still )?(?:outstanding|remaining|due|left|owed)(?= |$)/u;
+// Positive disclosures of outstanding payments are conflicts even if the
+// description was saved in a different language from the current interview.
+const outstandingPurchase = /(?:^| )(?:con (?:pagos|cuotas) pendientes|com (?:pagamentos|prestações) (?:pendentes|em dívida)|avec des (?:paiements en cours|mensualités restantes)|mit (?:ausstehenden|offenen) raten|con rate (?:ancora )?da pagare|met openstaande termijnen|med (?:udestående afdrag|obetalda avbetalningar|ubetalte avdrag|utestående avdrag)|josta on vielä maksuja jäljellä|með ógreiddum afborgunum|mille eest on veel maksta|s nesplacenými splátkami|z niespłaconymi ratami|s neotplaćenim ratama|s nesplatenými splátkami|b'pagamenti pendenti)(?= |$)|尚未付清|仍有分期付款/u;
+
+// Only these complete descriptions distinguish the subject of a picture
+// from the gift, or a former rental from a current one. A trailing clause
+// about the picture or a present loan must still go through ownership checks.
+const formerRental = /^(?:my|the) (?:formerly|previously) rented (?:bike|bicycle|car|guitar|camera|violin|piano)$/u;
+const pictureSubject = /^(?:(?:my|the|a) )?(?:(?:framed|heirloom|signed) )?(?:photo|photograph|picture|painting|portrait) of (?:(?:my|our|the|a) )?(?:rented|borrowed|leased|financed|jointly (?:owned|held)) (?:car|truck|house|home|boat|bike|bicycle|ring|watch|guitar|camera|violin|piano)$/u;
+export function ownershipContext(raw) {
+  const value = normalize(raw);
+  if (pictureSubject.test(value)) return "picture";
+  if (formerRental.test(value)) return "ownership";
+  return "";
+}
+const familyItem = /(?:^| )(?:our |[\p{L}\p{M}]+'s |(?:de|da|do|di) (?:mi|ma|mon|mio|mia|meu|minha|mes|mis) |(?:meiner|meines|mojej|mojego|mého|mojega|mojeho) |(?:mijn|min|mit) (?:moeders|vaders|dochters|zoons|mors|fars|datters|dotters|søns|sønns|sons) )|我(?:的)?(?:女儿|儿子|父亲|母亲|祖母|祖父|家人)的/u;
+const paymentTerms = /(?:^| )(?:payments?|paying|balance|credit|paid|repaid|repayments?|rent to own|pagos?|pagamentos?|pagamenti|paiements?|ratenzahlung|raten|prestações|cuotas|afdrag|avdrag|avbetalningar|termijnen|afborgunum|splátkami|ratami|ratama)(?: |$)|分期付款/u;
+// Ask only about an otherwise admissible entry. The normal parser still
+// rejects directions, amounts in item fields and explicit ownership conflicts.
+export function answerClarification(question, value) {
+  if (!value) return;
+  const entries = Array.isArray(value) ? value : [value];
+  if (question.kind === "name" || question.kind === "names") {
+    const ambiguous = entries.filter(entry => {
+      const text = normalize(entry);
+      return nameJoin(text) === "ambiguous" || /^skip \S/u.test(text);
+    });
+    if (ambiguous.length) return {kind:"person", entries:ambiguous, proof:JSON.stringify(["person",value])};
+  }
+  if (question.kind !== "item") return;
+  const text = normalize(value).replace(/[\p{Pd}\s]+/gu," ");
+  // Polish złoty also means gold, as in the example of an engraved ring.
+  const currency = text.split(" ").some(word => word !== "złoty" && moneyUnit.test(word.replace(/\p{Nd}/gu,""))) ||
+    /\d złoty(?: |$)/u.test(text) ||
+    /(?:美元|加元|澳元|欧元|英镑|[零〇一二两三四五六七八九十百千万亿\d]元)/u.test(text);
+  const kind = ownershipContext(value) || (currency ? "money" :
+    familyItem.test(text) || paymentTerms.test(text) ? "ownership" : "");
+  if (kind) return {kind, entries, proof:JSON.stringify([kind,value])};
+}
 
 const numberWords = new Set(("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen " +
   "seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion " +
@@ -2347,7 +2403,7 @@ const numberWords = new Set(("one two three four five six seven eight nine ten e
   "cem duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos").split(" "));
 const amountWord = word => numberWords.has(word) || /^(?:ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)?(?:hundert|tausend)$/u.test(word);
 function monetaryAmount(key) {
-  const value = key.replace(/^(?:(?:sum|gift|amount) of |(?:cheque|check) for )/u,"")
+  const value = key.replace(/^(?:(?:sum|gift|amount|payment) of |(?:cheque|check) for )/u,"")
     .replace(/ (?:only|en efectivo|in cash)$/u,"");
   if (/^[零〇一二两三四五六七八九十百千万亿]+(?:元|美元|加元|澳元|欧元|英镑)$/u.test(value)) return true;
   // A payee appended to an amount does not turn it into a physical item.
@@ -2369,12 +2425,13 @@ export function keepsakeIssue(raw, itemIdentity) {
   if (requestsOmission(description)) return "reword";
   if (monetaryAmount(itemIdentity(description))) return "ineligible";
   const text = description.replace(/[\p{Pd}\s]+/gu," ");
-  if (sharedItem.test(text) || unpaidItem.test(text) || /^not (?:my|our) | belonging to someone else$/u.test(text))
+  if (sharedItem.test(text) || unpaidItem.test(text) || paymentsDue.test(text) || outstandingPurchase.test(text) ||
+      /^not (?:my|our) | belonging to someone else$/u.test(text))
     return "ownership";
   return describesSecurities(raw) ? "ineligible" : "";
 }
 
-export function localWordingIssue(raw,kind,{specific=false}={}) {
+export function localWordingIssue(raw,kind,{specific=false,editingDraft=false}={}) {
   if(disclosesPressure(raw))return "pressure";
   const language = currentLanguage();
   const normalized = normalize(raw);
@@ -2396,7 +2453,7 @@ export function localWordingIssue(raw,kind,{specific=false}={}) {
     has("trust") || has("representative") ||
     (language === "zh-Hans" && chineseGiftTiming.test(value));
   const nameIssue = () => specific && language !== "en" && hasCondition() ? "name-condition" : "name";
-  const incompleteName = name => describesRelationship(name, language) || describesJoinedNames(name, language);
+  const incompleteName = name => describesRelationship(name, language) || !editingDraft && nameJoin(name,language) === "list";
   if (kind === "name" && incompleteName(description)) return nameIssue();
   const individualNames = kind === "names" ? raw.split(/[,;，、；\n]+/u).map(normalize) : [];
   if (individualNames.some(incompleteName)) return "name";

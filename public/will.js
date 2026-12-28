@@ -1,5 +1,5 @@
 import {earlierQuestions, careQuestions, petTerms, canTransferPets, transfer, organizationQuestions, orgItem, orgCash, orgFit, orgTerms, skipped, deferred, orgAdvice, questionToDiscuss, retainedCheckRows, skipEffect} from "./planning.js";
-import {unnamedPerson, describedWill, describesDepiction, keepsakeIssue, describesWorkEquipment, disclosesPressure, introducedName, includesNameCondition, keepsakeDescription, localWordingIssue, makerConcern, noteConcern, recipientClarification, representsSomeoneElse} from "./local-wording.js";
+import {answerClarification, ownershipContext, unnamedPerson, describedWill, describesDepiction, keepsakeIssue, describesWorkEquipment, disclosesPressure, introducedName, includesNameCondition, keepsakeDescription, localWordingIssue, makerConcern, noteConcern, recipientClarification, representsSomeoneElse} from "./local-wording.js";
 import {looksLikeQuestion,localControl} from "./help-language.js";
 import { currentCopy, captureWording, currentLanguage, languages, parseWholeAmount, display, restoreWording, sentence, translatedList, wording } from "./locale.js";
 import { californiaSpouseChoice, offersSurvival, partnerResidue, refusalToBackup, residueRefusalKey, survivalHelp, texasChildlessSpouseGift, texasResidueChoices } from "./survival.js";
@@ -675,12 +675,30 @@ const timedRecipient = "Enter just the recipient’s name. If the timing, role o
 const charityNameError = id => /^orgName\d+$/.test(id) ? orgAdvice
   : "Enter the verified charity name as it must appear. If it cannot be entered exactly, use the court PDF or local advice.";
 
+export function pendingClarifications(state, fields) {
+  const pending = [];
+  for (const q of fields) {
+    const value = state.answers[q.id];
+    if (!value || value===skipped || !["name","names","item"].includes(q.kind)) continue;
+    // A draft can predate a blocking rule. Return to a conflicting name or
+    // purchase before presenting any question that could imply it is valid.
+    if (q.kind==="item" && !answerClarification(q,value)) continue;
+    const parsed = readAnswer(q,Array.isArray(value)?value.join(","):value,state.answers);
+    if (!parsed.value) return [{id:q.id, correction:parsed.error || parsed.reason || "Please check the answers in the chat."}];
+    const check = parsed.clarification;
+    if (check && state.clarifications?.[q.id] !== check.proof) pending.push({id:q.id,...check});
+  }
+  return pending;
+}
+
 export function readAnswer(q, raw, answers = {}, seenItems = null, compareName = nameIdentity) {
   const result = parseAnswer(q,raw,answers,seenItems,compareName);
   if (q.texasConflicts && q.giftField === "extraRecipient" && result.value?.length > texasGiftNameLimit(answers))
     return {advice:result.value,error:giftNameAdvice};
   if (q.kind === "item" && result.value && answers.businessOwnership === ownsBusiness && describesWorkEquipment(result.value))
     return {advice:result.value,error:businessItemAdvice};
+  const clarification = answerClarification(q,result.value);
+  if (clarification) return {...result,clarification};
   return result;
 }
 // Apply the existing input checks to saved answers too. Previously accepted
@@ -699,10 +717,10 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
   // Earlier drafts can contain a relationship in a different language. Retain
   // the original entry only while editing, even after switching to that language.
   // In a list the other entries must still pass their own wording checks.
-  let wordingIssue=localWordingIssue(v,q.kind,{specific:true});
+  let wordingIssue=localWordingIssue(v,q.kind,{specific:true,editingDraft:!enteringOrPreparing});
   if (!enteringOrPreparing && wordingIssue === "name" && (q.kind === "name" || q.kind === "names")) {
     const entries=q.kind==="names" ? v.split(/[,;，、；\n]+/u) : [v];
-    if (entries.some(unnamedPerson) && entries.every(x=>unnamedPerson(x)||!localWordingIssue(x,"name",{specific:true})))
+    if (entries.some(unnamedPerson) && entries.every(x=>unnamedPerson(x)||!localWordingIssue(x,"name",{specific:true,editingDraft:true})))
       wordingIssue="";
   }
   const issue = enteringOrPreparing && wordingIssue !== "pressure" &&
@@ -790,7 +808,7 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
     );
     if (q.kind === "item" && !depiction && answers.businessOwnership === ownsBusiness && /(?<![\p{L}\p{M}\p{N}_])(?:business|company|firm|partnership|enterprise|work (?:van|tools?|equipment))(?![\p{L}\p{M}\p{N}_])/iu.test(itemTerms))
       return {advice:v,error:businessItemAdvice};
-    if (q.kind === "item" && itemOwnershipIssue(label))
+    if (q.kind === "item" && itemOwnershipIssue(label) && !ownershipContext(label))
       return {advice:v,error:itemErrors.ownership};
     if (q.kind === "item" && !depiction && /^(?:(?:my|our|the) )?shares$/iu.test(itemTerms))
       return {advice:v,error:itemErrors.ineligible};
@@ -823,7 +841,7 @@ function parseAnswer(q, raw, answers, seenItems = null, compareName = nameIdenti
       q.kind === "names" ? v.split(/[,;，、；\n]+/).map((s) => s.trim()) : [v];
     const names = list.map(entry => {
       const name = q.kind === "names" ? introducedName(entry) ?? entry : entry;
-      if (name !== entry && localWordingIssue(name, "name")) return null;
+      if (name !== entry && localWordingIssue(name, "name",{editingDraft:!enteringOrPreparing})) return null;
       return cleanName(name);
     });
     if (
@@ -1926,7 +1944,8 @@ export function recheckEarlierRecipients(state) {
     if (id !== "businessTransfer" && !(id === "familyFit" && earlierFamilySupport(state)))
       delete confirmedChecks[id];
   }
-  const next={...state,answers,confirmedChecks};
+  const next={...state,answers,confirmedChecks,
+    ...(state.clarifications ? {clarifications:{...state.clarifications}} : {})};
   if(revisit||noted){
     next.issues={...state.issues};
     reopenEligibility(profile(state.place),next,revisit?"maker":"eligible");
@@ -2028,6 +2047,7 @@ export function withdrawAnswer(p,state,id) {
     if (key === "extraRequest") delete state.extraRequestFormat;
     if (state.issues) delete state.issues[key];
     if (state.confirmedChecks) delete state.confirmedChecks[key];
+    if (state.clarifications) delete state.clarifications[key];
   }
   return {earlierRemoved,earlierCards};
 }
@@ -2238,6 +2258,7 @@ function checkState(state, complete, importing, documentLanguage, editingDraft) 
   }
   const answers = {};
   const incoming = {...state.answers};
+  const clarifications = {};
   if (p.route !== "planning" && residueRefusalKey(p) === "wholeInheritanceRefusal") {
     // An earlier answer about refusing a share cannot confirm renunciation of the entire inheritance.
     if (Object.hasOwn(incoming, "residueRefusal")) {
@@ -2406,6 +2427,13 @@ function checkState(state, complete, importing, documentLanguage, editingDraft) 
     if (!result.value || (q.giftField==="extraTotal" && result.value!==raw))
       throw Object.assign(new Error("Please check the answers in the chat."), {answerId:q.id});
     answers[q.id] = result.value;
+    // Older drafts remain editable. Match the exact spelling, full ordered
+    // list and question when preparing a new file, including on the server.
+    const check = answerClarification(q,result.value);
+    if (check) {
+      if (state.clarifications?.[q.id] === check.proof) clarifications[q.id] = check.proof;
+      else if (complete) throw Object.assign(new Error("Please check the answers in the chat."),{answerId:q.id});
+    }
     if (q.giftField==="extraItem" || /^orgItem\d+$/.test(q.id)) seenItems.add(itemIdentity(result.value,!complete));
   }
   // Aliases may normalize a choice, but may never change which fields a complete file requires.
@@ -2428,6 +2456,7 @@ function checkState(state, complete, importing, documentLanguage, editingDraft) 
   const adviceForFormat = savedAdviceFormat({...state,answers},"adviceFor");
   const extraRequestFormat = savedAdviceFormat({...state,answers},"extraRequest");
   return {
+    ...(Object.keys(clarifications).length ? {clarifications} : {}),
     ...(Object.keys(confirmedChecks).length ? {confirmedChecks} : {}),
     ...(adviceForFormat ? {adviceForFormat} : {}),
     ...(extraRequestFormat ? {extraRequestFormat} : {}),

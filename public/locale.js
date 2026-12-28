@@ -49,7 +49,7 @@ export function guardLanguageChanges(check) {
 const catalogCache = new Map();
 const catalogControls = ["Language", "Loading…", "Try again", startupLanguageRecovery.en[0]];
 // Later releases can add messages while an existing tab still uses this bundle.
-const minimumCatalogEntries = 2805;
+const minimumCatalogEntries = 2809;
 let catalog = {}, locale = "en", choice = "", revision = 0, generating = 0;
 let kitLocale = null, kitTail = Promise.resolve();
 function catalogFor(language) {

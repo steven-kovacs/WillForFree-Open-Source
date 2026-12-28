@@ -10,6 +10,11 @@ const on={country:"CA",region:"ON"}, ca={country:"US",region:"CA"};
 test("a keepsake precedes residue; family notes never become a will clause or a gift to a pet",()=>{
   const overrides={extra:item,extraItem:"grandfather’s walnut violin",extraRecipient:"Ari Palmer",extraAfter:personal,noteTopic1:"Pet care",noteText1:"Casey can take Juniper to her usual vet.",noteTopic2:"Funeral or memorial",noteText2:"Please play our wedding song.",noteTopic3:finishNotes};
   const s=fixture(on,overrides);
+  assert.throws(()=>validateState(s,true),{answerId:"extraItem"});
+  const field=questions(profile(on),s.answers).find(q=>q.id==="extraItem");
+  const {clarification}=readAnswer(field,overrides.extraItem,s.answers);
+  assert.equal(clarification.kind,"ownership");
+  s.clarifications={extraItem:clarification.proof};
   assert.deepEqual(validateState(s,true),s);
   const text=sections(executionProfile(profile(on),s.answers),s.answers).map(x=>x.join(" ")).join("\n");
   assert.ok(text.indexOf("walnut violin")>0 && text.indexOf("walnut violin") < text.indexOf("Who inherits"));

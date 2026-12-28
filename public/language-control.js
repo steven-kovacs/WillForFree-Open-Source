@@ -18,7 +18,7 @@ document.addEventListener("keydown", event => {
 });
 
 // Use the existing restart dialog styles. Cancel and Escape always preserve
-// the current selection. Insert only translated text, never supplied names.
+// the current selection. Supplied text stays separate from the catalog.
 function confirmChange(title, message, action, kind, signal) {
   if (signal?.aborted || document.querySelector("dialog[data-will-change]")) return Promise.resolve(false);
   const dialog = document.createElement("dialog");
@@ -37,7 +37,7 @@ function confirmChange(title, message, action, kind, signal) {
   stay.type = proceed.type = "button";
   stay.className = "outline-btn";
   stay.autofocus = true;
-  stay.textContent = display("Cancel");
+  stay.textContent = display(kind === "clarify" ? "Edit" : "Cancel");
   proceed.className = "primary-btn";
   proceed.textContent = display(action);
   buttons.append(stay,proceed);
@@ -67,6 +67,21 @@ export function confirmAnswerRemoval() {
   return confirmChange(display("Change this answer?"),
     display("This change will remove some of your other answers. You may need to enter them again."),
     "Continue", "answers");
+}
+
+const clarificationPrompts = {
+  person: "Is this the full name of one person?",
+  ownership: "Do you own this one item alone, with nothing left to pay?",
+  picture: "Are you giving only the picture, which you own outright?",
+  money: "Are you giving this specific physical item with no cash payment?",
+};
+export async function confirmWording({kind, entries}) {
+  // Never translate, interpolate or parse the text that will be printed.
+  for (const text of entries) {
+    if (!await usingPageLanguage(() => confirmChange(display(clarificationPrompts[kind]),text,"Yes","clarify")))
+      return false;
+  }
+  return true;
 }
 
 export function paintLanguageControl(host, preference = languagePreference(), disabled = false) {

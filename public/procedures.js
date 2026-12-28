@@ -265,7 +265,7 @@ export const extraSources = {
   EE:["https://www.riigiteataja.ee/en/akt/520032025009", "https://parimine.notar.ee/en/estate-planning/wills-succession-contracts-gifts/"],
   "CA-PE":["https://www.princeedwardisland.ca/sites/default/files/1707/S-12-Survivorship%20Act.pdf"],
   "CA-SK":["https://pubsaskdev.blob.core.windows.net/pubsask-prod/1423/S67-1.pdf"],
-  "CA-NB":["https://laws.gnb.ca/en/document/cs/2012%2C%20c.116","https://www2.gnb.ca/content/dam/gnb/Departments/ag-pg/PDF/ActsLois/2025/Chap-43.pdf","https://www.gnb.ca/content/dam/GNB3/gov/gazette/2026/rg-2026-10-14.pdf#page=2","https://laws.gnb.ca/en/document/cs/a-4"],
+  "CA-NB":["https://laws.gnb.ca/en/document/cs/2012%2C%20c.116","https://www2.gnb.ca/content/dam/gnb/Departments/ag-pg/PDF/ActsLois/2025/Chap-43.pdf","https://www.gnb.ca/content/dam/GNB3/gov/gazette/2026/rg-2026-10-14.pdf#page=2","https://laws.gnb.ca/en/document/cs/2011%2C%20c.103"],
   "CA-BC":["https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/09013_01#section10","https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/09013_01#section46"],
   "US-MI":["https://legislature.mi.gov/Laws/MCL?objectName=MCL-700-2702"],
   "US-ME":["https://legislature.maine.gov/statutes/18-C/title18-Csec2-608.html", "https://legislature.maine.gov/statutes/18-C/title18-Csec2-702.html"],

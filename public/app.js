@@ -5,7 +5,7 @@ blankAdvice, careEntries, deferred } from "./planning.js";
 import { disclosesPressure, makerConcern, noteConcern, representsSomeoneElse } from "./local-wording.js";
 import { ownChoicesHelp } from "./suitability.js";
 import { cloneOriginal, useKitFileNames } from "./language-menu.js";
-import { confirmAnswerRemoval, confirmLanguageRestart } from "./language-control.js";
+import { confirmAnswerRemoval, confirmLanguageRestart, confirmWording } from "./language-control.js";
 import { pageLanguage, guardLanguageChanges, setLanguage, usingPageLanguage, sentence, wording, captureWording, restoreWording,
 clearWording, display, editionNotice, translatedList } from "./locale.js";
 import { businessFile, ownsBusiness } from "./business.js";
@@ -34,6 +34,7 @@ import {
   questions,
   texasAlternates,
   readAnswer,
+  pendingClarifications,
   amountRangeHint,
   preserveAsNotes,
   recordedCard,
@@ -652,6 +653,8 @@ function showQuestion(id, at) {
   const focused = document.activeElement, focusQuestion = focused === document.body || choices.contains(focused) || review.
   contains(focused) || done.contains(focused) || $("welcome").contains(focused) || focused === $("undo"), all = questions(
   current, data.answers);
+  for (const key of Object.keys(data.clarifications || {}))
+    (!Object.hasOwn(data.answers, key) || data.answers[key] === skipped) && delete data.clarifications[key];
   for (const key of Object.keys(data.answers)) if (/^org(?:Total|Terms|Request)\d+$/.test(key)) {
     const q = all.find((q2) => q2.id === key);
     (!q || /^orgTotal/.test(key) && data.answers[key] !== skipped && !q.values.includes(data.answers[key])) && delete data.
@@ -1010,6 +1013,14 @@ eep your answers to use later.", { returnable: !0, choice: turn.label || label |
     return;
   }
   const id = active.id;
+  if (result.clarification) {
+    const expected = active, epoch = generation, confirmed = await confirmWording(result.clarification);
+    if (generation !== epoch || active !== expected || stage !== "chat") return;
+    if (!confirmed) {
+      reply.value = v, replyLength.fits(replyLimit(active)), focusInput();
+      return;
+    }
+  }
   if (editing && active.giftField === "extraWho" && result.value !== data.answers[id] && Object.hasOwn(data.answers, giftKey(
   "extraRecipient", active.giftNumber))) {
     pendingGiftWho = { n: active.giftNumber, who: result.value }, editing = giftKey("extraRecipient", active.giftNumber),
@@ -1065,7 +1076,8 @@ eep your answers to use later.", { returnable: !0, choice: turn.label || label |
       q.id)).map((q) => [q.id, data.answers[q.id]]));
       data.answers = { ...priorTo(id), ...keep };
     } else data.answers = priorTo(id);
-  if (editing && !stableGiftField && receipts.clear(), data.answers[id] = result.value, id === "adviceFor" && delete data.
+  if (editing && !stableGiftField && receipts.clear(), data.answers[id] = result.value, result.clarification ? (data.clarifications ||=
+  {})[id] = result.clarification.proof : data.clarifications && delete data.clarifications[id], id === "adviceFor" && delete data.
   adviceForFormat, id === "extraRequest" && (pendingGiftRequest?.shown === v ? data.extraRequestFormat = pendingGiftRequest.
   format : delete data.extraRequestFormat, pendingGiftRequest = null), deliberate.push({ id, part }), pendingCheck?.id ===
   id && pendingCheck.cards.length === cards.length && (confirmedChoice || result.value === "Yes, that fits" || acceptedTerms) ?
@@ -1265,7 +1277,18 @@ async function generateZip(status, receipt) {
     attempt === downloadAttempt && (downloadWork = void 0, pending = !1, syncDownloadButtons());
   }
 }
-function finish() {
+async function finish() {
+  const epoch = generation, pending2 = usingPageLanguage(() => pendingClarifications(data, questions(current, data.answers)));
+  for (const check of pending2) {
+    const approved = !check.correction && await confirmWording(check);
+    if (epoch !== generation || stage !== "review") return;
+    if (!approved) {
+      editing = check.id, ask(editing), check.correction && message("assistant", check.correction), reply.value = savedAnswerText(
+      data, editing), focusInput();
+      return;
+    }
+    (data.clarifications ||= {})[check.id] = check.proof;
+  }
   return usingPageLanguage(renderFinished);
 }
 function renderFinished() {
