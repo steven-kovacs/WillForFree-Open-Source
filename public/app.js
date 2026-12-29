@@ -95,9 +95,9 @@ function freshChatName() {
 for (const field of [$("opening"), reply])
   field.name = freshChatName(), field.form.addEventListener("formdata", (event) => event.formData.delete(field.name));
 let remoteRetryAt = 0;
-const sponsorDialog = $("sponsor-dialog"), downloadTerms = $("download-terms"), acceptTerms = $("accept-download-terms"),
-agreementText = $("download-responsibility"), saveZip = $("save-zip"), downloadConsentDialog = $("download-consent-dialo\
-g");
+const sponsorDialog = $("sponsor-dialog"), helpTopicDialog = $("help-topic-dialog"), downloadTerms = $("download-terms"),
+acceptTerms = $("accept-download-terms"), agreementText = $("download-responsibility"), saveZip = $("save-zip"), downloadConsentDialog = $(
+"download-consent-dialog");
 let downloadTrigger = null, offerReceipt = null, guestSaving = !1, cards = [], part = 0, shown = null, lastQuestion = null,
 giftCue = null, earlyGift = !1, openingRequest = 0;
 const documentLanguage = () => pageLanguage(), receipts = /* @__PURE__ */ new Map();
@@ -287,13 +287,13 @@ function reset({ keepConversation = !1 } = {}) {
   0, cards = [], part = 0, shown = null, lastQuestion = null, giftCue = null, earlyGift = !1, stage = "home", panel.dataset.
   stage = "home", delete panel.dataset.question, delete panel.dataset.part, delete panel.dataset.parts, $("journey").hidden =
   !0, $("journey-meter").value = 0, $("home-guide").open && $("home-guide").close(), $("chat-ai-dialog").open && $("chat\
--ai-dialog").close(), $("chat-scroll").scrollTop = 0, $("chat-page").hidden = !0, formVisible(!1), data = { version: 2, place: null,
-  answers: {} }, current = null, active = null, editing = null, pendingGiftWho = null, pendingGiftRequest = null, cancelDownload(),
-  $("document-notice").hidden = !0, downloadConsentDialog.open && downloadConsentDialog.close(), sponsorDialog.open && sponsorDialog.
-  close(), downloadTrigger = null, offerReceipt = null, acceptTerms.checked = !1, setBusy(!1), feed.replaceChildren(), choices.
-  replaceChildren(), done.replaceChildren(), review.replaceChildren(), done.removeAttribute("aria-labelledby"), review.removeAttribute(
-  "aria-labelledby"), done.hidden = !0, review.hidden = !0, panel.hidden = !0, $("welcome").hidden = !1, reply.value = "",
-  $("opening").value = "", openingLength.reset(), replyLength.reset();
+-ai-dialog").close(), helpTopicDialog.open && helpTopicDialog.close(), $("chat-scroll").scrollTop = 0, $("chat-page").hidden =
+  !0, formVisible(!1), data = { version: 2, place: null, answers: {} }, current = null, active = null, editing = null, pendingGiftWho =
+  null, pendingGiftRequest = null, cancelDownload(), $("document-notice").hidden = !0, downloadConsentDialog.open && downloadConsentDialog.
+  close(), sponsorDialog.open && sponsorDialog.close(), downloadTrigger = null, offerReceipt = null, acceptTerms.checked =
+  !1, setBusy(!1), feed.replaceChildren(), choices.replaceChildren(), done.replaceChildren(), review.replaceChildren(), done.
+  removeAttribute("aria-labelledby"), review.removeAttribute("aria-labelledby"), done.hidden = !0, review.hidden = !0, panel.
+  hidden = !0, $("welcome").hidden = !1, reply.value = "", $("opening").value = "", openingLength.reset(), replyLength.reset();
 }
 function sourceLinks(checkingMaineChoice = !1) {
   if (!current.legalSource) return [];
@@ -578,21 +578,33 @@ function guidanceLink(answer) {
 died.html", US: "https://www.irs.gov/individuals/deceased-person", GB: "https://www.gov.uk/probate-estate/settling-debts\
 -and-taxes" }[current.country] || url), url ? link("Where to check the rules", url, "help-link") : null;
 }
+function dismissOnBackdrop(event) {
+  const dialog = event.currentTarget;
+  if (event.target !== dialog) return;
+  const { left, right, top, bottom } = dialog.getBoundingClientRect();
+  (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) && dialog.close();
+}
+helpTopicDialog.addEventListener("click", dismissOnBackdrop);
+function openHelpTopic(trigger, subject, label, maineChoice) {
+  const answer = prepared(subject, maineChoice);
+  $("help-topic-title").textContent = label, $("help-topic-answer").textContent = answer;
+  const source = guidanceLink(answer);
+  source?.classList.add("with-arrow"), $("help-topic-source").replaceChildren(...source ? [source] : []), trigger.focus(
+  { preventScroll: !0 }), helpTopicDialog.showModal(), $("help-topic-copy").scrollTop = 0;
+}
 function browseHelp(section, maineChoice = !1) {
   const menu = el("details", void 0, "help-topics"), summary = el("summary", "Help topics"), list = el("div", void 0, "h\
-elp-topic-list"), answer = el("p");
-  answer.setAttribute("aria-live", "polite");
-  const resource = el("div");
+elp-topic-list");
   stage === "chat" && canSkipQuestion(active, shown) && list.append(skipFieldButton);
-  for (const [subject, label] of helpMenu) list.append(button(label, () => {
-    answer.textContent = prepared(subject, maineChoice);
-    const key = courtTextKey(answer.textContent);
-    key ? answer.dataset.courtText = key : delete answer.dataset.courtText;
-    const source2 = guidanceLink(answer.textContent);
-    resource.replaceChildren(...source2 ? [source2] : []), answer.scrollIntoView({ block: "nearest" });
-  }, "text-btn"));
+  for (const [subject, label] of helpMenu) {
+    const topic = button(label, () => usingPageLanguage(() => openHelpTopic(topic, subject, label, maineChoice)), "text-\
+btn");
+    topic.setAttribute("aria-haspopup", "dialog"), topic.setAttribute("aria-controls", helpTopicDialog.id), list.append(
+    topic);
+  }
+  menu.append(summary, list);
   const source = guidanceLink();
-  return source && resource.append(source), menu.append(summary, list, answer, resource), section.append(menu), menu;
+  return source && menu.append(source), section.append(menu), menu;
 }
 $("browse-help").addEventListener("click", () => {
   if (stage !== "chat" || busy) return;
@@ -1241,12 +1253,7 @@ async function startDownload(allowOffer) {
 t-status"), null);
 }
 $("dismiss-sponsor").addEventListener("click", () => sponsorDialog.close());
-sponsorDialog.addEventListener("click", (event) => {
-  if (event.target !== sponsorDialog) return;
-  const r = sponsorDialog.getBoundingClientRect();
-  (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) && sponsorDialog.
-  close();
-});
+sponsorDialog.addEventListener("click", dismissOnBackdrop);
 sponsorDialog.addEventListener("close", () => {
   cancelDownload(), syncDownloadButtons(), downloadTrigger?.isConnected && stage === "finished" && (downloadTrigger.parentElement.
   before(downloadTerms), (acceptTerms.checked ? downloadTrigger : acceptTerms).focus({ preventScroll: !0 }));

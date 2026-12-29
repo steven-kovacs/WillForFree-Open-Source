@@ -1570,7 +1570,7 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 .tool-short { display: none; }
 #review, #complete { margin: 0; align-self: stretch; }
 #complete .download-card { margin-top: 0; }
-#chat-ai-dialog {
+#chat-ai-dialog, #help-topic-dialog {
   width: min(35rem, calc(100% - 28px)); max-width: none; max-height: calc(100dvh - 24px);
   padding: clamp(16px, 4vw, 28px); overflow: auto; overscroll-behavior: contain;
   background: var(--paper); border: 1.5px solid var(--ink); box-shadow: 4px 5px 0 #accdc6;
@@ -1789,7 +1789,19 @@ body:has(#conversation:not([hidden])) { min-height: 0; }
 .help-topics summary { cursor: pointer; font-weight: 650; padding-block: .4rem; }
 .help-topic-list { display: flex; flex-wrap: wrap; gap: .25rem .8rem; }
 .help-topic-list .text-btn { text-align: start; white-space: normal; }
-.help-topics p:empty { display: none; }
+#help-topic-dialog[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1.2rem;
+  width: min(30rem, calc(100% - 28px));
+  overflow-wrap: anywhere;
+}
+#help-topic-copy { overflow-y: auto; overscroll-behavior: contain; }
+#help-topic-title { font-size: clamp(1.4rem, 4vw, 1.625rem); text-wrap: balance; margin-bottom: .55em; }
+#help-topic-answer { margin: 0; line-height: 1.5; }
+#help-topic-source { flex: 1; }
+#help-topic-source .help-link { margin: 0; text-underline-offset: .18em; }
+#help-topic-dialog .primary-btn { min-height: 44px; }
 .bubble > .help-link { display: block; margin-top: .45rem; }
 .review-heading,
 .review-gift-actions {
